@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const XLSX    = require('xlsx');
 const pool    = require('../config/db');
-const { generateExcel } = require('../../excelExporter');
+const { generateExcel } = require('../utils/excelExporter');
 const SPPGRepo    = require('../repositories/SPPGRepository');
 const SasaranRepo = require('../repositories/SasaranRepository');
 const LocationRepo = require('../repositories/LocationRepository');
