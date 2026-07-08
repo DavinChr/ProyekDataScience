@@ -3,9 +3,8 @@
 // Wraps the original excelExporter.js (generate styled .xlsx) plus
 // the import-from-Excel logic (parse workbook, upsert to DB).
 // ─────────────────────────────────────────────────────────────────────────────
-const XLSX    = require('xlsx');
-const pool    = require('../config/db');
-const { generateExcel } = require('../utils/excelExporter');
+const pool    = require('../database/connection');
+const { generateExcel, readExcelBuffer, sheetToJson } = require('../lib/excel/excel');
 const SPPGRepo    = require('../repositories/SPPGRepository');
 const SasaranRepo = require('../repositories/SasaranRepository');
 const LocationRepo = require('../repositories/LocationRepository');
@@ -33,7 +32,7 @@ async function exportToXlsx() {
  * @returns {{ success: boolean, results: object }}
  */
 async function importFromXlsx(fileBuffer) {
-  const wb = XLSX.read(fileBuffer, { type: 'buffer' });
+  const wb = readExcelBuffer(fileBuffer);
   const results = { sppg: { added: 0, skipped: 0 }, sasaran: { added: 0, skipped: 0 }, errors: [] };
 
   const client = await pool.connect();
@@ -42,7 +41,7 @@ async function importFromXlsx(fileBuffer) {
 
     for (const sheetName of wb.SheetNames) {
       const ws   = wb.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: null });
+      const rows = sheetToJson(ws, null);
       if (!rows.length) continue;
 
       const firstRow   = rows[0];

@@ -1,6 +1,6 @@
 // repositories/SasaranRepository.js — Database queries for Sasaran domain
 // ─────────────────────────────────────────────────────────────────────────────
-const pool = require('../config/db');
+const pool = require('../database/connection');
 
 /**
  * Fetch all Sasaran rows with SPPG, kelurahan & kecamatan joins.

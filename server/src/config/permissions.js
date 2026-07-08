@@ -1,7 +1,7 @@
 // config/permissions.js — Role resolution helpers
 // ─────────────────────────────────────────────────────────────────────────────
-const pool = require('./db');
-const { ROLE_CACHE_TTL } = require('./constants');
+const pool = require('../database/connection');
+const { ROLE_CACHE_TTL } = require('../constants/api');
 
 // Simple in-memory role cache (TTL 60s)
 const roleCache = new Map();

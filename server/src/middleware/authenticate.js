@@ -1,6 +1,6 @@
 // middleware/authenticate.js — RBAC enforcement middleware factory
 // ─────────────────────────────────────────────────────────────────────────────
-const { ROLE_PERMISSIONS } = require('../config/constants');
+const { ROLE_PERMISSIONS } = require('../constants/permissions');
 const { resolveUserRole } = require('../config/permissions');
 
 /**

@@ -1,6 +1,6 @@
 // repositories/AuthRepository.js — Database queries for auth domain
 // ─────────────────────────────────────────────────────────────────────────────
-const pool = require('../config/db');
+const pool = require('../database/connection');
 
 /**
  * Find a user by username (excluding soft-deleted).

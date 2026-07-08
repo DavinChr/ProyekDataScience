@@ -1,6 +1,6 @@
 // repositories/SPPGRepository.js — Database queries for SPPG domain
 // ─────────────────────────────────────────────────────────────────────────────
-const pool = require('../config/db');
+const pool = require('../database/connection');
 
 /**
  * Fetch all SPPG rows with kelurahan & kecamatan joins.

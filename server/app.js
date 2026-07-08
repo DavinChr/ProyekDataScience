@@ -4,13 +4,7 @@ require('dotenv').config();
 const express = require('express');
 const cors    = require('cors');
 
-const authRoutes         = require('./src/routes/auth.routes');
-const seedRoutes         = require('./src/routes/seed.routes');
-const sppgRoutes         = require('./src/routes/sppg.routes');
-const sasaranRoutes      = require('./src/routes/sasaran.routes');
-const dashboardRoutes    = require('./src/routes/dashboard.routes');
-const locationRoutes     = require('./src/routes/location.routes');
-const importExportRoutes = require('./src/routes/importExport.routes');
+const routes = require('./src/routes');
 
 const app = express();
 
@@ -24,12 +18,6 @@ app.get('/api/health', (req, res) =>
 );
 
 // ── Routes ────────────────────────────────────────────────────────────────────
-app.use('/api/auth',   authRoutes);
-app.use('/api/seed',   seedRoutes);
-app.use('/api/sppg',   sppgRoutes);
-app.use('/api/sasaran', sasaranRoutes);
-app.use('/api',        dashboardRoutes);    // /api/stats, /api/relations
-app.use('/api',        locationRoutes);     // /api/kecamatan, /api/kelurahan, /api/pasar, /api/buruan-sae
-app.use('/api',        importExportRoutes); // /api/export/xlsx, /api/import/excel
+app.use('/api', routes);
 
 module.exports = app;

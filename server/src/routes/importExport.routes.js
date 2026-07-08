@@ -2,7 +2,7 @@
 const router                  = require('express').Router();
 const ImportExportController  = require('../controllers/ImportExportController');
 const { requirePermission }   = require('../middleware/authenticate');
-const { upload }              = require('../middleware/upload');
+const { upload }              = require('../lib/upload/multer');
 
 // GET /api/export/xlsx
 router.get('/export/xlsx', ImportExportController.exportXlsx);

@@ -1,6 +1,6 @@
 // repositories/LocationRepository.js — Queries for location/GIS reference tables
 // ─────────────────────────────────────────────────────────────────────────────
-const pool = require('../config/db');
+const pool = require('../database/connection');
 
 /** Fetch all kecamatan (excluding soft-deleted), ordered by name. */
 async function findAllKecamatan() {

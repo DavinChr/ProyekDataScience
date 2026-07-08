@@ -1,8 +1,8 @@
 // services/AuthService.js — Business logic for authentication
 // ─────────────────────────────────────────────────────────────────────────────
-const crypto  = require('crypto');
-const bcrypt  = require('bcrypt');
-const pool    = require('../config/db');
+const { compare, hash } = require('../lib/crypto/bcrypt');
+const { sha256 } = require('../lib/crypto/hash');
+const pool    = require('../database/connection');
 const AuthRepo = require('../repositories/AuthRepository');
 
 /**
@@ -14,10 +14,10 @@ const AuthRepo = require('../repositories/AuthRepository');
  * @returns {Promise<boolean>}
  */
 async function verifyPassword(plaintext, stored) {
-  const sha256Hash = crypto.createHash('sha256').update(plaintext).digest('hex');
+  const sha256Hash = sha256(plaintext);
   if (stored === sha256Hash) return true;
   try {
-    return await bcrypt.compare(plaintext, stored);
+    return await compare(plaintext, stored);
   } catch (_) {
     return false;
   }
@@ -81,7 +81,7 @@ async function seedDevelopmentData() {
 
     const results = [];
     for (const du of dummyUsers) {
-      const hashedPw = crypto.createHash('sha256').update(du.password).digest('hex');
+      const hashedPw = sha256(du.password);
       const exists = await AuthRepo.findUserByUsernameLight(client, du.username);
       if (exists) {
         await AuthRepo.updateUserRoleAndPassword(client, exists.id_user, roleIds[du.role], hashedPw);
