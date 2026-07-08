@@ -16,6 +16,16 @@
  */
 
 const ExcelJS = require('exceljs');
+const XLSX = require('xlsx');
+
+// ── Wrapper functions for reading Excel (import) ────────────────────────────
+function readExcelBuffer(buffer) {
+  return XLSX.read(buffer, { type: 'buffer' });
+}
+
+function sheetToJson(ws, defval = null) {
+  return XLSX.utils.sheet_to_json(ws, { defval });
+}
 
 // ── Haversine distance (km) ─────────────────────────────────────────────────
 function haversine(lat1, lon1, lat2, lon2) {
@@ -293,4 +303,4 @@ async function generateExcel({ sppgData, sasaranData, relationsData }) {
   return buffer;
 }
 
-module.exports = { generateExcel };
+module.exports = { generateExcel, readExcelBuffer, sheetToJson };

@@ -1,4 +1,4 @@
-// db.js – PostgreSQL connection pool
+// config/db.js — PostgreSQL connection pool
 require('dotenv').config();
 const { Pool } = require('pg');
 

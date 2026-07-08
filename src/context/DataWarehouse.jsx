@@ -17,6 +17,10 @@ import React, {
 } from 'react';
 import Papa from 'papaparse';
 
+// ── Domain-specific API files (apiClient.js is the shared base) ──────────────
+import { apiFetch } from '../api/apiClient';
+import { importExcel as importExcelApi, exportExcel as exportExcelApi } from '../api/map.api';
+
 // ── Data analitik & GIS statis tetap dari CSV (belum ada tabel di DB) ─────────
 import metrikRaw       from '../data/perbaikan_metrik.csv?raw';
 import outlierRaw      from '../data/outlier_sekolah.csv?raw';
@@ -25,7 +29,6 @@ import circlesRaw      from '../data/circles.csv?raw';
 import fsvaRaw         from '../data/fsva.csv?raw';
 
 // ─────────────────────────────────────────────────────────────────────────────
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 const DataWarehouseContext = createContext(null);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -51,33 +54,7 @@ function haversine(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-/** Fetch JSON dari API dengan error handling + RBAC user identity */
-async function apiFetch(path, options = {}) {
-  // Inject user ID for RBAC middleware
-  const userHeaders = {};
-  try {
-    const saved = localStorage.getItem('mbg_user');
-    if (saved) {
-      const u = JSON.parse(saved);
-      if (u?.id) userHeaders['x-user-id'] = String(u.id);
-    }
-  } catch (_) {}
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...userHeaders, ...options.headers },
-    ...options,
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    // Preserve structured error for 409 Conflict (duplicate detection)
-    const error = new Error(err.error || `HTTP ${res.status}`);
-    error.status = res.status;
-    error.detail = err.detail || null;
-    error.field = err.field || null;
-    throw error;
-  }
-  return res.json();
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Provider
@@ -501,35 +478,17 @@ export function DataWarehouseProvider({ children }) {
   // 11. Import Excel via API
   // ════════════════════════════════════════════════════════════════════════════
   const importExcelToDb = useCallback(async (file) => {
-    // Inject user ID header for RBAC
-    const userHeaders = {};
     try {
-      const saved = localStorage.getItem('mbg_user');
-      if (saved) {
-        const u = JSON.parse(saved);
-        if (u?.id) userHeaders['x-user-id'] = String(u.id);
+      const result = await importExcelApi(file);
+      addToast(`✅ Import berhasil!`, 'success');
+      await fetchAll({ type: 'IMPORT_EXCEL' });
+      return result;
+    } catch (err) {
+      if (err.status === 403) {
+        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
       }
-    } catch (_) {}
-
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await fetch(`${API_BASE}/import/excel`, {
-      method: 'POST',
-      headers: userHeaders,
-      body: formData,
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: res.statusText }));
-      if (res.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.error}`, 'error');
-        throw new Error(err.error || 'Akses ditolak');
-      }
-      throw new Error(err.error || `Import gagal: HTTP ${res.status}`);
+      throw err;
     }
-    const result = await res.json();
-    addToast(`✅ Import berhasil!`, 'success');
-    await fetchAll({ type: 'IMPORT_EXCEL' });
-    return result;
   }, [fetchAll, addToast]);
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -540,21 +499,7 @@ export function DataWarehouseProvider({ children }) {
   const exportToExcel = useCallback(async () => {
     setExporting(true);
     try {
-      const userHeaders = {};
-      try {
-        const saved = localStorage.getItem('mbg_user');
-        if (saved) {
-          const u = JSON.parse(saved);
-          if (u?.id) userHeaders['x-user-id'] = String(u.id);
-        }
-      } catch (_) {}
-
-      const res = await fetch(`${API_BASE}/export/xlsx`, { headers: userHeaders });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: res.statusText }));
-        throw new Error(err.error || `Export gagal: HTTP ${res.status}`);
-      }
-      const blob = await res.blob();
+      const blob = await exportExcelApi();
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
       a.href     = url;

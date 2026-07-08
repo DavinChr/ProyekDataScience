@@ -19,5 +19,5 @@ echo.
 echo Memulai server Express di http://localhost:3001 ...
 echo Tekan Ctrl+C untuk menghentikan server.
 echo.
-node index.js
+node server.js
 pause
