@@ -4,8 +4,10 @@
 // Domain-specific API files import and use this — they don't construct URLs.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const API_BASE =
-  import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+const envUrl = import.meta.env.VITE_API_URL;
+export const API_BASE = envUrl 
+  ? (envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`)
+  : "http://localhost:3001/api";
 
 /** Read stored JWT token for Authorization header */
 function getUserHeaders() {
