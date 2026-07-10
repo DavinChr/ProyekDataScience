@@ -1,4 +1,8 @@
 export default function Hero() {
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
     <section className="w-[90%] max-w-7xl mx-auto min-h-[70vh] flex flex-col md:flex-row items-center justify-between gap-12 py-12" id="home">
       <div className="md:w-1/2 space-y-6">
@@ -10,9 +14,13 @@ export default function Hero() {
           Makan Bergizi Gratis (MBG) adalah inisiatif strategis pemerintah Kota Bandung untuk memperkuat ketahanan pangan keluarga dan memastikan setiap anak didik mendapatkan asupan nutrisi optimal demi masa depan yang lebih cerah.
         </p>
         <div className="flex space-x-4 pt-4">
-          <button className="px-8 py-3 font-bold rounded-sm transition-all transform hover:-translate-y-1"
+          <button 
+            onClick={() => scrollTo('mapping')}
+            className="px-8 py-3 font-bold rounded-sm transition-all transform hover:-translate-y-1"
             style={{ background: 'var(--accent-blue)', color: '#ffffff' }}>Pelajari Lebih Lanjut</button>
-          <button className="px-8 py-3 font-bold rounded-sm transition-all lihat-data-link border"
+          <button 
+            onClick={() => scrollTo('statistics')}
+            className="px-8 py-3 font-bold rounded-sm transition-all lihat-data-link border"
             style={{ borderColor: 'var(--border-subtle)' }}>Lihat Data</button>
         </div>
       </div>
