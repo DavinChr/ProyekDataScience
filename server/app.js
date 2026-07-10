@@ -43,9 +43,7 @@ app.use((req, res, next) => {
 });
 
 // ── Health & Monitoring Endpoints ─────────────────────────────────────────────
-app.get('/api/health', (req, res) =>
-  res.json({ status: 'ok', time: new Date().toISOString(), uptime: process.uptime() })
-);
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 app.get('/api/version', (req, res) => {
   res.json({
