@@ -67,12 +67,21 @@ export function AuthProvider({ children }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const data = await res.json();
+
+      // Safely parse JSON — response bisa kosong jika CORS/network error
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {
+        return { success: false, error: 'Tidak dapat terhubung ke server. Coba lagi.' };
+      }
+
       if (!res.ok) {
         if (res.status === 403 && data.first_login) {
           return { success: false, first_login: true, user_id: data.user_id, error: data.error };
         }
-        return { success: false, error: data.error || 'Login gagal' };
+        // Tampilkan pesan dari backend langsung (misal: "Username atau password salah")
+        return { success: false, error: data.error || 'Login gagal. Periksa kembali username dan password.' };
       }
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
       if (data.accessToken) {
@@ -81,7 +90,7 @@ export function AuthProvider({ children }) {
       setUser(data.user);
       return { success: true };
     } catch (err) {
-      // Fallback: jika API tidak tersedia, cek apakah ada dummy admin
+      // Fallback: jika API tidak tersedia sama sekali (network down)
       console.warn('[Auth] API tidak tersedia, mencoba fallback...', err.message);
       // Fallback untuk demo jika server belum jalan
       if (username === 'admin' && password === 'changepass123') {
@@ -96,7 +105,7 @@ export function AuthProvider({ children }) {
         setUser(dummyUser);
         return { success: true };
       }
-      return { success: false, error: `Tidak dapat terhubung ke server: ${err.message}` };
+      return { success: false, error: 'Tidak dapat terhubung ke server. Pastikan koneksi internet Anda aktif.' };
     }
   }, []);
 

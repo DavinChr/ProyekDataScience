@@ -31,11 +31,11 @@ async function verifyPassword(plaintext, stored) {
  */
 async function login(username, password) {
   const row = await AuthRepo.findUserByUsername(username);
-  if (!row) return { error: 'Username tidak ditemukan', status: 401 };
-  if (!row.isactive) return { error: 'Akun tidak aktif', status: 403 };
+  if (!row) return { error: 'Username atau password salah', status: 401 };
+  if (!row.isactive) return { error: 'Akun tidak aktif. Hubungi administrator.', status: 403 };
 
   const isValid = await verifyPassword(password, row.password);
-  if (!isValid) return { error: 'Password salah', status: 401 };
+  if (!isValid) return { error: 'Username atau password salah', status: 401 };
 
   const user = {
     id:       row.id_user,
