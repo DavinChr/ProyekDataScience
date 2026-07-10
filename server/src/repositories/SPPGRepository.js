@@ -116,4 +116,51 @@ async function findAllForExport() {
   return result.rows;
 }
 
-module.exports = { findAll, findDuplicateByName, create, update, softDelete, findAllForExport };
+/**
+ * Batch upsert SPPG rows inside an existing transaction client.
+ * Conflict key: LOWER(TRIM(nama)) WHERE datedeleted IS NULL
+ *   (requires uidx_sppg_nama partial index from migration 002)
+ *
+ * TODO: Replace name-based conflict key with kode_sppg (external
+ *       registration code) when that field becomes available in source data.
+ *
+ * @param {object}   client  pg PoolClient (inside BEGIN…COMMIT)
+ * @param {object[]} rows    Array of { id_kelurahan, nama, nama_kepala, alamat, latitude, longitude }
+ * @returns {Promise<{ inserted: number, updated: number }>}
+ */
+async function upsertBatch(client, rows) {
+  if (!rows.length) return { inserted: 0, updated: 0 };
+
+  let inserted = 0;
+  let updated  = 0;
+
+  for (const row of rows) {
+    const res = await client.query(`
+      INSERT INTO sppg (id_kelurahan, nama, nama_kepala, alamat, latitude, longitude, isactive)
+      VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+      ON CONFLICT (LOWER(TRIM(nama))) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        latitude    = EXCLUDED.latitude,
+        longitude   = EXCLUDED.longitude,
+        nama_kepala = COALESCE(EXCLUDED.nama_kepala, sppg.nama_kepala),
+        alamat      = COALESCE(EXCLUDED.alamat, sppg.alamat),
+        statuschangedat = NOW()
+      RETURNING (xmax = 0) AS is_insert
+    `, [
+      row.id_kelurahan || null,
+      row.nama,
+      row.nama_kepala  || null,
+      row.alamat       || row.nama,
+      row.latitude     != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.longitude    != null && !isNaN(row.longitude) ? row.longitude : null,
+    ]);
+
+    if (res.rows[0]?.is_insert) inserted++;
+    else                         updated++;
+  }
+
+  return { inserted, updated };
+}
+
+module.exports = { findAll, findDuplicateByName, create, update, softDelete, findAllForExport, upsertBatch };
+

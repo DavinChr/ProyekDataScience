@@ -135,6 +135,80 @@ async function findRelationsForExport() {
   return result.rows;
 }
 
+/**
+ * Batch upsert Pasar rows inside an existing transaction client.
+ * Conflict key: (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+ *   (requires uidx_pasar_nama_kel partial index from migration 002)
+ *
+ * @param {object}   client
+ * @param {object[]} rows   Array of { nama, alamat, latitude, longitude, id_kelurahan }
+ * @returns {Promise<{ inserted: number, updated: number }>}
+ */
+async function upsertPasar(client, rows) {
+  if (!rows.length) return { inserted: 0, updated: 0 };
+  let inserted = 0, updated = 0;
+
+  for (const row of rows) {
+    const res = await client.query(`
+      INSERT INTO pasar (id_kelurahan, nama, alamat, latitude, longitude, isactive)
+      VALUES ($1, $2, $3, $4, $5, TRUE)
+      ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        latitude        = EXCLUDED.latitude,
+        longitude       = EXCLUDED.longitude,
+        alamat          = COALESCE(EXCLUDED.alamat, pasar.alamat),
+        statuschangedat = NOW()
+      RETURNING (xmax = 0) AS is_insert
+    `, [
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat       || row.nama,
+      row.latitude  != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
+    ]);
+    if (res.rows[0]?.is_insert) inserted++;
+    else                         updated++;
+  }
+  return { inserted, updated };
+}
+
+/**
+ * Batch upsert Buruan SAE rows inside an existing transaction client.
+ * Conflict key: (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+ *   (requires uidx_buruan_nama_kel partial index from migration 002)
+ *
+ * @param {object}   client
+ * @param {object[]} rows   Array of { nama, alamat, latitude, longitude, id_kelurahan }
+ * @returns {Promise<{ inserted: number, updated: number }>}
+ */
+async function upsertBuruanSae(client, rows) {
+  if (!rows.length) return { inserted: 0, updated: 0 };
+  let inserted = 0, updated = 0;
+
+  for (const row of rows) {
+    const res = await client.query(`
+      INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
+      VALUES ($1, $2, $3, $4, $5, TRUE)
+      ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        latitude        = EXCLUDED.latitude,
+        longitude       = EXCLUDED.longitude,
+        alamat          = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
+        statuschangedat = NOW()
+      RETURNING (xmax = 0) AS is_insert
+    `, [
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat       || row.nama,
+      row.latitude  != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
+    ]);
+    if (res.rows[0]?.is_insert) inserted++;
+    else                         updated++;
+  }
+  return { inserted, updated };
+}
+
 module.exports = {
   findAllKecamatan,
   findAllKelurahan,
@@ -144,4 +218,7 @@ module.exports = {
   fetchStats,
   findAllRelations,
   findRelationsForExport,
+  upsertPasar,
+  upsertBuruanSae,
 };
+

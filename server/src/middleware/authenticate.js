@@ -3,6 +3,9 @@
 const { ROLE_PERMISSIONS } = require('../constants/permissions');
 const { resolveUserRole } = require('../config/permissions');
 
+/** Roles allowed to trigger bulk data import operations */
+const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
+
 /**
  * RBAC middleware factory.
  * Returns an Express middleware that:
@@ -44,4 +47,42 @@ function requirePermission(requiredPermission) {
   };
 }
 
-module.exports = { requirePermission };
+/**
+ * Strict admin-only middleware for sensitive bulk operations (import, log deletion).
+ * Unlike requirePermission, this:
+ *  - NEVER allows demo mode (userId=0 or missing header → 401)
+ *  - Only grants access to 'Admin' and 'Super Admin' roles
+ *
+ * Order: place BEFORE multer on upload routes to reject unauthenticated
+ * requests before any file is parsed into memory.
+ */
+async function requireAdminOnly(req, res, next) {
+  const userId = req.headers['x-user-id'];
+
+  // Hard reject — no anonymous access for bulk operations
+  if (!userId || userId === '0') {
+    return res.status(401).json({
+      error: 'Autentikasi diperlukan. Sertakan header x-user-id yang valid.',
+    });
+  }
+
+  const role = await resolveUserRole(userId);
+  if (!role) {
+    return res.status(401).json({ error: 'User tidak ditemukan atau tidak aktif' });
+  }
+
+  if (!ADMIN_ROLES.has(role)) {
+    return res.status(403).json({
+      error: `Akses ditolak: Operasi ini hanya dapat dilakukan oleh Admin atau Super Admin (role Anda: "${role}")`,
+      role,
+      required: ['Admin', 'Super Admin'],
+    });
+  }
+
+  req.userRole = role;
+  req.userId = parseInt(userId);
+  next();
+}
+
+module.exports = { requirePermission, requireAdminOnly };
+

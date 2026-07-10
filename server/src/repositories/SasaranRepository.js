@@ -113,4 +113,52 @@ async function findAllForExport() {
   return result.rows;
 }
 
-module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport };
+/**
+ * Batch upsert Sasaran rows inside an existing transaction client.
+ * Conflict key: (LOWER(TRIM(nama)), id_sppg) WHERE datedeleted IS NULL
+ *   (requires uidx_sasaran_nama_sppg partial index from migration 002)
+ *
+ * TODO: Replace name-based conflict key with NPSN (National School ID /
+ *       Nomor Pokok Sekolah Nasional) when school data includes it.
+ *
+ * @param {object}   client  pg PoolClient (inside BEGIN…COMMIT)
+ * @param {object[]} rows    Array of { id_sppg, id_kelurahan, nama, alamat, latitude, longitude, jumlahporsi }
+ * @returns {Promise<{ inserted: number, updated: number }>}
+ */
+async function upsertBatch(client, rows) {
+  if (!rows.length) return { inserted: 0, updated: 0 };
+
+  let inserted = 0;
+  let updated  = 0;
+
+  for (const row of rows) {
+    const res = await client.query(`
+      INSERT INTO sasaran (id_sppg, id_kelurahan, nama, alamat, latitude, longitude, jumlahporsi, isactive)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
+      ON CONFLICT (LOWER(TRIM(nama)), id_sppg) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        jumlahporsi     = COALESCE(EXCLUDED.jumlahporsi, sasaran.jumlahporsi),
+        latitude        = EXCLUDED.latitude,
+        longitude       = EXCLUDED.longitude,
+        alamat          = COALESCE(EXCLUDED.alamat, sasaran.alamat),
+        statuschangedat = NOW()
+      RETURNING (xmax = 0) AS is_insert
+    `, [
+      row.id_sppg      || null,
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat       || row.nama,
+      row.latitude     != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.longitude    != null && !isNaN(row.longitude) ? row.longitude : null,
+      row.jumlahporsi  != null ? parseInt(row.jumlahporsi) : null,
+    ]);
+
+    if (res.rows[0]?.is_insert) inserted++;
+    else                         updated++;
+  }
+
+  return { inserted, updated };
+}
+
+module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch };
+
