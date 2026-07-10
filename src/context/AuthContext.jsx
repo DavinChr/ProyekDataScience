@@ -14,7 +14,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+import { API_BASE } from '../api/apiClient';
 const AuthContext = createContext(null);
 
 // ── RBAC Permission Matrix ───────────────────────────────────────────────────
