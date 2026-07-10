@@ -5,11 +5,7 @@ const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
 
 REQUIRED_ENVS.forEach((env) => {
   if (!process.env[env]) {
-    console.warn(`⚠️  WARNING: Environment variable ${env} is missing.`);
-    if (process.env.NODE_ENV === 'production') {
-      console.error(`❌ ERROR: Missing required environment variable ${env} in production. Exiting...`);
-      process.exit(1);
-    }
+    console.warn(`⚠️  WARNING: Environment variable ${env} is missing. Using default fallback (NOT SAFE FOR PRODUCTION).`);
   }
 });
 
