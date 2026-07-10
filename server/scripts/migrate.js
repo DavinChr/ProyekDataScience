@@ -18,13 +18,18 @@ const { Pool } = require('pg');
 const fs   = require('fs');
 const path = require('path');
 
-const pool = new Pool({
+const poolConfig = process.env.DATABASE_URL ? {
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+} : {
   host:     process.env.DB_HOST     || 'localhost',
   port:     parseInt(process.env.DB_PORT || '5432'),
   database: process.env.DB_NAME     || 'mbg_bandung',
   user:     process.env.DB_USER     || 'postgres',
   password: process.env.DB_PASSWORD || 'postgres',
-});
+};
+
+const pool = new Pool(poolConfig);
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'storage', 'database', 'migration');
 
@@ -79,6 +84,25 @@ async function run() {
   console.log('─'.repeat(50));
 
   try {
+    // Bootstrap DDL schema if users table doesn't exist
+    const tableCheck = await client.query(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'users'
+      );
+    `);
+    if (!tableCheck.rows[0].exists) {
+      console.log('📝  Tables not found. Initializing database schema with DDL.sql...');
+      const ddlPath = path.join(__dirname, '..', 'storage', 'database', 'schema', 'DDL.sql');
+      if (fs.existsSync(ddlPath)) {
+        const ddlSql = fs.readFileSync(ddlPath, 'utf8');
+        await client.query(ddlSql);
+        console.log('✅  Database schema initialized successfully.');
+      } else {
+        console.warn('⚠️  DDL.sql not found at ' + ddlPath);
+      }
+    }
+
     await ensureMigrationsTable(client);
     const applied = await getAppliedMigrations(client);
     const pending = await getPendingMigrationFiles(applied);
