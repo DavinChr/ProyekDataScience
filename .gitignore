@@ -39,7 +39,10 @@ dist-ssr/
 
 # Backend server
 server/.env
+server/.env.local
 server/node_modules/
+server/uploads/
+server/storage/
 
 # Folder generate
 dist/
