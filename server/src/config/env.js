@@ -16,7 +16,7 @@ module.exports = {
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret',
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS 
     ? process.env.ALLOWED_ORIGINS.split(',').map(url => url.trim()) 
-    : ['http://localhost:5173', 'http://localhost:3000', 'https://proyekdatascience-frontend.pages.dev'],
+    : ['http://localhost:5173', 'http://localhost:3000', 'https://mbg-bandung.pages.dev'],
   UPLOAD_PATH: process.env.UPLOAD_PATH || 'uploads/',
   DB_HOST: process.env.DB_HOST || 'localhost',
   DB_PORT: parseInt(process.env.DB_PORT || '5432'),
