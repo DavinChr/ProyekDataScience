@@ -1,10 +1,10 @@
 // src/lib/crypto/jwt.js
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../../config/env');
 
 function signAccessToken(payload) {
-  const jti = uuidv4();
+  const jti = randomUUID();
   const token = jwt.sign(payload, JWT_SECRET, {
     expiresIn: '15m',
     jwtid: jti
