@@ -8,6 +8,7 @@ export default function Footer() {
           <span className="font-playfair text-xl tracking-wider font-bold" style={{ color: 'var(--text-primary)' }}>DKPP Kota Bandung</span>
         </div>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>© 2026 Kelompok PRODS MBG - IF UNPAR.</p>
+        <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>v2.0.0-demo</p>
       </div>
       <div className="flex space-x-8 text-xs font-semibold tracking-widest uppercase">
         <a className="footer-link" href="#">Privacy</a>

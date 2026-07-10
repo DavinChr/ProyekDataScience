@@ -40,3 +40,6 @@ dist-ssr/
 # Backend server
 server/.env
 server/node_modules/
+
+# Folder generate
+dist/
