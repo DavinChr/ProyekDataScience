@@ -46,8 +46,8 @@ async function run() {
     
     for (const user of users) {
       // Asumsi role admin memiliki id_role = 1 atau username mengandung 'admin'
-      const isAdmin = user.id_role === 1 || user.username.toLowerCase().includes('admin');
-      const isFirstLogin = !isAdmin;
+      const isDummy = ['admin', 'superadmin', 'kepala', 'editor', 'guest'].includes(user.username.toLowerCase());
+      const isFirstLogin = !isAdmin && !isDummy;
 
       await client.query(
         'UPDATE users SET password = $1, is_first_login = $2 WHERE id_user = $3',

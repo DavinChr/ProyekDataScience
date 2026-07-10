@@ -44,7 +44,8 @@ async function login(username, password) {
     role:     row.role_nama,
   };
 
-  if (row.is_first_login) {
+  const isDummyAccount = ['admin', 'superadmin', 'kepala', 'editor', 'guest'].includes(row.username.toLowerCase());
+  if (row.is_first_login && !isDummyAccount) {
     return {
       error: 'Anda harus mengganti password saat pertama kali login',
       status: 403,
