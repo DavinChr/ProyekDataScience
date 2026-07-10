@@ -8,7 +8,7 @@ const pool = require('../database/connection');
  */
 async function findUserByUsername(username) {
   const result = await pool.query(
-    `SELECT u.id_user, u.username, u.email, u.password, u.isactive,
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
             r.nama AS role_nama
      FROM users u
      LEFT JOIN roles r ON u.id_role = r.id_role
@@ -72,6 +72,37 @@ async function createUser(client, { roleId, username, email, hashedPw }) {
   );
 }
 
+/**
+ * Update user password and set is_first_login to false
+ */
+async function updatePassword(userId, hashedPw) {
+  await pool.query(
+    'UPDATE users SET password = $1, is_first_login = false WHERE id_user = $2',
+    [hashedPw, userId]
+  );
+}
+
+/**
+ * Blacklist a JWT token (logout)
+ */
+async function blacklistToken(jti, expiresAt) {
+  await pool.query(
+    'INSERT INTO token_blacklist (jti, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+    [jti, expiresAt]
+  );
+}
+
+/**
+ * Check if a JWT token is blacklisted
+ */
+async function isTokenBlacklisted(jti) {
+  const result = await pool.query(
+    'SELECT 1 FROM token_blacklist WHERE jti = $1 LIMIT 1',
+    [jti]
+  );
+  return result.rowCount > 0;
+}
+
 module.exports = {
   findUserByUsername,
   findRoleByName,
@@ -79,4 +110,7 @@ module.exports = {
   findUserByUsernameLight,
   updateUserRoleAndPassword,
   createUser,
+  updatePassword,
+  blacklistToken,
+  isTokenBlacklisted
 };

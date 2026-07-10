@@ -6,13 +6,12 @@
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
-/** Read stored user ID for RBAC header injection */
+/** Read stored JWT token for Authorization header */
 function getUserHeaders() {
   try {
-    const saved = localStorage.getItem('mbg_user');
-    if (saved) {
-      const u = JSON.parse(saved);
-      if (u?.id) return { 'x-user-id': String(u.id) };
+    const token = localStorage.getItem('mbg_token');
+    if (token) {
+      return { 'Authorization': `Bearer ${token}` };
     }
   } catch (_) {}
   return {};

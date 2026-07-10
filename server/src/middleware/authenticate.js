@@ -2,34 +2,86 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const { ROLE_PERMISSIONS } = require('../constants/permissions');
 const { resolveUserRole } = require('../config/permissions');
+const { verifyAccessToken } = require('../lib/crypto/jwt');
+const AuthRepo = require('../repositories/AuthRepository');
 
 /** Roles allowed to trigger bulk data import operations */
 const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
 
 /**
+ * Helper: Extract & Verify Token
+ */
+async function getValidatedTokenData(req) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    // Fallback untuk backward compatibility / development testing
+    const fallbackId = req.headers['x-user-id'];
+    if (fallbackId && fallbackId !== '0') {
+      return { id: parseInt(fallbackId), fallback: true };
+    }
+    return { error: 'Autentikasi diperlukan. Format: Bearer <token>', status: 401 };
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = verifyAccessToken(token);
+    
+    // Check if token is blacklisted (logged out)
+    if (decoded.jti) {
+      const isBlacklisted = await AuthRepo.isTokenBlacklisted(decoded.jti);
+      if (isBlacklisted) {
+        return { error: 'Token tidak valid atau sudah dicabut', status: 401 };
+      }
+    }
+    
+    return { id: decoded.id, role: decoded.role, jti: decoded.jti, exp: decoded.exp, fallback: false };
+  } catch (err) {
+    return { error: 'Token tidak valid atau sudah kadaluarsa', status: 401 };
+  }
+}
+
+/**
+ * Middleware dasar untuk rute yang butuh autentikasi (tanpa cek spesifik role/izin)
+ */
+async function requireAuth(req, res, next) {
+  const tokenData = await getValidatedTokenData(req);
+  if (tokenData.error) return res.status(tokenData.status).json({ error: tokenData.error });
+  
+  if (tokenData.fallback) {
+    const role = await resolveUserRole(tokenData.id);
+    if (!role) return res.status(401).json({ error: 'User tidak ditemukan' });
+    req.userRole = role;
+  } else {
+    req.userRole = tokenData.role;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+  }
+  req.userId = tokenData.id;
+  next();
+}
+
+/**
  * RBAC middleware factory.
  * Returns an Express middleware that:
- *  1. Reads x-user-id from request header
- *  2. Resolves the user's role from DB (with cache)
- *  3. Checks the role against ROLE_PERMISSIONS[role][requiredPermission]
- *  4. Attaches req.userRole and req.userId for downstream use
+ *  1. Verifies JWT token
+ *  2. Checks the role against ROLE_PERMISSIONS[role][requiredPermission]
  *
  * @param {'create'|'read'|'update'|'delete'} requiredPermission
  */
 function requirePermission(requiredPermission) {
   return async (req, res, next) => {
-    const userId = req.headers['x-user-id'];
-
-    // If no user ID, allow (for backward compatibility / fallback demo mode)
-    // In production, you'd enforce: if (!userId) return res.status(401)...
-    if (!userId || userId === '0') {
-      // Demo mode: allow for user id 0 (fallback dummy admin)
-      return next();
+    let tokenData = await getValidatedTokenData(req);
+    
+    if (tokenData.error) {
+      return res.status(tokenData.status).json({ error: tokenData.error });
     }
 
-    const role = await resolveUserRole(userId);
-    if (!role) {
-      return res.status(401).json({ error: 'User tidak ditemukan atau tidak aktif' });
+    let role = tokenData.role;
+    if (tokenData.fallback || !role) {
+      role = await resolveUserRole(tokenData.id);
+      if (!role) {
+        return res.status(401).json({ error: 'User tidak ditemukan' });
+      }
     }
 
     const perms = ROLE_PERMISSIONS[role];
@@ -42,7 +94,11 @@ function requirePermission(requiredPermission) {
     }
 
     req.userRole = role;
-    req.userId = parseInt(userId);
+    req.userId = tokenData.id;
+    if (!tokenData.fallback) {
+      req.tokenJti = tokenData.jti;
+      req.tokenExp = tokenData.exp;
+    }
     next();
   };
 }
@@ -57,18 +113,17 @@ function requirePermission(requiredPermission) {
  * requests before any file is parsed into memory.
  */
 async function requireAdminOnly(req, res, next) {
-  const userId = req.headers['x-user-id'];
-
-  // Hard reject — no anonymous access for bulk operations
-  if (!userId || userId === '0') {
-    return res.status(401).json({
-      error: 'Autentikasi diperlukan. Sertakan header x-user-id yang valid.',
-    });
+  const tokenData = await getValidatedTokenData(req);
+  
+  if (tokenData.error || tokenData.fallback) {
+     return res.status(401).json({
+       error: 'Autentikasi Bearer Token diperlukan untuk operasi admin.',
+     });
   }
 
-  const role = await resolveUserRole(userId);
+  const role = tokenData.role || (await resolveUserRole(tokenData.id));
   if (!role) {
-    return res.status(401).json({ error: 'User tidak ditemukan atau tidak aktif' });
+    return res.status(401).json({ error: 'User tidak ditemukan' });
   }
 
   if (!ADMIN_ROLES.has(role)) {
@@ -80,9 +135,10 @@ async function requireAdminOnly(req, res, next) {
   }
 
   req.userRole = role;
-  req.userId = parseInt(userId);
+  req.userId = tokenData.id;
+  req.tokenJti = tokenData.jti;
+  req.tokenExp = tokenData.exp;
   next();
 }
 
-module.exports = { requirePermission, requireAdminOnly };
-
+module.exports = { requireAuth, requirePermission, requireAdminOnly };

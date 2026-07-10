@@ -23,4 +23,9 @@ const getBuruanSae = handle(async (req, res) => {
   res.json(await LocationService.getBuruanSae());
 });
 
-module.exports = { getKecamatan, getKelurahan, getPasar, getBuruanSae };
+/** GET /api/koperasi */
+const getKoperasi = handle(async (req, res) => {
+  res.json(await LocationService.getKoperasi());
+});
+
+module.exports = { getKecamatan, getKelurahan, getPasar, getBuruanSae, getKoperasi };

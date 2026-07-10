@@ -2,6 +2,7 @@ import { HashRouter as Router, Routes, Route } from "react-router-dom"; // Gunak
 import Home from "./pages/Home";
 import AdminDashboard from "./pages/AdminDashboard";
 import LoginPage from "./pages/LoginPage";
+import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ToastContainer from "./components/ToastNotification";
 import { useDataWarehouse } from "./context/DataWarehouse";
@@ -26,6 +27,8 @@ function AppContent() {
               </ProtectedRoute>
             }
           />
+          {/* Catch-all 404 Route */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Router>
     </>

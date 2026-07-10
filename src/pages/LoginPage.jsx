@@ -7,27 +7,27 @@ import { useDataWarehouse } from '../context/DataWarehouse';
 const ShieldIcon = () => (
   <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.2}
-      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
   </svg>
 );
 
 const LockIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
   </svg>
 );
 
 const ArrowIcon = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
   </svg>
 );
 
 const HomeIcon = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-      d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+      d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
   </svg>
 );
 
@@ -35,26 +35,31 @@ const EyeIcon = ({ show }) => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     {show
       ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-          d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
       : <><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></>
+        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></>
     }
   </svg>
 );
 
 export default function LoginPage() {
-  const { login }         = useAuth();
-  const { theme }         = useDataWarehouse();
-  const navigate          = useNavigate();
+  const { login } = useAuth();
+  const { theme } = useDataWarehouse();
+  const navigate = useNavigate();
 
-  const [username,    setUsername]    = useState('');
-  const [password,    setPassword]    = useState('');
-  const [showPass,    setShowPass]    = useState(false);
-  const [isLoading,   setIsLoading]   = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [error,       setError]       = useState('');
+  const [error, setError] = useState('');
+
+  const [isFirstLogin, setIsFirstLogin] = useState(false);
+  const [userId, setUserId] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -69,9 +74,49 @@ export default function LoginPage() {
       if (result.success) {
         setShowSuccess(true);
         setTimeout(() => navigate('/admin'), 600);
+      } else if (result.first_login) {
+        setIsFirstLogin(true);
+        setUserId(result.user_id);
+        setError('');
       } else {
         setError(result.error || 'Login gagal. Periksa username/password.');
       }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      setError('Password baru minimal 8 karakter');
+      return;
+    }
+    if (newPassword !== confirmPass) {
+      setError('Konfirmasi password tidak cocok');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+    try {
+      const { changePasswordApi } = await import('../api/auth.api');
+      const res = await changePasswordApi(userId, newPassword);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setShowSuccess(true);
+        setTimeout(() => {
+          setIsFirstLogin(false);
+          setShowSuccess(false);
+          setPassword('');
+          setNewPassword('');
+          setConfirmPass('');
+          setError('Password berhasil diubah, silakan login dengan password baru.');
+        }, 1500);
+      }
+    } catch (err) {
+      setError(err.message || 'Gagal mengubah password');
     } finally {
       setIsLoading(false);
     }
@@ -83,12 +128,9 @@ export default function LoginPage() {
 
       {/* Background decorative elements */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute -top-40 -left-40 w-[500px] h-[500px] rounded-full opacity-30"
-          style={{ background: 'radial-gradient(circle, rgba(7,30,73,0.15) 0%, transparent 70%)' }} />
-        <div className="absolute -bottom-40 -right-40 w-[600px] h-[600px] rounded-full opacity-20"
-          style={{ background: 'radial-gradient(circle, rgba(96,165,250,0.12) 0%, transparent 70%)' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, rgba(146,208,93,0.2) 0%, transparent 60%)' }} />
+        <div className="absolute -top-40 -left-40 w-[500px] h-[500px] rounded-full opacity-30 login-orb-1" />
+        <div className="absolute -bottom-40 -right-40 w-[600px] h-[600px] rounded-full opacity-20 login-orb-2" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-10 login-orb-3" />
         <div className="absolute inset-0 opacity-[0.03]"
           style={{
             backgroundImage: 'linear-gradient(rgba(7,30,73,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(7,30,73,0.8) 1px, transparent 1px)',
@@ -144,118 +186,240 @@ export default function LoginPage() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-4">
-            {/* Username */}
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
-                style={{ color: 'var(--text-muted)' }}>
-                Username
-              </label>
-              <input
-                id="login-username"
-                type="text"
-                value={username}
-                onChange={e => { setUsername(e.target.value); setError(''); }}
-                placeholder="Masukkan username"
-                autoComplete="username"
-                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
-                style={{
-                  background: 'var(--bg-elevated)',
-                  border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
-                  color: 'var(--text-primary)',
-                }}
-              />
-            </div>
+          {isFirstLogin ? (
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div className="mb-4">
+                <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  Aksi Diperlukan
+                </p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Anda baru pertama kali masuk menggunakan kata sandi bawaan. Untuk alasan keamanan, harap ganti kata sandi Anda.
+                </p>
+              </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
-                style={{ color: 'var(--text-muted)' }}>
-                Password
-              </label>
-              <div className="relative">
+              {/* New Password */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
+                  style={{ color: 'var(--text-muted)' }}>
+                  Password Baru
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={e => { setNewPassword(e.target.value); setError(''); }}
+                    placeholder="Minimal 8 karakter"
+                    className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(p => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+                    style={{ color: 'var(--text-muted)' }}>
+                    <EyeIcon show={showPass} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
+                  style={{ color: 'var(--text-muted)' }}>
+                  Konfirmasi Password Baru
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={confirmPass}
+                    onChange={e => { setConfirmPass(e.target.value); setError(''); }}
+                    placeholder="Ketik ulang password baru"
+                    className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Error message */}
+              {error && (
+                <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs"
+                  style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {error}
+                </div>
+              )}
+
+              {/* Submit button */}
+              <button
+                type="submit"
+                disabled={isLoading || showSuccess}
+                className="w-full py-4 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-2"
+                style={{
+                  background: showSuccess
+                    ? 'linear-gradient(135deg, #22c55e, #16a34a)'
+                    : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
+                  color: '#FFFFFF',
+                  boxShadow: showSuccess
+                    ? '0 8px 32px rgba(34,197,94,0.3)'
+                    : '0 8px 32px rgba(7,30,73,0.25)',
+                  opacity: isLoading ? 0.8 : 1,
+                }}
+              >
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Menyimpan...</span>
+                  </>
+                ) : showSuccess ? (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Berhasil!</span>
+                  </>
+                ) : (
+                  <span>Ganti Password</span>
+                )}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              {/* Username */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
+                  style={{ color: 'var(--text-muted)' }}>
+                  Username
+                </label>
                 <input
-                  id="login-password"
-                  type={showPass ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => { setPassword(e.target.value); setError(''); }}
-                  placeholder="Masukkan password"
-                  autoComplete="current-password"
-                  className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
+                  id="login-username"
+                  type="text"
+                  value={username}
+                  onChange={e => { setUsername(e.target.value); setError(''); }}
+                  placeholder="Masukkan username"
+                  autoComplete="username"
+                  className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
                   style={{
                     background: 'var(--bg-elevated)',
-                    border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
+                    border: `1px solid ${error && error !== 'Password berhasil diubah, silakan login dengan password baru.' ? '#ef4444' : 'var(--border-subtle)'}`,
                     color: 'var(--text-primary)',
                   }}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(p => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
                   style={{ color: 'var(--text-muted)' }}>
-                  <EyeIcon show={showPass} />
-                </button>
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => { setPassword(e.target.value); setError(''); }}
+                    placeholder="Masukkan password"
+                    autoComplete="current-password"
+                    className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: `1px solid ${error && error !== 'Password berhasil diubah, silakan login dengan password baru.' ? '#ef4444' : 'var(--border-subtle)'}`,
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(p => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+                    style={{ color: 'var(--text-muted)' }}>
+                    <EyeIcon show={showPass} />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Error message */}
-            {error && (
-              <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs"
-                style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                {error}
-              </div>
-            )}
-
-            {/* Submit button */}
-            <button
-              id="login-admin-btn"
-              type="submit"
-              disabled={isLoading || showSuccess}
-              className="w-full py-4 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-2"
-              style={{
-                background: showSuccess
-                  ? 'linear-gradient(135deg, #22c55e, #16a34a)'
-                  : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
-                color: '#FFFFFF',
-                boxShadow: showSuccess
-                  ? '0 8px 32px rgba(34,197,94,0.3)'
-                  : '0 8px 32px rgba(7,30,73,0.25)',
-                opacity: isLoading ? 0.8 : 1,
-              }}
-            >
-              {/* Shimmer effect */}
-              {!isLoading && !showSuccess && (
-                <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"
-                  style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
+              {/* Error/Success message */}
+              {error && (
+                <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs"
+                  style={{
+                    background: error === 'Password berhasil diubah, silakan login dengan password baru.' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                    border: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)',
+                    color: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '#16a34a' : '#ef4444'
+                  }}>
+                  {error === 'Password berhasil diubah, silakan login dengan password baru.' ? (
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  )}
+                  {error}
+                </div>
               )}
 
-              {isLoading ? (
-                <>
-                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  <span>Memverifikasi...</span>
-                </>
-              ) : showSuccess ? (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span>Berhasil! Mengalihkan...</span>
-                </>
-              ) : (
-                <>
-                  <span>Masuk sebagai Admin</span>
-                  <ArrowIcon />
-                </>
-              )}
-            </button>
-          </form>
+              {/* Submit button */}
+              <button
+                id="login-admin-btn"
+                type="submit"
+                disabled={isLoading || showSuccess}
+                className="w-full py-4 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-2"
+                style={{
+                  background: showSuccess
+                    ? 'linear-gradient(135deg, #22c55e, #16a34a)'
+                    : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
+                  color: '#FFFFFF',
+                  boxShadow: showSuccess
+                    ? '0 8px 32px rgba(34,197,94,0.3)'
+                    : '0 8px 32px rgba(7,30,73,0.25)',
+                  opacity: isLoading ? 0.8 : 1,
+                }}
+              >
+                {/* Shimmer effect */}
+                {!isLoading && !showSuccess && (
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"
+                    style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
+                )}
+
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Memverifikasi...</span>
+                  </>
+                ) : showSuccess ? (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Berhasil! Mengalihkan...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Masuk sebagai Admin</span>
+                    <ArrowIcon />
+                  </>
+                )}
+              </button>
+            </form>
+          )}
 
           {/* Info text */}
           <p className="text-[10px] text-center mt-5 leading-relaxed"

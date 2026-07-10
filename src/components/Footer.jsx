@@ -9,10 +9,10 @@ export default function Footer() {
         </div>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>© 2026 Kelompok PRODS MBG - IF UNPAR.</p>
       </div>
-      <div className="flex space-x-8 text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--text-muted)' }}>
-        <a style={{ color: 'inherit' }} onMouseEnter={e => e.target.style.color = 'var(--accent-blue)'} onMouseLeave={e => e.target.style.color = 'var(--text-muted)'} href="#">Privacy</a>
-        <a style={{ color: 'inherit' }} onMouseEnter={e => e.target.style.color = 'var(--accent-blue)'} onMouseLeave={e => e.target.style.color = 'var(--text-muted)'} href="#">Documentation</a>
-        <a style={{ color: 'inherit' }} onMouseEnter={e => e.target.style.color = 'var(--accent-blue)'} onMouseLeave={e => e.target.style.color = 'var(--text-muted)'} href="mailto:prods@unpar.ac.id">Contact Us</a>
+      <div className="flex space-x-8 text-xs font-semibold tracking-widest uppercase">
+        <a className="footer-link" href="#">Privacy</a>
+        <a className="footer-link" href="#">Documentation</a>
+        <a className="footer-link" href="mailto:prods@unpar.ac.id">Contact Us</a>
       </div>
     </footer>
   );

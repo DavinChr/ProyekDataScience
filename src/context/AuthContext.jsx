@@ -68,8 +68,16 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({ username, password }),
       });
       const data = await res.json();
-      if (!res.ok) return { success: false, error: data.error || 'Login gagal' };
+      if (!res.ok) {
+        if (res.status === 403 && data.first_login) {
+          return { success: false, first_login: true, user_id: data.user_id, error: data.error };
+        }
+        return { success: false, error: data.error || 'Login gagal' };
+      }
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
+      if (data.accessToken) {
+        localStorage.setItem('mbg_token', data.accessToken);
+      }
       setUser(data.user);
       return { success: true };
     } catch (err) {
@@ -92,8 +100,14 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      const { logoutApi } = await import('../api/auth.api');
+      await logoutApi().catch(() => {}); // Ignore error on logout
+    } catch (e) {}
+    
     localStorage.removeItem('mbg_user');
+    localStorage.removeItem('mbg_token');
     setUser(null);
   }, []);
 

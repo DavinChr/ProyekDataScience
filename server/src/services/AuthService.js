@@ -5,6 +5,8 @@ const { sha256 } = require('../lib/crypto/hash');
 const pool    = require('../database/connection');
 const AuthRepo = require('../repositories/AuthRepository');
 
+const { signAccessToken, signRefreshToken } = require('../lib/crypto/jwt');
+
 /**
  * Verify a plaintext password against a stored hash.
  * Supports both SHA-256 (legacy, from import_to_db.py) and bcrypt.
@@ -25,7 +27,7 @@ async function verifyPassword(plaintext, stored) {
 
 /**
  * Login a user.
- * @returns {{ user: object }|{ error: string, status: number }}
+ * @returns {{ accessToken?: string, refreshToken?: string, user?: object, error?: string, status?: number, first_login?: boolean }}
  */
 async function login(username, password) {
   const row = await AuthRepo.findUserByUsername(username);
@@ -35,14 +37,79 @@ async function login(username, password) {
   const isValid = await verifyPassword(password, row.password);
   if (!isValid) return { error: 'Password salah', status: 401 };
 
-  return {
-    user: {
-      id:       row.id_user,
-      username: row.username,
-      email:    row.email,
-      role:     row.role_nama,
-    },
+  const user = {
+    id:       row.id_user,
+    username: row.username,
+    email:    row.email,
+    role:     row.role_nama,
   };
+
+  if (row.is_first_login) {
+    return {
+      error: 'Anda harus mengganti password saat pertama kali login',
+      status: 403,
+      first_login: true,
+      user_id: user.id
+    };
+  }
+
+  const { token: accessToken } = signAccessToken({ id: user.id, role: user.role });
+  const refreshToken = signRefreshToken({ id: user.id });
+
+  return {
+    accessToken,
+    refreshToken,
+    user
+  };
+}
+
+/**
+ * Change password for first login
+ */
+async function changePassword(userId, newPassword) {
+  const hashedPw = await hash(newPassword, 12);
+  await AuthRepo.updatePassword(userId, hashedPw);
+  return { success: true };
+}
+
+/**
+ * Refresh access token
+ */
+async function refreshAccessToken(refreshToken) {
+  try {
+    const decoded = require('../lib/crypto/jwt').verifyRefreshToken(refreshToken);
+    // Kita harus fetch user lagi untuk memastikan role terupdate dan akun masih aktif
+    const client = await pool.connect();
+    let row;
+    try {
+      const res = await client.query(
+        'SELECT u.id_user, r.nama as role_nama, u.isactive FROM users u LEFT JOIN roles r ON u.id_role = r.id_role WHERE u.id_user = $1',
+        [decoded.id]
+      );
+      row = res.rows[0];
+    } finally {
+      client.release();
+    }
+
+    if (!row || !row.isactive) {
+      return { error: 'Akun tidak valid atau tidak aktif', status: 401 };
+    }
+
+    const { token: accessToken } = signAccessToken({ id: row.id_user, role: row.role_nama });
+    return { accessToken };
+  } catch (err) {
+    return { error: 'Refresh token tidak valid atau kadaluarsa', status: 401 };
+  }
+}
+
+/**
+ * Logout (blacklist JTI)
+ */
+async function logout(jti, expTimestamp) {
+  // expTimestamp is in seconds (from JWT payload)
+  const expiresAt = new Date(expTimestamp * 1000);
+  await AuthRepo.blacklistToken(jti, expiresAt);
+  return { success: true };
 }
 
 /**
@@ -107,4 +174,4 @@ async function seedDevelopmentData() {
   }
 }
 
-module.exports = { login, seedDevelopmentData };
+module.exports = { login, changePassword, refreshAccessToken, logout, seedDevelopmentData };

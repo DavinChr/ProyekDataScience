@@ -48,7 +48,7 @@ html.dark {
 
   --text-primary:   #E4EAF2;
   --text-secondary: #8A9BB5;
-  --text-muted:     #4B6080;
+  --text-muted:     #637EA0;
 
   --gold:           #D1B06C;
   --accent-blue:    #1A3A5C;
@@ -158,6 +158,45 @@ html.dark body {
 }
 html.dark .bg-orb {
   background: radial-gradient(circle, rgba(146,208,93,0.04) 0%, transparent 70%);
+}
+
+/* ── Login Orbs ─────────────────────────────────────────────────────────────── */
+.login-orb-1 {
+  background: radial-gradient(circle, rgba(7,30,73,0.15) 0%, transparent 70%);
+}
+html.dark .login-orb-1 {
+  background: radial-gradient(circle, rgba(107,169,184,0.15) 0%, transparent 70%);
+}
+
+.login-orb-2 {
+  background: radial-gradient(circle, rgba(96,165,250,0.12) 0%, transparent 70%);
+}
+html.dark .login-orb-2 {
+  background: radial-gradient(circle, rgba(26,58,92,0.3) 0%, transparent 70%);
+}
+
+.login-orb-3 {
+  background: radial-gradient(circle, rgba(146,208,93,0.2) 0%, transparent 60%);
+}
+html.dark .login-orb-3 {
+  background: radial-gradient(circle, rgba(146,208,93,0.1) 0%, transparent 60%);
+}
+
+/* ── Utility Links ──────────────────────────────────────────────────────────── */
+.footer-link {
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+.footer-link:hover {
+  color: var(--accent-blue);
+}
+
+.lihat-data-link {
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+.lihat-data-link:hover {
+  color: var(--accent-blue);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════

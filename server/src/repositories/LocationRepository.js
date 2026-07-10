@@ -53,6 +53,22 @@ async function findAllBuruanSae() {
   return result.rows;
 }
 
+/** Fetch all koperasi with kelurahan & kecamatan joins (excluding soft-deleted). */
+async function findAllKoperasi() {
+  const result = await pool.query(`
+    SELECT
+      k.id_koperasi, k.nama, k.alamat, k.latitude, k.longitude, k.isactive,
+      kel.nama AS kelurahan_nama,
+      kec.nama AS kecamatan_nama
+    FROM koperasi k
+    LEFT JOIN kelurahan kel ON k.id_kelurahan = kel.id_kelurahan
+    LEFT JOIN kecamatan kec ON kel.id_kecamatan = kec.id_kecamatan
+    WHERE k.datedeleted IS NULL
+    ORDER BY k.nama
+  `);
+  return result.rows;
+}
+
 /** Fetch certificates for a specific SPPG. */
 async function findSertifikatBySPPGId(id) {
   const result = await pool.query(`
@@ -214,6 +230,7 @@ module.exports = {
   findAllKelurahan,
   findAllPasar,
   findAllBuruanSae,
+  findAllKoperasi,
   findSertifikatBySPPGId,
   fetchStats,
   findAllRelations,

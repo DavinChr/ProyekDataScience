@@ -10,8 +10,10 @@ export default function Hero() {
           Makan Bergizi Gratis (MBG) adalah inisiatif strategis pemerintah Kota Bandung untuk memperkuat ketahanan pangan keluarga dan memastikan setiap anak didik mendapatkan asupan nutrisi optimal demi masa depan yang lebih cerah.
         </p>
         <div className="flex space-x-4 pt-4">
-          <button className="px-8 py-3 bg-navy-dark text-white font-bold rounded-sm hover:bg-navy-light transition-all transform hover:-translate-y-1">Pelajari Lebih Lanjut</button>
-          <button className="px-8 py-3 border border-navy-dark text-navy-dark font-bold rounded-sm hover:bg-navy-dark/10 transition-all">Lihat Data</button>
+          <button className="px-8 py-3 font-bold rounded-sm transition-all transform hover:-translate-y-1"
+            style={{ background: 'var(--accent-blue)', color: '#ffffff' }}>Pelajari Lebih Lanjut</button>
+          <button className="px-8 py-3 font-bold rounded-sm transition-all lihat-data-link border"
+            style={{ borderColor: 'var(--border-subtle)' }}>Lihat Data</button>
         </div>
       </div>
       <div className="md:w-1/2 relative group">

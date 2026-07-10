@@ -339,7 +339,7 @@ export default function AdminDashboard() {
   // Chart data
   const bebanChart = useMemo(() =>
     Object.entries(kpis.sppgLoad || {})
-      .map(([n, s]) => ({ nama: n.replace('SPPG Kota Bandung ', '').substring(0, 26), siswa: s }))
+      .map(([n, s]) => ({ nama: n.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ').substring(0, 20), siswa: s }))
       .sort((a, b) => b.siswa - a.siswa).slice(0, 15),
     [kpis]);
 
@@ -351,7 +351,7 @@ export default function AdminDashboard() {
 
   const macetChart = useMemo(() =>
     metrikSPPG.filter(m => m.indeksMacet > 0)
-      .map(m => ({ nama: m.namaSPPG.replace('SPPG Kota Bandung ', '').substring(0, 24), macet: +m.indeksMacet.toFixed(3) }))
+      .map(m => ({ nama: m.namaSPPG.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ').substring(0, 20), macet: +m.indeksMacet.toFixed(3) }))
       .sort((a, b) => b.macet - a.macet).slice(0, 15),
     [metrikSPPG]);
 
@@ -400,7 +400,7 @@ export default function AdminDashboard() {
                 <BarChart data={bebanChart} layout="vertical" margin={{ left: 10, right: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                   <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} />
-                  <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={118} />
+                  <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={125} />
                   <Tooltip {...TT} />
                   <Bar dataKey="siswa" radius={[0, 6, 6, 0]}>
                     {bebanChart.map((_, i) => <Cell key={i} fill={`hsl(${40 + i * 5},80%,55%)`} />)}
@@ -414,8 +414,8 @@ export default function AdminDashboard() {
               <ResponsiveContainer width="100%" height={260}>
                 <ScatterChart margin={{ left: 10, right: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(7,30,73,0.05)" />
-                  <XAxis dataKey="jarak" name="Jarak (km)" tick={{ fill: '#9ca3af', fontSize: 10 }} />
-                  <YAxis dataKey="efisiensi" name="Efisiensi" tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                  <XAxis dataKey="jarak" type="number" name="Jarak (km)" tick={{ fill: '#9ca3af', fontSize: 10 }} domain={['auto', 'auto']} />
+                  <YAxis dataKey="efisiensi" type="number" name="Efisiensi" tick={{ fill: '#9ca3af', fontSize: 10 }} domain={['auto', 'auto']} />
                   <Tooltip {...TT} cursor={{ strokeDasharray: '3 3' }} />
                   <Scatter data={efisChart} fill="var(--accent-blue)" opacity={0.75} />
                 </ScatterChart>
@@ -535,7 +535,7 @@ export default function AdminDashboard() {
               <BarChart data={macetChart} layout="vertical" margin={{ left: 10, right: 30 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(7,30,73,0.05)" />
                 <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} />
-                <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={140} />
+                <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={135} />
                 <Tooltip {...TT} />
                 <Bar dataKey="macet" name="Indeks Macet" radius={[0, 6, 6, 0]}>
                   {macetChart.map((e, i) => <Cell key={i} fill={e.macet > 4 ? '#ef4444' : e.macet > 3 ? '#f97316' : '#22c55e'} />)}

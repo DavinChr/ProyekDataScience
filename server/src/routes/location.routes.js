@@ -6,5 +6,6 @@ router.get('/kecamatan',  LocationController.getKecamatan);
 router.get('/kelurahan',  LocationController.getKelurahan);
 router.get('/pasar',      LocationController.getPasar);
 router.get('/buruan-sae', LocationController.getBuruanSae);
+router.get('/koperasi',   LocationController.getKoperasi);
 
 module.exports = router;
