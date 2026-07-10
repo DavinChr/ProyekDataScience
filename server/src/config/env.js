@@ -1,7 +1,7 @@
 // src/config/env.js
 require('dotenv').config();
 
-const REQUIRED_ENVS = ['PORT', 'JWT_SECRET', 'JWT_REFRESH_SECRET'];
+const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
 
 REQUIRED_ENVS.forEach((env) => {
   if (!process.env[env]) {
