@@ -15,6 +15,8 @@ const CAT_COLOR = {
   SPPG:      { bg: 'bg-amber-500/20',   text: 'text-amber-400',   dot: 'bg-amber-400'   },
   Sekolah:   { bg: 'bg-blue-500/20',    text: 'text-blue-400',    dot: 'bg-blue-400'    },
   BuruanSAE: { bg: 'bg-emerald-500/20', text: 'text-emerald-400', dot: 'bg-emerald-400' },
+  Pasar:     { bg: 'bg-orange-500/20',  text: 'text-orange-400',  dot: 'bg-orange-400' },
+  Koperasi:  { bg: 'bg-red-500/20',     text: 'text-red-400',     dot: 'bg-red-400' },
 };
 
 // ── Status pill ────────────────────────────────────────────────────────────
@@ -304,6 +306,18 @@ export default function FloatingInfoPanel({ onDismiss }) {
               </>
             );
           })()}
+
+          {/* ── Pasar / Koperasi specific ────────────────────── */}
+          {(type === 'Pasar' || type === 'Koperasi') && (
+            <div className="mt-2 p-3 rounded-xl" style={{ background: type === 'Pasar' ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${type === 'Pasar' ? 'rgba(249,115,22,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
+              <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: type === 'Pasar' ? '#f97316' : '#ef4444' }}>
+                {type === 'Pasar' ? '🧺 Pasar' : '🏢 Koperasi Merah Putih'}
+              </p>
+              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {type === 'Pasar' ? 'Pusat distribusi bahan pangan lokal.' : 'Mendukung penyediaan bahan baku bergizi bagi SPPG.'}
+              </p>
+            </div>
+          )}
 
           {/* ── Sekolah specific ────────────────────── */}
           {type === 'Sekolah' && (

@@ -25,8 +25,8 @@ import { importExcel as importExcelApi, exportExcel as exportExcelApi } from '..
 import metrikRaw       from '../data/perbaikan_metrik.csv?raw';
 import outlierRaw      from '../data/outlier_sekolah.csv?raw';
 import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
-import circlesRaw      from '../data/circles.csv?raw';
 import fsvaRaw         from '../data/fsva.csv?raw';
+import buruanRaw       from '../data/buruan_sae.csv?raw';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const DataWarehouseContext = createContext(null);
@@ -108,20 +108,26 @@ export function DataWarehouseProvider({ children }) {
   const [rawSPPG,      setRawSPPG]      = useState([]);
   const [rawSasaran,   setRawSasaran]   = useState([]);
   const [rawRelations, setRawRelations] = useState([]);
+  const [rawPasar,     setRawPasar]     = useState([]);
+  const [rawKoperasi,  setRawKoperasi]  = useState([]);
 
   // ── Fungsi fetch dari API ─────────────────────────────────────────────────
   const fetchAll = useCallback(async (mutationEvent = null) => {
     setLoading(true);
     setDbError(null);
     try {
-      const [sppgRes, sasaranRes, relRes] = await Promise.all([
+      const [sppgRes, sasaranRes, relRes, pasarRes, kopRes] = await Promise.all([
         apiFetch('/sppg'),
         apiFetch('/sasaran'),
         apiFetch('/relations'),
+        apiFetch('/pasar'),
+        apiFetch('/koperasi'),
       ]);
       setRawSPPG(sppgRes);
       setRawSasaran(sasaranRes);
       setRawRelations(relRes);
+      setRawPasar(pasarRes);
+      setRawKoperasi(kopRes);
       // Bump data version for reactive map re-rendering
       if (mutationEvent) {
         setDataVersion(v => v + 1);
@@ -255,16 +261,40 @@ export function DataWarehouseProvider({ children }) {
   []);
 
   // ════════════════════════════════════════════════════════════════════════════
-  // 7. GIS Layers (tetap dari CSV – layer statis)
+  // 7. GIS Layers & Location Data
   // ════════════════════════════════════════════════════════════════════════════
-  const circlesData = useMemo(() =>
-    parseCSV(circlesRaw).map((d) => {
-      let feature = null;
-      try { feature = d['_geojson'] ? JSON.parse(d['_geojson']) : null; } catch (_) {}
-      return { namaSPPG: d['Nama SPPG'] || '', lat: toFloat(d['Lattitude']),
-               lng: toFloat(d['longitude']), imageUrl: d['<img>'] || null, feature };
-    }).filter(d => d.feature !== null),
-  []);
+  const pasarData = useMemo(() =>
+    rawPasar.map(p => ({
+      id: p.id_pasar, nama: p.nama, alamat: p.alamat || '',
+      lat: parseFloat(p.latitude) || NaN, lng: parseFloat(p.longitude) || NaN,
+      kecamatan: p.kecamatan_nama || '', kelurahan: p.kelurahan_nama || '',
+    })), [rawPasar]
+  );
+
+  const koperasiData = useMemo(() =>
+    rawKoperasi.map(k => ({
+      id: k.id_koperasi, nama: k.nama, alamat: k.alamat || '',
+      lat: parseFloat(k.latitude) || NaN, lng: parseFloat(k.longitude) || NaN,
+      kecamatan: k.kecamatan_nama || '', kelurahan: k.kelurahan_nama || '',
+    })), [rawKoperasi]
+  );
+
+  const buruanSaeData = useMemo(() => {
+    return parseCSV(buruanRaw).map((d) => ({
+      id:         d['ogc_fid'] || d['no.'] || '',
+      nama:       d['nama kelom'] || '',
+      kecamatan:  d['kecamatan'] || '',
+      kelurahan:  d['kelurahan'] || '',
+      rw:         d['rw'] || '',
+      komoditas:  d['komoditas'] || '',
+      tahun:      d['tahun'] || '',
+      pendamping: d['pendamping'] || '',
+      penyuluh:   d['penyuluh'] || '',
+      keterangan: d['keterangan'] || '',
+      lat:        parseFloat(d['lat']),
+      lng:        parseFloat(d['long']),
+    })).filter(d => d.nama && !isNaN(d.lat) && !isNaN(d.lng));
+  }, []);
 
   const fsvaData = useMemo(() => parseCSV(fsvaRaw), []);
 
@@ -567,8 +597,8 @@ export function DataWarehouseProvider({ children }) {
       relationsData, sppgData, sekolahData,
       // Analytics (dari CSV)
       metrikSPPG, outlierData, jarakOptimalData,
-      // GIS layers (dari CSV)
-      circlesData, fsvaData,
+      // GIS layers & locations
+      pasarData, koperasiData, buruanSaeData, fsvaData,
       // KPIs
       kpis, sppgBebanMap, getSPPGSisaKapasitas,
       // CRUD via API
