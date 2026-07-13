@@ -5,6 +5,9 @@ export default function Footer() {
       <div className="text-center md:text-left">
         <div className="flex items-center justify-center md:justify-start space-x-3 mb-4">
           <img src='images/DKPP.png' className="h-12 w-auto object-contain" alt="DKPP Logo" />
+          <img src='images/KotaBandung.png' className="h-12 w-auto object-contain" alt="Kota Bandung Logo" />
+          <img src='images/Center for DS and AI.png' className="h-12 w-auto object-contain" alt="Center for DS and AI Logo" />
+          <img src='images/Sustain.png' className="h-12 w-auto object-contain" alt="Sustain Logo" />
           <span className="font-playfair text-xl tracking-wider font-bold" style={{ color: 'var(--text-primary)' }}>DKPP Kota Bandung</span>
         </div>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>© 2026 Kelompok PRODS MBG - IF UNPAR.</p>
