@@ -63,12 +63,14 @@ async function updateUserRoleAndPassword(client, userId, roleId, hashedPw) {
 
 /**
  * Insert a new user.
+ * is_first_login is TRUE by default — all new accounts must change password on first access.
+ * Dummy/seed accounts explicitly set it to FALSE after creation.
  */
-async function createUser(client, { roleId, username, email, hashedPw }) {
+async function createUser(client, { roleId, username, email, hashedPw, isFirstLogin = true }) {
   await client.query(
-    `INSERT INTO users (id_role, username, email, password, isactive)
-     VALUES ($1, $2, $3, $4, TRUE)`,
-    [roleId, username, email, hashedPw]
+    `INSERT INTO users (id_role, username, email, password, isactive, is_first_login)
+     VALUES ($1, $2, $3, $4, TRUE, $5)`,
+    [roleId, username, email, hashedPw, isFirstLogin]
   );
 }
 
@@ -103,8 +105,24 @@ async function isTokenBlacklisted(jti) {
   return result.rowCount > 0;
 }
 
+/**
+ * Find a user by ID (for JWT-based auth flows)
+ */
+async function findUserById(userId) {
+  const result = await pool.query(
+    `SELECT u.id_user, u.username, u.email, u.isactive, u.is_first_login,
+            r.nama AS role_nama
+     FROM users u
+     LEFT JOIN roles r ON u.id_role = r.id_role
+     WHERE u.id_user = $1 AND u.datedeleted IS NULL`,
+    [userId]
+  );
+  return result.rows[0] || null;
+}
+
 module.exports = {
   findUserByUsername,
+  findUserById,
   findRoleByName,
   createRole,
   findUserByUsernameLight,

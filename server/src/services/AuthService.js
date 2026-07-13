@@ -44,8 +44,9 @@ async function login(username, password) {
     role:     row.role_nama,
   };
 
-  const isDummyAccount = ['admin', 'superadmin', 'kepala', 'editor', 'guest'].includes(row.username.toLowerCase());
-  if (row.is_first_login && !isDummyAccount) {
+  // ALL accounts with is_first_login = true must change their password.
+  // Dummy/seed accounts have this flag explicitly set to FALSE in seedDevelopmentData().
+  if (row.is_first_login) {
     return {
       error: 'Anda harus mengganti password saat pertama kali login',
       status: 403,
@@ -152,14 +153,19 @@ async function seedDevelopmentData() {
       const hashedPw = sha256(du.password);
       const exists = await AuthRepo.findUserByUsernameLight(client, du.username);
       if (exists) {
-        await AuthRepo.updateUserRoleAndPassword(client, exists.id_user, roleIds[du.role], hashedPw);
-        results.push({ username: du.username, status: 'exists (role + password updated)', role: du.role });
+        // Reset role, password, AND is_first_login = FALSE for dummy accounts
+        await client.query(
+          'UPDATE users SET id_role = $1, password = $2, is_first_login = FALSE WHERE id_user = $3',
+          [roleIds[du.role], hashedPw, exists.id_user]
+        );
+        results.push({ username: du.username, status: 'exists (role + password + first_login reset)', role: du.role });
       } else {
         await AuthRepo.createUser(client, {
           roleId: roleIds[du.role],
           username: du.username,
           email: du.email,
           hashedPw,
+          isFirstLogin: false, // dummy accounts never need first-login flow
         });
         results.push({ username: du.username, status: 'created', role: du.role, password: du.password });
       }
