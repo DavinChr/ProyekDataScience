@@ -7,6 +7,15 @@ Untuk mengakses halaman manajemen dan pemetaan yang bersifat internal, pengguna 
 1. Buka URL utama dashboard (Contoh: `https://mbg-bandung.pages.dev`).
 2. Masukkan `Username` dan `Password` yang telah diberikan oleh Administrator.
 3. Klik tombol **Masuk**. Jika berhasil, Anda akan dialihkan ke layar beranda (Dashboard). Sesi akan tersimpan selama Anda tidak memencet tombol *Logout*.
+4. **Catatan Keamanan (First-Login):** Jika Anda menggunakan akun baru yang dibuat oleh sistem, Anda akan **dipaksa untuk mengganti password** pada saat login pertama kali. Anda tidak akan bisa mengakses menu apapun sebelum password diubah.
+
+> **Informasi Akun Demo (Dummy Accounts)**
+> Untuk keperluan demonstrasi atau pengujian, sistem menyediakan akun dengan password `changepass123`. Akun-akun ini memiliki pengecualian (bisa langsung login tanpa ganti password):
+> - `superadmin` (Super Admin) - Akses penuh
+> - `admin` (Admin) - Akses penuh
+> - `editor` (Editor) - Bisa ubah/tambah data, tapi tidak bisa import Excel
+> - `kepala` (Kepala SPPG) - Hanya bisa membaca & mengedit data spesifik
+> - `guest` (Guest) - Hanya bisa membaca (Read-Only)
 
 ## 6.2 Navigasi Dashboard & Pemetaan Spasial
 Halaman awal setelah login akan menyajikan ringkasan metrik statistik operasional dan peta geospasial 3D.
@@ -33,4 +42,5 @@ Berguna untuk memperbarui ratusan data secara bersamaan via aplikasi Spreadsheet
 2. **Import Data:**
    * Di halaman menu SPPG / Sasaran, tekan tombol **Upload Data CSV/Excel**.
    * Pilih file `.xlsx` dari komputer Anda (Pastikan Anda menggunakan *template* kolom yang baku, biasanya mengacu pada file yang baru Anda Ekspor).
+   * **Catatan Pintar (Merged Cells):** Sistem sudah dilengkapi parser cerdas yang bisa membaca format sel tergabung (*Merged Cells*). Walaupun data Induk (SPPG) di-merge secara vertikal untuk membawahi banyak data Anak (Sekolah), sistem akan otomatis membaca dan mendistribusikan nilainya dengan akurat!
    * Klik **Mulai Impor**. Tunggu notifikasi konfirmasi "Berhasil di-import".

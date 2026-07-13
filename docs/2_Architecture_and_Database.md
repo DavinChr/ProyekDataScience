@@ -128,10 +128,15 @@ Aplikasi berfokus pada **Manajemen Spasial dan Operasional Logistik Makanan**:
 
 ## 2.4 Keamanan & Autentikasi
 
-*   **Autentikasi:** Backend menggunakan **JWT (JSON Web Token)**. Setiap pengguna yang berhasil login akan menerima token terenkripsi. Modul *Middleware* `verifyToken` akan memastikan validitas *request* ke *endpoint* krusial (seperti POST/PUT/DELETE SPPG).
-*   **Keamanan Kata Sandi:** Tabel `users` menyimpan *password* dalam bentuk *hash* satu arah yang di-enkripsi menggunakan library **`bcrypt`**.
-*   **Proteksi HTTP (Security Headers):** Server menggunakan **`helmet.js`** untuk menyematkan HTTP header tambahan yang berfungsi mencegah serangan *Cross-Site Scripting* (XSS) maupun *Clickjacking*.
-*   **Proteksi Trafik (Rate Limiting):** Menggunakan `express-rate-limit` secara global untuk menghindari serangan DDoS maupun *brute force* di *endpoint* otentikasi.
+*   **Autentikasi (JWT):** Backend menggunakan **JWT (JSON Web Token)**. Modul *Middleware* `verifyToken` akan memastikan validitas *request* ke *endpoint* krusial.
+*   **Keamanan Kata Sandi & First-Login:** Tabel `users` menyimpan *password* ter-hash (`bcrypt`). Untuk akun baru yang didaftarkan sistem, wajib melalui alur *First-Login* di mana user di-force mengganti password sebelum bisa mengakses endpoint lain (via middleware `requirePasswordSetup`).
+*   **Role-Based Access Control (RBAC):** Akses dibedakan secara ketat berdasarkan Role (dengan akun *dummy* default password `changepass123`):
+    *   **Super Admin** (`superadmin`) & **Admin** (`admin`): Akses CRUD penuh + operasi sistem level tinggi (contoh: Import Excel Massal via `requireAdminOnly`).
+    *   **Editor** (`editor`): Akses CRUD standar, namun tidak bisa melakukan import sistemik.
+    *   **Kepala SPPG** (`kepala`): Akses Read & Update (Manajerial Terbatas).
+    *   **Guest** (`guest`): Akses Read-Only (Hanya melihat data).
+*   **Proteksi HTTP (Security Headers):** Server menggunakan **`helmet.js`** untuk mencegah serangan XSS maupun *Clickjacking*.
+*   **Proteksi Trafik (Rate Limiting):** Menggunakan `express-rate-limit` secara global untuk menghindari *brute force*.
 
 ---
 
