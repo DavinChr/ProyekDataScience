@@ -139,7 +139,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave }) {
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] mb-4"
             style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#F59E0B' }}>
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
             <span className="font-semibold">{fieldWarnings.coordinates}</span>
           </div>
@@ -151,8 +151,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave }) {
             style={{ background: 'var(--accent-blue)', opacity: saving ? 0.7 : 1 }}>
             {saving && (
               <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
               </svg>
             )}
             {saving ? 'Menyimpan...' : 'Simpan'}
@@ -180,9 +180,9 @@ const KCard = ({ label, value, desc, color = 'var(--accent-blue)' }) => (
 // ── Role Badge ─────────────────────────────────────────────────────────────
 const RoleBadge = ({ role }) => {
   const colors = {
-    'Admin':       { bg: 'rgba(96,165,250,0.15)', text: '#60A5FA', border: 'rgba(96,165,250,0.4)' },
+    'Admin': { bg: 'rgba(96,165,250,0.15)', text: '#60A5FA', border: 'rgba(96,165,250,0.4)' },
     'Super Admin': { bg: 'rgba(168,85,247,0.15)', text: '#A855F7', border: 'rgba(168,85,247,0.4)' },
-    'Editor':      { bg: 'rgba(52,211,153,0.15)', text: '#34D399', border: 'rgba(52,211,153,0.4)' },
+    'Editor': { bg: 'rgba(52,211,153,0.15)', text: '#34D399', border: 'rgba(52,211,153,0.4)' },
     'Kepala SPPG': { bg: 'rgba(245,158,11,0.15)', text: '#F59E0B', border: 'rgba(245,158,11,0.4)' },
   };
   const c = colors[role] || colors['Admin'];
@@ -260,12 +260,12 @@ export default function AdminDashboard() {
 
     // Strategi 2: match by namaKa (case-insensitive substring)
     const usernameLower = (user.username || '').toLowerCase();
-    const nameLower     = (user.nama     || '').toLowerCase();
+    const nameLower = (user.nama || '').toLowerCase();
     const byName = sppgData.filter(s => {
       const ka = (s.namaKa || '').toLowerCase();
       return (
         (usernameLower && ka.includes(usernameLower)) ||
-        (nameLower     && ka.includes(nameLower))
+        (nameLower && ka.includes(nameLower))
       );
     });
     if (byName.length > 0) return byName;
@@ -280,12 +280,12 @@ export default function AdminDashboard() {
     if (!isKepala || !user) return false;
     if (user.sppgId && sppgData.some(s => s.id === user.sppgId)) return false;
     const usernameLower = (user.username || '').toLowerCase();
-    const nameLower     = (user.nama     || '').toLowerCase();
+    const nameLower = (user.nama || '').toLowerCase();
     return !sppgData.some(s => {
       const ka = (s.namaKa || '').toLowerCase();
       return (
         (usernameLower && ka.includes(usernameLower)) ||
-        (nameLower     && ka.includes(nameLower))
+        (nameLower && ka.includes(nameLower))
       );
     });
   }, [isKepala, user, sppgData]);
@@ -560,7 +560,7 @@ export default function AdminDashboard() {
               style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.35)', color: '#F59E0B' }}>
               <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
               </svg>
               <div>
                 <p className="font-bold text-xs">Akun Belum Terhubung ke SPPG</p>
@@ -593,8 +593,8 @@ export default function AdminDashboard() {
                 style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', opacity: exporting ? 0.6 : 1 }}>
                 {exporting ? (
                   <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
                 ) : (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -611,8 +611,8 @@ export default function AdminDashboard() {
                 style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
                 {importing ? (
                   <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
                 ) : (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -660,7 +660,7 @@ export default function AdminDashboard() {
                             <button onClick={() => setModal({ type: 'SPPG', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-all">Edit</button>
                           </RBACGuard>
                           <RBACGuard requires="delete">
-                            <button onClick={() => { if(confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            <button onClick={() => { if (confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
                           </RBACGuard>
                         </div>
                       </td>
@@ -707,7 +707,7 @@ export default function AdminDashboard() {
                             <button onClick={() => setModal({ type: 'Sekolah', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-green-500/10 text-green-600 hover:bg-green-500 hover:text-white transition-all">Edit</button>
                           </RBACGuard>
                           <RBACGuard requires="delete">
-                            <button onClick={() => { if(confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            <button onClick={() => { if (confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
                           </RBACGuard>
                         </div>
                       </td>
@@ -792,8 +792,8 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-3 mb-4 px-4 py-3 rounded-xl text-sm"
               style={{ background: 'rgba(96,165,250,0.1)', border: '1px solid rgba(96,165,250,0.3)', color: 'var(--accent-blue)' }}>
               <svg className="animate-spin w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
               </svg>
               Memuat data dari PostgreSQL MBG_Bandung...
             </div>
@@ -805,7 +805,7 @@ export default function AdminDashboard() {
               style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
               <span className="flex items-center gap-2">
                 <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 Gagal koneksi ke database: {dbError} — Pastikan server backend berjalan di port 3001.
               </span>

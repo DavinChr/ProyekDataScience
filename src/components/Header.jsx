@@ -56,28 +56,44 @@ export default function Header() {
       className={`fixed top-0 w-full z-50 transition-all duration-400 ${scrolled ? 'glass-header py-3 shadow-md border-b border-[var(--border-subtle)]' : 'bg-transparent py-5'
         }`}
     >
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 flex items-center justify-between">
 
-        {/* Logo */}
-        <button onClick={() => scrollTo('home')} className="flex items-center gap-3 group">
-          <span className="font-playfair text-lg md:text-xl tracking-wider font-bold" style={{ color: 'var(--text-primary)' }}>SKB GEO MBG KOTA BANDUNG</span>
-        </button>
+        {/* Left Side: Logo */}
+        <div className="flex-1 flex items-center justify-start min-w-0">
+          <button onClick={() => scrollTo('home')} className="flex items-center gap-4 group" style={{ marginLeft: '-8px' }}>
+            <img src="/images/KotaBandung.png" alt="Logo Kota Bandung" className="w-12 h-12 md:w-14 md:h-14 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3" />
+            <div className="flex flex-col text-left">
+              <span className="font-playfair text-lg md:text-xl font-black tracking-wide leading-tight transition-colors duration-300 group-hover:text-[var(--gold)]" style={{ color: 'var(--text-primary)' }}>
+                SKB GEO MBG
+              </span>
+              <span className="text-[10px] md:text-[12px] font-bold tracking-[0.2em] opacity-80" style={{ color: 'var(--text-muted)' }}>
+                KOTA BANDUNG
+              </span>
+            </div>
+          </button>
+        </div>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8">
+        {/* Center: Desktop Nav */}
+        <nav className="hidden md:flex flex-none items-center justify-center gap-8 px-4">
           {NAV_ITEMS.map(({ id, label }) => (
             <button key={id} onClick={() => scrollTo(id)}
-              className="text-sm font-black uppercase tracking-widest transition-colors"
+              className="text-sm font-black uppercase tracking-widest transition-all duration-300"
               style={{ color: scrolled ? 'var(--text-primary)' : 'var(--text-muted)' }}
-              onMouseEnter={e => e.target.style.color = 'var(--gold)'}
-              onMouseLeave={e => e.target.style.color = scrolled ? 'var(--text-primary)' : 'var(--text-muted)'}>
+              onMouseEnter={e => {
+                e.target.style.color = 'var(--gold)';
+                e.target.style.transform = 'translateY(-1px)';
+              }}
+              onMouseLeave={e => {
+                e.target.style.color = scrolled ? 'var(--text-primary)' : 'var(--text-muted)';
+                e.target.style.transform = 'translateY(0)';
+              }}>
               {label}
             </button>
           ))}
         </nav>
 
         {/* Right actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex-1 flex items-center justify-end gap-3 min-w-0">
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
