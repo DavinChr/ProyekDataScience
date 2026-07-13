@@ -60,10 +60,7 @@ export default function Header() {
 
         {/* Logo */}
         <button onClick={() => scrollTo('home')} className="flex items-center gap-3 group">
-          <img src='images/DKPP.png' className="h-10 w-auto object-contain" alt="DKPP Logo" />
-          <img src='images/KotaBandung.png' className="h-10 w-auto object-contain" alt="Kota Bandung Logo" />
-          <img src='images/Center for DS and AI.png' className="h-10 w-auto object-contain" alt="Center for DS and AI Logo" />
-          <img src='images/Sustain.png' className="h-10 w-auto object-contain" alt="Sustain Logo" />
+          <span className="font-playfair text-lg md:text-xl tracking-wider font-bold" style={{ color: 'var(--text-primary)' }}>SKB GEO MBG KOTA BANDUNG</span>
         </button>
 
         {/* Desktop Nav */}
