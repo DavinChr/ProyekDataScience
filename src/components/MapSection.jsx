@@ -152,7 +152,11 @@ export default function MapSection({ isAdmin = false }) {
   }, [sppgData, sekolahData, buruanSaeData, pasarData, koperasiData]);
 
   const jumpTo = useCallback((lat, lng, label) => {
-    mapRef.current?.flyTo({ center: [lng, lat], zoom: 16, duration: 900 });
+    const nLat = parseFloat(lat);
+    const nLng = parseFloat(lng);
+    if (!isNaN(nLat) && !isNaN(nLng)) {
+      mapRef.current?.flyTo({ center: [nLng, nLat], zoom: 16, duration: 900 });
+    }
     setQuery(label); setSuggest([]); setShowSug(false);
   }, []);
 
