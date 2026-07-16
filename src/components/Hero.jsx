@@ -1,7 +1,42 @@
+import { useState, useEffect, useCallback } from 'react';
+
+const SLIDESHOW_IMAGES = [
+  'images/slideshow Images/IMG-20260714-WA0001.jpg',
+  'images/slideshow Images/IMG-20260714-WA0002.jpg',
+  'images/slideshow Images/IMG-20260714-WA0003.jpg',
+  'images/slideshow Images/IMG-20260714-WA0004.jpg',
+  'images/slideshow Images/IMG-20260714-WA0005.jpg',
+  'images/slideshow Images/IMG-20260714-WA0006.jpg',
+  'images/slideshow Images/IMG-20260714-WA0007.jpg',
+  'images/slideshow Images/IMG-20260714-WA0008.jpg',
+  'images/slideshow Images/IMG-20260714-WA0009.jpg',
+  'images/slideshow Images/IMG-20260714-WA0010.jpg',
+  'images/slideshow Images/IMG-20260714-WA0011.jpg',
+];
+
+const INTERVAL_MS = 4000;
+
 export default function Hero() {
+  const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const next = useCallback(() => {
+    setCurrent((prev) => (prev + 1) % SLIDESHOW_IMAGES.length);
+  }, []);
+
+  const prev = useCallback(() => {
+    setCurrent((prev) => (prev - 1 + SLIDESHOW_IMAGES.length) % SLIDESHOW_IMAGES.length);
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(next, INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [paused, next]);
 
   return (
     <section className="w-[90%] max-w-7xl mx-auto min-h-[70vh] flex flex-col md:flex-row items-center justify-between gap-12 py-12" id="home">
@@ -24,10 +59,67 @@ export default function Hero() {
             style={{ borderColor: 'var(--border-subtle)' }}>Lihat Data</button>
         </div>
       </div>
-      <div className="md:w-1/2 relative group">
+
+      {/* ── Slideshow Section ── */}
+      <div
+        className="md:w-1/2 relative group"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
         <div className="absolute -inset-4 bg-bgn-green/10 blur-2xl rounded-full group-hover:bg-bgn-green/20 transition-all duration-700"></div>
         <div className="relative rounded-2xl overflow-hidden frame-border p-4">
-          <img alt="Representasi Keadilan dan Ketahanan" className="w-full h-auto max-h-[420px] object-cover rounded-xl grayscale hover:grayscale-0 transition-all duration-1000 opacity-60 hover:opacity-100" src='images/MBG Husein.jpeg' />
+          {/* Images stack */}
+          <div className="relative w-full" style={{ height: '420px' }}>
+            {SLIDESHOW_IMAGES.map((src, i) => (
+              <img
+                key={src}
+                alt={`MBG Kota Bandung ${i + 1}`}
+                src={src}
+                className="absolute inset-0 w-full h-full object-cover rounded-xl transition-all duration-700 ease-in-out"
+                style={{
+                  opacity: i === current ? 1 : 0,
+                  transform: i === current ? 'scale(1)' : 'scale(1.05)',
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Prev / Next arrows */}
+          <button
+            onClick={prev}
+            aria-label="Previous slide"
+            className="absolute left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(4px)' }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button
+            onClick={next}
+            aria-label="Next slide"
+            className="absolute right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(4px)' }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          {/* Dots */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+            {SLIDESHOW_IMAGES.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrent(i)}
+                aria-label={`Go to slide ${i + 1}`}
+                className="rounded-full transition-all duration-300"
+                style={{
+                  width: i === current ? '24px' : '8px',
+                  height: '8px',
+                  background: i === current ? 'var(--accent-blue)' : 'rgba(255,255,255,0.5)',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </section>
