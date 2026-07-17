@@ -21,6 +21,7 @@ async function findAll(aktif, id_sppg) {
       sa.latitude,
       sa.longitude,
       sa.jumlahporsi,
+      sa.tanggal_pemberian,
       sa.isactive,
       sa.datecreated,
       sa.id_sppg,
@@ -56,19 +57,20 @@ async function findDuplicate(nama, id_sppg) {
 /**
  * Insert a new Sasaran. Returns the created row.
  */
-async function create({ id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi }) {
+async function create({ id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, tanggal_pemberian, isactive }) {
+  const isActiveVal = isactive !== undefined ? isactive : true;
   const result = await pool.query(`
-    INSERT INTO sasaran (id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, isactive)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8, TRUE)
+    INSERT INTO sasaran (id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, tanggal_pemberian, isactive)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
     RETURNING *
-  `, [id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi]);
+  `, [id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, tanggal_pemberian, isActiveVal]);
   return result.rows[0];
 }
 
 /**
  * Update an existing Sasaran by id. Returns updated row or null (not found).
  */
-async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, isactive }) {
+async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, tanggal_pemberian, isactive }) {
   const result = await pool.query(`
     UPDATE sasaran SET
       nama         = COALESCE($1, nama),
@@ -78,11 +80,12 @@ async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_s
       jumlahporsi  = COALESCE($5, jumlahporsi),
       id_sppg      = COALESCE($6, id_sppg),
       id_kelurahan = COALESCE($7, id_kelurahan),
-      isactive     = COALESCE($8, isactive),
+      tanggal_pemberian = COALESCE($8, tanggal_pemberian),
+      isactive     = COALESCE($9, isactive),
       statuschangedat = NOW()
-    WHERE id_sasaran = $9 AND datedeleted IS NULL
+    WHERE id_sasaran = $10 AND datedeleted IS NULL
     RETURNING *
-  `, [nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan,
+  `, [nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, tanggal_pemberian,
       isactive !== undefined ? isactive : null, id]);
   return result.rows[0] || null;
 }
