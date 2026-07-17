@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "server": "node server/server.js",
+    "server": "cd server && node server.js",
     "dev:full": "concurrently \"npm run dev\" \"npm run server\""
   },
   "dependencies": {

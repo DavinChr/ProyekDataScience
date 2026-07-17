@@ -1,31 +1,43 @@
 // routes/importExport.routes.js — Import, export, log, and template routes
 // ─────────────────────────────────────────────────────────────────────────────
 // RBAC matrix:
-//   POST /import/excel       → requireAdminOnly (Admin, Super Admin only)
+//   POST /import/excel       → requireAdminOnly (Admin, Super Admin only) [v1: multipart]
+//   POST /import/v2          → requireAdminOnly (Admin, Super Admin only) [v2: JSON body]
 //   GET  /export/xlsx        → open (no role check)
 //   GET  /import/logs        → requireAdminOnly
 //   GET  /import/logs/:id    → requireAdminOnly
 //   GET  /import/stats       → requireAdminOnly
 //   GET  /import/template    → open (any role — enables download before login)
 //
-// SECURITY: requireAdminOnly is placed BEFORE multer on the upload route so
-// unauthenticated requests are rejected before any file is parsed into memory.
+// SECURITY: requireAdminOnly is placed BEFORE any parser middleware so
+// unauthenticated requests are rejected before any payload is read.
 // ─────────────────────────────────────────────────────────────────────────────
-const router     = require('express').Router();
+const express    = require('express');
+const router     = express.Router();
 const ctrl       = require('../controllers/ImportExportController');
+const ctrlV2     = require('../controllers/ImportControllerV2');
 const { requireAdminOnly } = require('../middleware/authenticate');
 const { upload }           = require('../lib/upload/multer');
 
 // ── Export ────────────────────────────────────────────────────────────────────
 router.get('/export/xlsx', ctrl.exportXlsx);
 
-// ── Import (Admin / Super Admin only) ─────────────────────────────────────────
+// ── Import v1 (Admin / Super Admin only) — multipart file upload ──────────────
 // requireAdminOnly → upload.single (multer) → handler
 // Auth check BEFORE file parsing — prevents DoS via unauthenticated uploads
 router.post('/import/excel',
   requireAdminOnly,
   upload.single('file'),
   ctrl.importExcel
+);
+
+// ── Import v2 (Admin / Super Admin only) — JSON payload from frontend ─────────
+// Frontend parses Excel with xlsx library, sends structured JSON.
+// express.json({ limit: '10mb' }) applied AFTER auth check for safety.
+router.post('/import/v2',
+  requireAdminOnly,
+  express.json({ limit: '10mb' }),
+  ctrlV2.importV2
 );
 
 // ── Import Logs (Admin only) ──────────────────────────────────────────────────
