@@ -25,6 +25,7 @@ CREATE TABLE tipe_kendaraan (
 CREATE TABLE bahan_baku (
     id_bahan SERIAL PRIMARY KEY,
     nama VARCHAR(100) NOT NULL,
+    jenis VARCHAR(100),
     dateCreated TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     dateDeleted TIMESTAMPTZ
 );
@@ -72,6 +73,9 @@ CREATE TABLE sppg (
     id_kelurahan INTEGER REFERENCES kelurahan(id_kelurahan),
     nama VARCHAR(150) NOT NULL,
     nama_kepala VARCHAR(100),
+    nama_yayasan TEXT,
+    email_kepala VARCHAR(150),
+    nohp_kepala VARCHAR(30),
     alamat TEXT NOT NULL,
     latitude NUMERIC(12, 8),
     longitude NUMERIC(12, 8),
@@ -94,6 +98,7 @@ CREATE TABLE sasaran (
     latitude NUMERIC(12, 8),
     longitude NUMERIC(12, 8),
     jumlahPorsi INTEGER,
+    tanggal_pemberian DATE,
     isActive BOOLEAN DEFAULT TRUE,
     statusChangedAt TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     dateCreated TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
