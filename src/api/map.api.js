@@ -6,7 +6,7 @@ export const getPasar     = () => apiFetch('/pasar');
 export const getBuruanSae = () => apiFetch('/buruan-sae');
 
 /**
- * Import Excel file to DB.
+ * Import Excel file to DB (v1 — legacy multipart upload).
  * Uses FormData — cannot set Content-Type, browser sets multipart boundary.
  */
 export async function importExcel(file) {
@@ -25,6 +25,21 @@ export async function importExcel(file) {
   }
   return res.json();
 }
+
+/**
+ * Import payload JSON ke DB (v2 — JSON body).
+ * Frontend mem-parse Excel, lalu mengirim JSON terstruktur.
+ *
+ * @param {object} payload  { filename, templateVersion, distribusi[], buruanSae[], pasar[], koperasi[] }
+ * @returns {Promise<object>} Server result
+ */
+export async function importExcelV2(payload) {
+  return await apiFetch(`/import/v2`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 
 /**
  * Trigger server-side Excel export and download the file.

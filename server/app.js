@@ -19,7 +19,8 @@ const app = express();
 // ── Global Middleware ─────────────────────────────────────────────────────────
 app.use(helmetConfig);
 app.use(corsConfig);
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(cookieParser());
 app.use(requestIdMiddleware);
 app.use(generalLimiter);

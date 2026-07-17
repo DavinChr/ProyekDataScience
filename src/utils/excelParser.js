@@ -1,0 +1,266 @@
+/**
+ * utils/excelParser.js — Frontend Excel parser untuk import pipeline v3
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+import * as XLSX from 'xlsx';
+
+const SHEET_NAMES = {
+  distribusi : 'Distribusi',
+  buruanSae  : 'Buruan_Sae',
+  pasar      : 'Pasar',
+  koperasi   : 'Koperasi',
+  metadata   : 'Metadata',
+};
+
+// ── Step 1: FileReader helper ─────────────────────────────────────────────────
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = (e) => resolve(e.target.result);
+    reader.onerror = (e) => reject(new Error('Gagal membaca file: ' + e.target.error));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ── Step 2: Merged cell utilities ────────────────────────────────────────────
+
+function buildMergeLookup(ws) {
+  const lookup = new Map();
+  const merges = ws['!merges'] || [];
+
+  for (const merge of merges) {
+    const { s, e } = merge;
+    for (let r = s.r; r <= e.r; r++) {
+      for (let c = s.c; c <= e.c; c++) {
+        if (r === s.r && c === s.c) continue;
+        lookup.set(`${r},${c}`, { r: s.r, c: s.c });
+      }
+    }
+  }
+  return lookup;
+}
+
+function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
+  let targetR = rowIdx;
+  let targetC = colIdx;
+
+  const master = mergeLookup.get(`${rowIdx},${colIdx}`);
+  if (master) {
+    targetR = master.r;
+    targetC = master.c;
+  }
+
+  const cellAddr = XLSX.utils.encode_cell({ r: targetR, c: targetC });
+  const cell     = ws[cellAddr];
+  if (!cell) return defVal;
+
+  return cell.v !== undefined ? cell.v : defVal;
+}
+
+// ── Step 3: Sheet parser ─────────────────────────────────────────────────────
+
+function sheetToJsonWithMerges(ws) {
+  if (!ws || !ws['!ref']) return [];
+
+  const range      = XLSX.utils.decode_range(ws['!ref']);
+  const mergeLookup = buildMergeLookup(ws);
+  const headers    = [];
+  const rows       = [];
+
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const val = resolveCellValue(ws, range.s.r, c, mergeLookup, '');
+    headers.push(val !== null && val !== '' ? String(val).trim() : `_col${c}`);
+  }
+
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const obj = {};
+    let hasValue = false;
+
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const header = headers[c - range.s.c];
+      const val    = resolveCellValue(ws, r, c, mergeLookup, null);
+      obj[header]  = val;
+      if (val !== null && val !== '') hasValue = true;
+    }
+
+    if (hasValue) rows.push(obj);
+  }
+
+  return rows;
+}
+
+function sheetToJsonSimple(ws) {
+  if (!ws || !ws['!ref']) return [];
+  return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
+}
+
+// ── Step 4: Metadata reader ──────────────────────────────────────────────────
+
+function readMetadata(workbook) {
+  const ws = workbook.Sheets[SHEET_NAMES.metadata];
+  if (!ws) return { version: null };
+
+  const rows = sheetToJsonSimple(ws);
+  const meta = {};
+  for (const row of rows) {
+    const vals  = Object.values(row);
+    const key   = String(vals[0] || '').trim().toLowerCase();
+    const value = String(vals[1] || '').trim();
+    if (key) meta[key] = value;
+  }
+  return { version: meta['version'] || null };
+}
+
+// ── Step 5: Safe reader per sheet ────────────────────────────────────────────
+
+function readSheetSafe(workbook, sheetName, withMerges = false) {
+  const ws = workbook.Sheets[sheetName];
+  if (!ws) {
+    console.warn(`[excelParser] Sheet "${sheetName}" tidak ditemukan di workbook.`);
+    return [];
+  }
+
+  const rows = withMerges ? sheetToJsonWithMerges(ws) : sheetToJsonSimple(ws);
+
+  // Filter info rows (which usually contain arrows like ← →)
+  return rows.filter(row => {
+    for (const key in row) {
+      if (typeof row[key] === 'string' && (row[key].includes('←') || row[key].includes('→'))) {
+        return false;
+      }
+    }
+    // ensure row has at least one real value (ignore 'No' column)
+    const hasRealValue = Object.keys(row).some(k => k.toLowerCase() !== 'no' && row[k] !== null && row[k] !== '');
+    return hasRealValue;
+  });
+}
+
+// ── Step 6: Mapping headers ──────────────────────────────────────────────────
+
+const DISTRIBUSI_MAP = {
+  'Nama SPPG': 'sppg_nama',
+  'Nama Yayasan': 'sppg_nama_yayasan',
+  'Alamat_SPPG': 'sppg_alamat',
+  'Lat_SPPG': 'sppg_latitude',
+  'Long_SPPG': 'sppg_longitude',
+  'Email_KA_SPPG': 'sppg_email_kepala',
+  'No_HP_KA_SPPG': 'sppg_nohp_kepala',
+  'Kecamatan_SPPG': 'sppg_kecamatan',
+  'Kelurahan_SPPG': 'sppg_kelurahan',
+  'Nama_Sekolah': 'sasaran_nama',
+  'Alamat_Sekolah': 'sasaran_alamat',
+  'Lat_Sekolah': 'sasaran_latitude',
+  'Long_Sekolah': 'sasaran_longitude',
+  'Kecamatan_Sekolah': 'sasaran_kecamatan',
+  'Kelurahan_Sekolah': 'sasaran_kelurahan',
+  'Jumlah_Siswa': 'sasaran_jumlah_porsi',
+  'Total_Siswa': 'sppg_total_siswa',
+  'Tanggal Pemberian': 'sasaran_tanggal_pemberian',
+  'Status_Aktif': 'sasaran_isactive',
+};
+
+const BURUAN_MAP = {
+  'Nama_Kelompok': 'nama',
+  'Alamat': 'alamat',
+  'Kelurahan': 'kelurahan',
+  'Kecamatan': 'kecamatan',
+  'Lattitude': 'latitude',
+  'Longitude': 'longitude',
+  'Jenis': 'jenis',
+  'Komoditi': 'komoditi',
+  'Total_yang_dihasilkan': 'total',
+};
+
+const SIMPLE_MAP = {
+  'Nama': 'nama',
+  'Alamat': 'alamat',
+  'Kecamatan': 'kecamatan',
+  'Kelurahan': 'kelurahan',
+  'Latitude': 'latitude',
+  'Longitude': 'longitude',
+};
+
+function mapKeys(rows, mapDef) {
+  return rows.map(row => {
+    const newRow = {};
+    for (const key in row) {
+      if (mapDef[key]) {
+        newRow[mapDef[key]] = row[key];
+      } else {
+        newRow[key] = row[key];
+      }
+    }
+    return newRow;
+  });
+}
+
+// ── Main exported function ────────────────────────────────────────────────────
+
+export async function parseExcelFile(file) {
+  const warnings = [];
+
+  const arrayBuffer = await readFileAsArrayBuffer(file);
+
+  const workbook = XLSX.read(arrayBuffer, {
+    type       : 'array',
+    cellDates  : true,
+    raw        : true,
+    sheetStubs : false,
+  });
+
+  const { version: templateVersion } = readMetadata(workbook);
+
+  if (templateVersion && templateVersion !== '3.0') {
+    warnings.push(
+      `Template versi "${templateVersion}" terdeteksi. Sistem ini menggunakan template v3.0. ` +
+      `Download template terbaru dari tombol "Template" untuk hasil terbaik.`
+    );
+  }
+
+  let distribusi = readSheetSafe(workbook, SHEET_NAMES.distribusi, true);
+  let buruanSae  = readSheetSafe(workbook, SHEET_NAMES.buruanSae,  true); // Merge support
+  let pasar      = readSheetSafe(workbook, SHEET_NAMES.pasar,       false);
+  let koperasi   = readSheetSafe(workbook, SHEET_NAMES.koperasi,    false);
+
+  // Map keys
+  distribusi = mapKeys(distribusi, DISTRIBUSI_MAP);
+  buruanSae  = mapKeys(buruanSae, BURUAN_MAP);
+  pasar      = mapKeys(pasar, SIMPLE_MAP);
+  koperasi   = mapKeys(koperasi, SIMPLE_MAP);
+
+  // Compute Total_Siswa per SPPG
+  const sppgTotalMap = {};
+  distribusi.forEach(row => {
+    const sppgName = String(row.sppg_nama || '').trim();
+    if (!sppgName) return;
+    if (!sppgTotalMap[sppgName]) sppgTotalMap[sppgName] = 0;
+    const porsi = parseFloat(row.sasaran_jumlah_porsi) || 0;
+    sppgTotalMap[sppgName] += porsi;
+  });
+
+  distribusi = distribusi.map(row => {
+    const sppgName = String(row.sppg_nama || '').trim();
+    return {
+      ...row,
+      sppg_total_siswa: sppgTotalMap[sppgName] || 0
+    };
+  });
+
+  if (distribusi.length === 0) warnings.push('Sheet "Distribusi" kosong atau tidak ditemukan.');
+  if (buruanSae.length  === 0) warnings.push('Sheet "Buruan_Sae" kosong atau tidak ditemukan.');
+  if (pasar.length      === 0) warnings.push('Sheet "Pasar" kosong atau tidak ditemukan.');
+  if (koperasi.length   === 0) warnings.push('Sheet "Koperasi" kosong atau tidak ditemukan.');
+
+  return {
+    filename        : file.name,
+    templateVersion,
+    distribusi,
+    buruanSae,
+    pasar,
+    koperasi,
+    warnings,
+  };
+}
+
+export { buildMergeLookup, resolveCellValue, sheetToJsonWithMerges, sheetToJsonSimple };

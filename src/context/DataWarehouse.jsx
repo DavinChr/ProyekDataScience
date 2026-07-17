@@ -19,7 +19,8 @@ import Papa from 'papaparse';
 
 // ── Domain-specific API files (apiClient.js is the shared base) ──────────────
 import { apiFetch } from '../api/apiClient';
-import { importExcel as importExcelApi, exportExcel as exportExcelApi } from '../api/map.api';
+import { importExcel as importExcelApi, importExcelV2 as importExcelV2Api, exportExcel as exportExcelApi } from '../api/map.api';
+import { getKelurahan, getKecamatan } from '../api/dashboard.api';
 
 // ── Data analitik & GIS statis tetap dari CSV (belum ada tabel di DB) ─────────
 import metrikRaw       from '../data/perbaikan_metrik.csv?raw';
@@ -105,29 +106,39 @@ export function DataWarehouseProvider({ children }) {
   const [dbError, setDbError]   = useState(null);
 
   // ── Core data dari PostgreSQL ─────────────────────────────────────────────
-  const [rawSPPG,      setRawSPPG]      = useState([]);
-  const [rawSasaran,   setRawSasaran]   = useState([]);
-  const [rawRelations, setRawRelations] = useState([]);
-  const [rawPasar,     setRawPasar]     = useState([]);
-  const [rawKoperasi,  setRawKoperasi]  = useState([]);
+  const [rawSPPG,       setRawSPPG]       = useState([]);
+  const [rawSasaran,    setRawSasaran]    = useState([]);
+  const [rawRelations,  setRawRelations]  = useState([]);
+  const [rawPasar,      setRawPasar]      = useState([]);
+  const [rawKoperasi,   setRawKoperasi]   = useState([]);
+  const [rawBuruanSae,  setRawBuruanSae]  = useState([]);
+  // ── Referensi wilayah untuk autocomplete dropdown ─────────────────────────
+  const [kelurahanList, setKelurahanList] = useState([]);
+  const [kecamatanList, setKecamatanList] = useState([]);
 
   // ── Fungsi fetch dari API ─────────────────────────────────────────────────
   const fetchAll = useCallback(async (mutationEvent = null) => {
     setLoading(true);
     setDbError(null);
     try {
-      const [sppgRes, sasaranRes, relRes, pasarRes, kopRes] = await Promise.all([
+      const [sppgRes, sasaranRes, relRes, pasarRes, kopRes, buruanRes, kelRes, kecRes] = await Promise.all([
         apiFetch('/sppg'),
         apiFetch('/sasaran'),
         apiFetch('/relations'),
         apiFetch('/pasar'),
         apiFetch('/koperasi'),
+        apiFetch('/buruan-sae'),
+        getKelurahan(),
+        getKecamatan(),
       ]);
       setRawSPPG(sppgRes);
       setRawSasaran(sasaranRes);
       setRawRelations(relRes);
       setRawPasar(pasarRes);
       setRawKoperasi(kopRes);
+      setRawBuruanSae(buruanRes);
+      setKelurahanList(Array.isArray(kelRes) ? kelRes : (kelRes?.kelurahan || []));
+      setKecamatanList(Array.isArray(kecRes) ? kecRes : (kecRes?.kecamatan || []));
       // Bump data version for reactive map re-rendering
       if (mutationEvent) {
         setDataVersion(v => v + 1);
@@ -279,22 +290,22 @@ export function DataWarehouseProvider({ children }) {
     })), [rawKoperasi]
   );
 
-  const buruanSaeData = useMemo(() => {
-    return parseCSV(buruanRaw).map((d) => ({
-      id:         d['ogc_fid'] || d['no.'] || '',
-      nama:       d['nama kelom'] || '',
-      kecamatan:  d['kecamatan'] || '',
-      kelurahan:  d['kelurahan'] || '',
-      rw:         d['rw'] || '',
-      komoditas:  d['komoditas'] || '',
-      tahun:      d['tahun'] || '',
-      pendamping: d['pendamping'] || '',
-      penyuluh:   d['penyuluh'] || '',
-      keterangan: d['keterangan'] || '',
-      lat:        parseFloat(d['lat']),
-      lng:        parseFloat(d['long']),
-    })).filter(d => d.nama && !isNaN(d.lat) && !isNaN(d.lng));
-  }, []);
+  const buruanSaeData = useMemo(() =>
+    rawBuruanSae.map(b => ({
+      id: b.id_buruan_sae,
+      nama: b.nama,
+      kecamatan: b.kecamatan_nama || '',
+      kelurahan: b.kelurahan_nama || '',
+      alamat: b.alamat || '',
+      lat: parseFloat(b.latitude) || NaN,
+      lng: parseFloat(b.longitude) || NaN,
+      komoditi: Array.isArray(b.bahan_baku) ? b.bahan_baku.map(k => ({
+        jenis: k.jenis || '',
+        komoditi: k.komoditi || '',
+        total: k.total || 0
+      })) : []
+    })),
+  [rawBuruanSae]);
 
   const fsvaData = useMemo(() => parseCSV(fsvaRaw), []);
 
@@ -494,7 +505,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`✅ Sekolah berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_SEKOLAH' });
       return { success: true };
-    } catch (err) {
+  } catch (err) {
       if (err.status === 403) {
         addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
@@ -504,18 +515,166 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
+  const addBuruanSae = useCallback(async (entry) => {
+    try {
+      await apiFetch('/buruan-sae', {
+        method: 'POST',
+        body: JSON.stringify(entry),
+      });
+      addToast(`✅ Buruan SAE "${entry.nama}" berhasil ditambahkan`, 'success');
+      await fetchAll({ type: 'ADD_BURUAN_SAE' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 409) return { success: false, error: err.message, duplicate: true };
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menambah Buruan SAE: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const updateBuruanSae = useCallback(async (id, patch) => {
+    try {
+      await apiFetch(`/buruan-sae/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      addToast(`✅ Buruan SAE berhasil diperbarui`, 'success');
+      await fetchAll({ type: 'UPDATE_BURUAN_SAE' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal update Buruan SAE: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const deleteBuruanSae = useCallback(async (id) => {
+    try {
+      await apiFetch(`/buruan-sae/${id}`, { method: 'DELETE' });
+      addToast(`✅ Buruan SAE berhasil dihapus`, 'success');
+      await fetchAll({ type: 'DELETE_BURUAN_SAE' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menghapus Buruan SAE: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const addPasar = useCallback(async (entry) => {
+    try {
+      await apiFetch('/pasar', { method: 'POST', body: JSON.stringify(entry) });
+      addToast(`✅ Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
+      await fetchAll({ type: 'ADD_PASAR' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 409) return { success: false, error: err.message, duplicate: true };
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menambah Pasar: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const updatePasar = useCallback(async (id, patch) => {
+    try {
+      await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      addToast(`✅ Pasar berhasil diperbarui`, 'success');
+      await fetchAll({ type: 'UPDATE_PASAR' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal update Pasar: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const deletePasar = useCallback(async (id) => {
+    try {
+      await apiFetch(`/pasar/${id}`, { method: 'DELETE' });
+      addToast(`✅ Pasar berhasil dihapus`, 'success');
+      await fetchAll({ type: 'DELETE_PASAR' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menghapus Pasar: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const addKoperasi = useCallback(async (entry) => {
+    try {
+      await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify(entry) });
+      addToast(`✅ Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
+      await fetchAll({ type: 'ADD_KOPERASI' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 409) return { success: false, error: err.message, duplicate: true };
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menambah Koperasi: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const updateKoperasi = useCallback(async (id, patch) => {
+    try {
+      await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      addToast(`✅ Koperasi berhasil diperbarui`, 'success');
+      await fetchAll({ type: 'UPDATE_KOPERASI' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal update Koperasi: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
+  const deleteKoperasi = useCallback(async (id) => {
+    try {
+      await apiFetch(`/koperasi/${id}`, { method: 'DELETE' });
+      addToast(`✅ Koperasi berhasil dihapus`, 'success');
+      await fetchAll({ type: 'DELETE_KOPERASI' });
+      return { success: true };
+    } catch (err) {
+      if (err.status === 403) return { success: false, error: err.message, forbidden: true };
+      addToast(`❌ Gagal menghapus Koperasi: ${err.message}`, 'error');
+      return { success: false, error: err.message };
+    }
+  }, [fetchAll, addToast]);
+
   // ════════════════════════════════════════════════════════════════════════════
   // 11. Import Excel via API
   // ════════════════════════════════════════════════════════════════════════════
-  const importExcelToDb = useCallback(async (file) => {
+  /**
+   * Import via pipeline v2 (JSON payload).
+   * Menerima payload yang sudah di-parse oleh frontend (dari ImportPreviewModal),
+   * bukan File object mentah.
+   *
+   * @param {object} payload  { filename, templateVersion, distribusi[], buruanSae[], pasar[], koperasi[] }
+   * @returns {Promise<object>} Server result
+   */
+  const importExcelToDb = useCallback(async (payload) => {
     try {
-      const result = await importExcelApi(file);
-      addToast(`✅ Import berhasil!`, 'success');
+      const result = await importExcelV2Api(payload);
+      const { results } = result;
+      const totalIns = (
+        (results?.distribusi?.sppg?.inserted    || 0) +
+        (results?.distribusi?.sasaran?.inserted || 0) +
+        (results?.buruanSae?.inserted           || 0) +
+        (results?.pasar?.inserted               || 0) +
+        (results?.koperasi?.inserted            || 0)
+      );
+      const totalUpd = (
+        (results?.distribusi?.sppg?.updated    || 0) +
+        (results?.distribusi?.sasaran?.updated || 0) +
+        (results?.buruanSae?.updated           || 0) +
+        (results?.pasar?.updated               || 0) +
+        (results?.koperasi?.updated            || 0)
+      );
+      addToast(`✅ Import selesai! ${totalIns} data baru, ${totalUpd} diperbarui.`, 'success');
       await fetchAll({ type: 'IMPORT_EXCEL' });
       return result;
     } catch (err) {
       if (err.status === 403) {
         addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+      } else {
+        addToast(`❌ Import gagal: ${err.message}`, 'error');
       }
       throw err;
     }
@@ -621,6 +780,8 @@ export function DataWarehouseProvider({ children }) {
       toasts, addToast, removeToast,
       // Core data (dari PostgreSQL)
       relationsData, sppgData, sekolahData,
+      // Referensi wilayah untuk autocomplete dropdown
+      kelurahanList, kecamatanList,
       // Analytics (dari CSV)
       metrikSPPG, outlierData, jarakOptimalData,
       // GIS layers & locations
@@ -630,6 +791,9 @@ export function DataWarehouseProvider({ children }) {
       // CRUD via API
       addSPPG, updateSPPG, deleteSPPG,
       addSekolah, updateSekolah, deleteSekolah,
+      addBuruanSae, updateBuruanSae, deleteBuruanSae,
+      addPasar, updatePasar, deletePasar,
+      addKoperasi, updateKoperasi, deleteKoperasi,
       // Import Excel via API
       importExcelToDb,
       // Export (server-side XLSX + legacy CSV fallback)
