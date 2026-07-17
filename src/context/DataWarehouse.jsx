@@ -359,6 +359,9 @@ export function DataWarehouseProvider({ children }) {
         body: JSON.stringify({
           nama:        entry.nama,
           nama_kepala: entry.namaKa || null,
+          email_kepala: entry.emailKa || null,
+          nohp_kepala:  entry.nohpKa || null,
+          nama_yayasan: entry.namaYayasan || null,
           alamat:      entry.alamat || '',
           latitude:    parseFloat(entry.lat)  || null,
           longitude:   parseFloat(entry.lng)  || null,
@@ -390,6 +393,9 @@ export function DataWarehouseProvider({ children }) {
         body: JSON.stringify({
           nama:        patch.nama,
           nama_kepala: patch.namaKa || patch.nama_kepala,
+          email_kepala: patch.emailKa || patch.email_kepala,
+          nohp_kepala:  patch.nohpKa || patch.nohp_kepala,
+          nama_yayasan: patch.namaYayasan || patch.nama_yayasan,
           alamat:      patch.alamat,
           latitude:    parseFloat(patch.lat)  || null,
           longitude:   parseFloat(patch.lng)  || null,
@@ -444,6 +450,8 @@ export function DataWarehouseProvider({ children }) {
           latitude:   parseFloat(entry.lat) || null,
           longitude:  parseFloat(entry.lng) || null,
           jumlahporsi: parseInt(entry.jumlahSiswa) || null,
+          tanggal_pemberian: entry.tanggalPemberian || null,
+          isactive:   entry.isactive !== false,
           id_sppg,
         }),
       });
@@ -482,6 +490,8 @@ export function DataWarehouseProvider({ children }) {
           latitude:    parseFloat(patch.lat) || null,
           longitude:   parseFloat(patch.lng) || null,
           jumlahporsi: parseInt(patch.jumlahSiswa) || null,
+          tanggal_pemberian: patch.tanggalPemberian || patch.tanggal_pemberian || null,
+          isactive:    patch.isactive,
           id_sppg,
         }),
       });

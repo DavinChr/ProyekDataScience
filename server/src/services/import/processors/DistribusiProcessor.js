@@ -1,198 +1,147 @@
-// services/import/processors/DistribusiProcessor.js
-// ─────────────────────────────────────────────────────────────────────────────
-// Memproses sheet "Distribusi" dari payload JSON v2.
-//
-// Sheet Distribusi adalah flattened one-to-many antara SPPG dan Sasaran (Sekolah).
-// Satu SPPG bisa melayani banyak sasaran sehingga kolom SPPG bisa berulang
-// (atau di-merge secara vertikal di Excel — sudah di-resolve oleh parser frontend).
-//
-// Alur:
-//   1. Validasi header wajib
-//   2. Buat cache kelurahan
-//   3. Extract SPPG unik → upsert ke tabel sppg → ambil Map<lowerName, id_sppg>
-//   4. Map setiap baris sasaran dengan id_sppg yang sudah di-resolve
-//   5. Upsert sasaran
-// ─────────────────────────────────────────────────────────────────────────────
-const SPPGRepo     = require('../../../repositories/SPPGRepository');
-const SasaranRepo  = require('../../../repositories/SasaranRepository');
-const { CHUNK_SIZE } = require('../../../config/import');
+const kelurahanHelper = require('../../../utils/kelurahanHelper');
+
+function parseBoolean(val) {
+  if (val === null || val === undefined) return true;
+  if (typeof val === 'boolean') return val;
+  const str = String(val).trim().toLowerCase();
+  if (str === 'tidak' || str === 'false' || str === '0' || str === 'no') return false;
+  return true;
+}
+
+function parseDate(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val;
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : d;
+}
 
 /**
- * Kolom wajib di sheet Distribusi.
- * Kolom SPPG: sppg_nama
- * Kolom Sasaran: sasaran_nama (minimal — alamat/koordinat bersifat opsional)
+ * Memproses sheet Distribusi:
+ * 1. Ekstrak data unik SPPG (Dapur)
+ * 2. Upsert SPPG
+ * 3. Ambil id_sppg yang di-generate DB
+ * 4. Pasangkan id_sppg ke data Sasaran (Sekolah)
+ * 5. Upsert Sasaran
  */
-const REQUIRED_HEADERS = ['sppg_nama', 'sasaran_nama'];
+exports.process = async (client, rows) => {
+  if (!rows || rows.length === 0) return { sppg: { inserted: 0, updated: 0 }, sasaran: { inserted: 0, updated: 0 } };
 
-/**
- * Proses sheet Distribusi (SPPG + Sasaran flattened).
- *
- * @param {object}   client    pg PoolClient (inside an active transaction)
- * @param {object[]} rows      Rows dari sheetToJsonWithMerges() — kolom snake_case
- * @param {string}   sheetName For error messages
- * @returns {Promise<{
- *   sppg:    { inserted: number, updated: number },
- *   sasaran: { inserted: number, updated: number, skipped: number, errored: number, errors: [] },
- * }>}
- */
-async function process(client, rows, sheetName = 'Distribusi') {
-  if (!rows.length) {
-    return {
-      sppg:    { inserted: 0, updated: 0 },
-      sasaran: { inserted: 0, updated: 0, skipped: 0, errored: 0, errors: [] },
-    };
-  }
-
-  // ── 1. Header validation ──────────────────────────────────────────────────
-  const firstRow = rows[0];
-  for (const h of REQUIRED_HEADERS) {
-    if (!(h in firstRow)) {
-      throw new Error(
-        `Sheet "${sheetName}" melewati validasi header: kolom wajib "${h}" tidak ditemukan. ` +
-        `Gunakan template resmi (/api/import/template v2) untuk memastikan format yang benar.`
-      );
-    }
-  }
-
-  // ── 2. Build kelurahan cache (satu DB call untuk semua) ───────────────────
-  const kelCache = await buildKelurahanCache(client);
-
-  // ── 3. Extract & Upsert SPPG unik ────────────────────────────────────────
-  //
-  // Kita iterasi semua baris dan kumpulkan data SPPG unik berdasarkan nama
-  // (case-insensitive). Baris pertama yang ditemukan untuk setiap SPPG menjadi
-  // sumber data (nama, alamat, koordinat, kelurahan).
-  const sppgMapByKey = new Map(); // Map<lowerName, sppgData>
-
-  for (const raw of rows) {
-    const namaSPPG = String(raw['sppg_nama'] || '').trim();
-    if (!namaSPPG) continue;
-
-    const key = namaSPPG.toLowerCase();
-    if (!sppgMapByKey.has(key)) {
-      const kelSPPGNama = String(raw['sppg_kelurahan'] || '').trim().toLowerCase();
-      sppgMapByKey.set(key, {
-        nama        : namaSPPG,
-        nama_kepala : String(raw['sppg_nama_kepala'] || raw['sppg_kepala'] || '').trim() || null,
-        alamat      : String(raw['sppg_alamat'] || '').trim() || null,
-        latitude    : parseFloat(raw['sppg_latitude']  || raw['sppg_lat'] || ''),
-        longitude   : parseFloat(raw['sppg_longitude'] || raw['sppg_lng'] || ''),
-        id_kelurahan: kelCache.get(kelSPPGNama) || null,
+  // 1. Ekstrak SPPG unik (grouped by nama)
+  const sppgMap = new Map();
+  rows.forEach(row => {
+    if (!row.sppg_nama) return;
+    const key = row.sppg_nama.trim().toLowerCase();
+    if (!sppgMap.has(key)) {
+      sppgMap.set(key, {
+        nama: row.sppg_nama,
+        nama_yayasan: row.sppg_nama_yayasan,
+        nama_kepala: row.sppg_nama_kepala, // might be undefined in V3, fallback below
+        alamat: row.sppg_alamat,
+        latitude: row.sppg_latitude,
+        longitude: row.sppg_longitude,
+        email_kepala: row.sppg_email_kepala,
+        nohp_kepala: row.sppg_nohp_kepala,
+        id_kelurahan: kelurahanHelper.getIdByName(row.sppg_kelurahan)
       });
     }
+  });
+
+  const uniqueSPPG = Array.from(sppgMap.values());
+  let sppgInserted = 0, sppgUpdated = 0;
+  
+  // 2. Upsert SPPG dan simpan id_sppg
+  const sppgIdMap = new Map(); // key: nama_lower -> value: id_sppg
+  
+  for (const sppg of uniqueSPPG) {
+    const res = await client.query(`
+      INSERT INTO sppg (id_kelurahan, nama, nama_kepala, alamat, latitude, longitude, isactive, nama_yayasan, email_kepala, nohp_kepala)
+      VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9)
+      ON CONFLICT (lower(TRIM(BOTH FROM nama))) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        id_kelurahan  = EXCLUDED.id_kelurahan,
+        nama_kepala   = COALESCE(EXCLUDED.nama_kepala, sppg.nama_kepala),
+        alamat        = COALESCE(EXCLUDED.alamat, sppg.alamat),
+        latitude      = COALESCE(EXCLUDED.latitude, sppg.latitude),
+        longitude     = COALESCE(EXCLUDED.longitude, sppg.longitude),
+        nama_yayasan  = COALESCE(EXCLUDED.nama_yayasan, sppg.nama_yayasan),
+        email_kepala  = COALESCE(EXCLUDED.email_kepala, sppg.email_kepala),
+        nohp_kepala   = COALESCE(EXCLUDED.nohp_kepala, sppg.nohp_kepala),
+        statuschangedat = NOW()
+      RETURNING id_sppg, (xmax = 0) AS is_insert
+    `, [
+      sppg.id_kelurahan || null,
+      sppg.nama,
+      sppg.nama_kepala || null,
+      sppg.alamat || sppg.nama,
+      sppg.latitude != null && !isNaN(sppg.latitude) ? sppg.latitude : null,
+      sppg.longitude != null && !isNaN(sppg.longitude) ? sppg.longitude : null,
+      sppg.nama_yayasan || null,
+      sppg.email_kepala || null,
+      sppg.nohp_kepala || null,
+    ]);
+    
+    sppgIdMap.set(sppg.nama.trim().toLowerCase(), res.rows[0].id_sppg);
+    if (res.rows[0].is_insert) sppgInserted++;
+    else sppgUpdated++;
   }
 
-  // Upsert semua SPPG unik dalam chunks
-  const sppgRows = [...sppgMapByKey.values()];
-  let sppgResult = { inserted: 0, updated: 0 };
-
-  for (let i = 0; i < sppgRows.length; i += CHUNK_SIZE) {
-    const chunk = sppgRows.slice(i, i + CHUNK_SIZE);
-    const { inserted, updated } = await SPPGRepo.upsertBatch(client, chunk);
-    sppgResult.inserted += inserted;
-    sppgResult.updated  += updated;
-  }
-
-  // ── 4. Resolve id_sppg untuk setiap SPPG yang baru di-upsert ─────────────
-  //
-  // Setelah upsert, kita perlu tahu id_sppg dari DB untuk digunakan sebagai FK
-  // di tabel sasaran. Ambil sekali dengan query IN clause.
-  const sppgNamaKeys = [...sppgMapByKey.keys()]; // lowercase names
-  const sppgIdMap    = await resolveSPPGIds(client, sppgNamaKeys); // Map<lowerName, id_sppg>
-
-  // ── 5. Upsert Sasaran ─────────────────────────────────────────────────────
-  const sasaranResult = { inserted: 0, updated: 0, skipped: 0, errored: 0, errors: [] };
-
-  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-    const chunk  = rows.slice(i, i + CHUNK_SIZE);
-    const mapped = [];
-
-    for (let ri = 0; ri < chunk.length; ri++) {
-      const rowNum    = i + ri + 2;
-      const raw       = chunk[ri];
-      const namaSPPG  = String(raw['sppg_nama']    || '').trim();
-      const namaSas   = String(raw['sasaran_nama']  || '').trim();
-
-      if (!namaSas) { sasaranResult.skipped++; continue; }
-
-      const sppgKey  = namaSPPG.toLowerCase();
-      const idSPPG   = sppgIdMap.get(sppgKey) || null;
-
-      if (namaSPPG && !idSPPG) {
-        // SPPG ada di data tapi tidak ditemukan di DB — kemungkinan upsert gagal
-        sasaranResult.errored++;
-        sasaranResult.errors.push({
-          row: rowNum,
-          nama: namaSas,
-          reason: `id_sppg tidak ditemukan untuk SPPG "${namaSPPG}". Pastikan SPPG berhasil di-upsert.`,
-        });
-        continue;
-      }
-
-      try {
-        const kelSasNama = String(raw['sasaran_kelurahan'] || '').trim().toLowerCase();
-        mapped.push({
-          id_sppg     : idSPPG,
-          id_kelurahan: kelCache.get(kelSasNama) || null,
-          nama        : namaSas,
-          alamat      : String(raw['sasaran_alamat'] || '').trim() || null,
-          latitude    : parseFloat(raw['sasaran_latitude']  || raw['sasaran_lat'] || ''),
-          longitude   : parseFloat(raw['sasaran_longitude'] || raw['sasaran_lng'] || ''),
-          jumlahporsi : raw['sasaran_jumlah_porsi'] != null
-                          ? parseInt(raw['sasaran_jumlah_porsi'], 10)
-                          : null,
-        });
-      } catch (err) {
-        sasaranResult.errored++;
-        sasaranResult.errors.push({ row: rowNum, nama: namaSas, reason: err.message });
-      }
+  // 3 & 4. Siapkan data Sasaran dengan merujuk ke id_sppg
+  const sasaranRows = [];
+  rows.forEach(row => {
+    if (!row.sasaran_nama || !row.sppg_nama) return;
+    const sppgKey = row.sppg_nama.trim().toLowerCase();
+    const id_sppg = sppgIdMap.get(sppgKey);
+    
+    if (id_sppg) {
+      sasaranRows.push({
+        id_sppg,
+        nama: row.sasaran_nama,
+        alamat: row.sasaran_alamat,
+        latitude: row.sasaran_latitude,
+        longitude: row.sasaran_longitude,
+        jumlahporsi: row.sasaran_jumlah_porsi,
+        id_kelurahan: kelurahanHelper.getIdByName(row.sasaran_kelurahan),
+        tanggal_pemberian: parseDate(row.sasaran_tanggal_pemberian),
+        isactive: parseBoolean(row.sasaran_isactive)
+      });
     }
+  });
 
-    if (mapped.length) {
-      const { inserted, updated } = await SasaranRepo.upsertBatch(client, mapped);
-      sasaranResult.inserted += inserted;
-      sasaranResult.updated  += updated;
-    }
+  // 5. Upsert Sasaran
+  let sasaranInserted = 0, sasaranUpdated = 0;
+  for (const sasaran of sasaranRows) {
+    const res = await client.query(`
+      INSERT INTO sasaran (id_kelurahan, id_sppg, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, isactive, tanggal_pemberian)
+      VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9)
+      ON CONFLICT (lower(TRIM(BOTH FROM nama)), id_sppg) WHERE datedeleted IS NULL
+      DO UPDATE SET
+        id_kelurahan      = EXCLUDED.id_kelurahan,
+        alamat            = COALESCE(EXCLUDED.alamat, sasaran.alamat),
+        latitude          = COALESCE(EXCLUDED.latitude, sasaran.latitude),
+        longitude         = COALESCE(EXCLUDED.longitude, sasaran.longitude),
+        jumlahporsi       = COALESCE(EXCLUDED.jumlahporsi, sasaran.jumlahporsi),
+        isactive          = EXCLUDED.isactive,
+        tanggal_pemberian = COALESCE(EXCLUDED.tanggal_pemberian, sasaran.tanggal_pemberian),
+        statuschangedat   = NOW()
+      RETURNING (xmax = 0) AS is_insert
+    `, [
+      sasaran.id_kelurahan || null,
+      sasaran.id_sppg,
+      sasaran.nama,
+      sasaran.alamat || sasaran.nama,
+      sasaran.latitude != null && !isNaN(sasaran.latitude) ? sasaran.latitude : null,
+      sasaran.longitude != null && !isNaN(sasaran.longitude) ? sasaran.longitude : null,
+      sasaran.jumlahporsi != null && !isNaN(sasaran.jumlahporsi) ? sasaran.jumlahporsi : 0,
+      sasaran.isactive,
+      sasaran.tanggal_pemberian
+    ]);
+    
+    if (res.rows[0]?.is_insert) sasaranInserted++;
+    else sasaranUpdated++;
   }
 
-  return { sppg: sppgResult, sasaran: sasaranResult };
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Build Map<lowerKelurahanNama, id_kelurahan> dari semua kelurahan aktif */
-async function buildKelurahanCache(client) {
-  const res = await client.query(
-    'SELECT id_kelurahan, LOWER(TRIM(nama)) AS key FROM kelurahan WHERE datedeleted IS NULL'
-  );
-  const map = new Map();
-  for (const r of res.rows) map.set(r.key, r.id_kelurahan);
-  return map;
-}
-
-/**
- * Resolve id_sppg untuk sekumpulan nama SPPG (lowercase).
- * Menggunakan satu query dengan filter IN untuk efisiensi.
- *
- * @param {object}   client
- * @param {string[]} lowerNames  Lowercase SPPG names
- * @returns {Promise<Map<string, number>>}  Map<lowerName, id_sppg>
- */
-async function resolveSPPGIds(client, lowerNames) {
-  if (!lowerNames.length) return new Map();
-
-  // Build $1, $2, ... placeholder
-  const placeholders = lowerNames.map((_, i) => `$${i + 1}`).join(', ');
-  const res = await client.query(`
-    SELECT id_sppg, LOWER(TRIM(nama)) AS key
-    FROM sppg
-    WHERE LOWER(TRIM(nama)) IN (${placeholders})
-      AND datedeleted IS NULL
-  `, lowerNames);
-
-  const map = new Map();
-  for (const r of res.rows) map.set(r.key, r.id_sppg);
-  return map;
-}
-
-module.exports = { process };
+  return {
+    sppg: { inserted: sppgInserted, updated: sppgUpdated },
+    sasaran: { inserted: sasaranInserted, updated: sasaranUpdated }
+  };
+};

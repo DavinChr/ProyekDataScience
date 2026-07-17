@@ -206,6 +206,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
   const [form, setForm] = useState(initial || {
     nama: '', alamat: '', kelurahan: '', kecamatan: '', lat: '', lng: '',
     namaSPPG: '', jumlahSiswa: '', kapasitas: '', namaKa: '', emailKa: '', nohpKa: '',
+    namaYayasan: '', tanggalPemberian: '', isactive: true,
     komoditi: [{ jenis: '', komoditi: '', total: '' }]
   });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -217,8 +218,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
   };
 
   let fields = [];
-  if (type === 'SPPG') fields = ['nama', 'namaKa', 'emailKa', 'nohpKa', 'alamat', 'lat', 'lng'];
-  else if (type === 'Sekolah') fields = ['nama', 'alamat', 'lat', 'lng', 'jumlahSiswa'];
+  if (type === 'SPPG') fields = ['nama', 'namaKa', 'emailKa', 'nohpKa', 'alamat', 'lat', 'lng', 'namaYayasan'];
+  else if (type === 'Sekolah') fields = ['nama', 'alamat', 'lat', 'lng', 'jumlahSiswa', 'tanggalPemberian', 'isactive'];
   else if (type === 'Pasar' || type === 'Koperasi') fields = ['nama', 'alamat', 'lat', 'lng'];
   else if (type === 'Buruan SAE') fields = ['nama', 'alamat', 'lat', 'lng'];
 
@@ -272,6 +273,10 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Nama Ka SPPG</label>
                 <input value={form.namaKa || ''} onChange={e => set('namaKa', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
               </div>
+              <div className="col-span-2">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Nama Yayasan</label>
+                <input value={form.namaYayasan || ''} onChange={e => set('namaYayasan', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+              </div>
               <div className="col-span-1">
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Email Kepala</label>
                 <input value={form.emailKa || ''} onChange={e => set('emailKa', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
@@ -321,6 +326,16 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>SPPG Pengirim</label>
                 <input list="sppg-list" value={form.namaSPPG || ''} onChange={e => set('namaSPPG', e.target.value)} placeholder="Cari SPPG..." className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 <datalist id="sppg-list">{sppgList.map(s => <option key={s.id} value={s.nama}>{s.nama}</option>)}</datalist>
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Tanggal Pemberian</label>
+                <input value={form.tanggalPemberian || ''} onChange={e => set('tanggalPemberian', e.target.value)} type="date" className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+              </div>
+              <div className="col-span-1 flex items-center mt-6">
+                <label className="flex items-center gap-2 cursor-pointer text-sm" style={{ color: 'var(--text-primary)' }}>
+                  <input type="checkbox" checked={form.isactive !== false} onChange={e => set('isactive', e.target.checked)} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                  Aktif Menerima?
+                </label>
               </div>
             </>
           )}
@@ -841,30 +856,40 @@ export default function AdminDashboard() {
           <div className="flex flex-wrap gap-3">
             {/* RBAC-guarded buttons */}
             <RBACGuard requires="create" fallback={<ReadOnlyBadge label="Mode Baca Saja — Anda tidak memiliki izin untuk menambah data" />}>
-              <button onClick={() => setModal({ type: 'SPPG' })}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-blue)' }}>
-                + Tambah SPPG
-              </button>
-              <button onClick={() => setModal({ type: 'Sekolah' })}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-green)' }}>
-                + Tambah Sekolah
-              </button>
-              <button onClick={() => setModal({ type: 'Buruan SAE' })}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#10b981' }}>
-                + Tambah Buruan SAE
-              </button>
-              <button onClick={() => setModal({ type: 'Pasar' })}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
-                + Tambah Pasar
-              </button>
-              <button onClick={() => setModal({ type: 'Koperasi' })}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
-                + Tambah Koperasi
-              </button>
+              {dbTab === 'SPPG' && (
+                <button onClick={() => setModal({ type: 'SPPG' })}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-blue)' }}>
+                  + Tambah SPPG
+                </button>
+              )}
+              {dbTab === 'Sekolah' && (
+                <button onClick={() => setModal({ type: 'Sekolah' })}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-green)' }}>
+                  + Tambah Sekolah
+                </button>
+              )}
+              {dbTab === 'Buruan SAE' && (
+                <button onClick={() => setModal({ type: 'Buruan SAE' })}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#10b981' }}>
+                  + Tambah Buruan SAE
+                </button>
+              )}
+              {dbTab === 'Pasar & Koperasi' && (
+                <>
+                  <button onClick={() => setModal({ type: 'Pasar' })}
+                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
+                    + Tambah Pasar
+                  </button>
+                  <button onClick={() => setModal({ type: 'Koperasi' })}
+                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
+                    + Tambah Koperasi
+                  </button>
+                </>
+              )}
             </RBACGuard>
 
-            {/* Export & Import — Sejajar */}
-            <div className="flex flex-wrap gap-4">
+            {/* Export & Import — Sejajar dan dikanankan */}
+            <div className="flex flex-wrap gap-4 ml-auto">
               <RBACGuard requires="export">
                 <button onClick={exportToExcel} disabled={exporting}
                   className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
