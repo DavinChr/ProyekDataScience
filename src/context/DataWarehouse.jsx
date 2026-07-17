@@ -292,7 +292,7 @@ export function DataWarehouseProvider({ children }) {
 
   const buruanSaeData = useMemo(() =>
     rawBuruanSae.map(b => ({
-      id: b.id_buruan_sae,
+      id: b.id_buruan,
       nama: b.nama,
       kecamatan: b.kecamatan_nama || '',
       kelurahan: b.kelurahan_nama || '',
@@ -301,8 +301,8 @@ export function DataWarehouseProvider({ children }) {
       lng: parseFloat(b.longitude) || NaN,
       komoditi: Array.isArray(b.bahan_baku) ? b.bahan_baku.map(k => ({
         jenis: k.jenis || '',
-        komoditi: k.komoditi || '',
-        total: k.total || 0
+        komoditi: k.nama || '',
+        total: k.rata2produksi || 0
       })) : []
     })),
   [rawBuruanSae]);
