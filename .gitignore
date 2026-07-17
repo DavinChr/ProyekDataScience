@@ -43,6 +43,12 @@ server/.env.local
 server/node_modules/
 server/uploads/
 server/storage/
+# Exception: migration SQL files must be tracked in version control
+!server/storage/database/
+!server/storage/database/migration/
+!server/storage/database/migration/*.sql
+!server/storage/database/schema/
+!server/storage/database/schema/*.sql
 
 # Folder generate
 dist/
