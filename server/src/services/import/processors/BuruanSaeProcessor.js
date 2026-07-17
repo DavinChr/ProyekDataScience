@@ -44,7 +44,7 @@ exports.process = async (client, rows) => {
     const resMaster = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ($1, $2, $3, $4, $5, TRUE)
-      ON CONFLICT (lower(TRIM(BOTH FROM nama)), id_kelurahan) WHERE datedeleted IS NULL
+      ON CONFLICT (lower(TRIM(BOTH FROM nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         alamat    = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
         latitude  = COALESCE(EXCLUDED.latitude, buruan_sae.latitude),
