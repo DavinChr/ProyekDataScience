@@ -479,12 +479,14 @@ export default function AdminDashboard() {
 
   const handlePreviewConfirm = useCallback(async (editedPayload) => {
     // Phase 3: kirim payload yang sudah diedit ke backend
+    setImporting(true);
     try {
-      setImporting(true);
       await importExcelToDb(editedPayload);
-      setImportPreview(null); // tutup modal setelah sukses
+      // Hanya tutup modal jika import BERHASIL
+      setImportPreview(null);
     } catch (err) {
-      // Error toast sudah ditangani oleh DataWarehouse
+      // Error toast sudah ditangani oleh DataWarehouse.
+      // Modal TETAP TERBUKA agar user tahu import gagal dan bisa coba lagi.
     } finally {
       setImporting(false);
     }
