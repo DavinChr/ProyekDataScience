@@ -20,11 +20,26 @@ function getUserHeaders() {
   return {};
 }
 
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+  failedQueue.forEach(prom => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
 /**
  * Generic fetch wrapper with:
  *  - JSON Content-Type header
  *  - RBAC x-user-id injection from localStorage
  *  - Structured error parsing (preserves status, detail, field for 409/403)
+ *  - Silent refresh interceptor for 401 Unauthorized
  *
  * @param {string} path      Path relative to API_BASE, e.g. '/sppg'
  * @param {object} options   Standard fetch options (method, body, headers, ...)
@@ -32,7 +47,7 @@ function getUserHeaders() {
  * @throws {Error} with .status, .detail, .field on non-2xx response
  */
 export async function apiFetch(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  let res = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
       ...getUserHeaders(),
@@ -40,6 +55,53 @@ export async function apiFetch(path, options = {}) {
     },
     ...options,
   });
+
+  if (res.status === 401) {
+    if (!isRefreshing) {
+      isRefreshing = true;
+      try {
+        const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include', // Send httpOnly refresh cookie
+        });
+
+        if (!refreshRes.ok) {
+          throw new Error('Session expired');
+        }
+
+        const refreshData = await refreshRes.json();
+        const newToken = refreshData.accessToken;
+        localStorage.setItem('mbg_token', newToken);
+        
+        processQueue(null, newToken);
+      } catch (err) {
+        processQueue(err, null);
+        localStorage.removeItem('mbg_token');
+        window.location.href = '/login';
+        throw err;
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    // Wait in queue for refresh to finish
+    const newToken = await new Promise((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    });
+
+    // Retry original request
+    const retryHeaders = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+      'Authorization': `Bearer ${newToken}`
+    };
+
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: retryHeaders
+    });
+  }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
