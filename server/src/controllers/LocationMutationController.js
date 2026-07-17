@@ -5,7 +5,7 @@
 // DELETE = soft-delete by id
 // ──────────────────────────────────────────────────────
 const { handle } = require('../middleware/errorHandler');
-const pool = require('../config/db');
+const pool = require('../database/connection');
 
 // ── Helper ─────────────────────────────────────────────────────────────────────
 function parseCoord(v) {
