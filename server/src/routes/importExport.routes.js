@@ -37,7 +37,7 @@ router.post('/import/excel',
 router.post('/import/v2',
   requireAdminOnly,
   express.json({ limit: '10mb' }),
-  ctrlV2.importV2
+  ctrlV2.importExcelV2
 );
 
 // ── Import Logs (Admin only) ──────────────────────────────────────────────────
