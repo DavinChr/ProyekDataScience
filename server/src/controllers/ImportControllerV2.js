@@ -7,7 +7,7 @@ exports.importExcelV2 = async (req, res, next) => {
       return res.status(400).json({ error: 'Payload tidak boleh kosong' });
     }
 
-    const adminId = req.user?.id || req.user?.sppgId || 1; // Sesuaikan dengan user dari token
+    const adminId = req.userId || 1; // set by requireAdminOnly middleware
     const result = await ImportServiceV2.processImport(payload, adminId);
     
     res.json(result);
