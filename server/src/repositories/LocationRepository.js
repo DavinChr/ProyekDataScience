@@ -37,17 +37,32 @@ async function findAllPasar() {
   return result.rows;
 }
 
-/** Fetch all buruan_sae with kelurahan & kecamatan joins (excluding soft-deleted). */
+/** Fetch all buruan_sae with kelurahan & kecamatan joins and materials. */
 async function findAllBuruanSae() {
   const result = await pool.query(`
     SELECT
       b.id_buruan, b.nama, b.alamat, b.latitude, b.longitude, b.isactive,
       kel.nama AS kelurahan_nama,
-      kec.nama AS kecamatan_nama
+      kec.nama AS kecamatan_nama,
+      COALESCE(
+        json_agg(
+          json_build_object(
+            'id_bahan', bb.id_bahan,
+            'nama', bb.nama,
+            'jenis', bb.jenis,
+            'rata2produksi', bbb.rata2produksi,
+            'is_kg', bbb.is_kg
+          )
+        ) FILTER (WHERE bb.id_bahan IS NOT NULL),
+        '[]'
+      ) AS bahan_baku
     FROM buruan_sae b
     LEFT JOIN kelurahan kel ON b.id_kelurahan = kel.id_kelurahan
     LEFT JOIN kecamatan kec ON kel.id_kecamatan = kec.id_kecamatan
+    LEFT JOIN buruan_sae_bahan_baku bbb ON b.id_buruan = bbb.id_buruan
+    LEFT JOIN bahan_baku bb ON bbb.id_bahan = bb.id_bahan
     WHERE b.datedeleted IS NULL
+    GROUP BY b.id_buruan, kel.nama, kec.nama
     ORDER BY b.nama
   `);
   return result.rows;
