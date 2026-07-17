@@ -25,7 +25,7 @@ exports.createKoperasi = handle(async (req, res) => {
   const result = await pool.query(`
     INSERT INTO koperasi (nama, alamat, latitude, longitude, id_kelurahan, isactive, statuschangedat)
     VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
-    ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+    ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
     DO UPDATE SET
       alamat          = COALESCE(EXCLUDED.alamat, koperasi.alamat),
       latitude        = COALESCE(EXCLUDED.latitude, koperasi.latitude),
@@ -89,7 +89,7 @@ exports.createPasar = handle(async (req, res) => {
   const result = await pool.query(`
     INSERT INTO pasar (nama, alamat, latitude, longitude, id_kelurahan, isactive, statuschangedat)
     VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
-    ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+    ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
     DO UPDATE SET
       alamat          = COALESCE(EXCLUDED.alamat, pasar.alamat),
       latitude        = COALESCE(EXCLUDED.latitude, pasar.latitude),
@@ -153,7 +153,7 @@ exports.createBuruanSae = handle(async (req, res) => {
   const result = await pool.query(`
     INSERT INTO buruan_sae (nama, alamat, latitude, longitude, id_kelurahan, isactive, statuschangedat)
     VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
-    ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+    ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
     DO UPDATE SET
       alamat          = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
       latitude        = COALESCE(EXCLUDED.latitude, buruan_sae.latitude),
