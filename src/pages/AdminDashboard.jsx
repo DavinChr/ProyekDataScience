@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -10,6 +10,8 @@ import MapSection from '../components/MapSection';
 import RBACGuard, { ReadOnlyBadge } from '../components/RBACGuard';
 import BuruanSaePage from './BuruanSaePage';
 import StatusTablePage from './StatusTablePage';
+import ImportPreviewModal from '../components/ImportPreviewModal';
+import { parseExcelFile } from '../utils/excelParser';
 // [POIN 5] Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -56,30 +58,187 @@ function validateSekolah(form) {
   return { errors, warnings, valid: Object.keys(errors).length === 0 };
 }
 
+// ── Kecamatan Autocomplete Combobox ─────────────────────────────────────────
+function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Ketik nama kecamatan...' }) {
+  const [query, setQuery]     = useState(value || '');
+  const [open, setOpen]       = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  const filtered = useMemo(() => {
+    if (!query || query.length < 2) return [];
+    const q = query.toLowerCase();
+    return kecamatanList
+      .filter(k => (k.nama || k.kecamatan_nama || '').toLowerCase().includes(q))
+      .slice(0, 8);
+  }, [query, kecamatanList]);
+
+  const handleSelect = (item) => {
+    const nama = item.nama || item.kecamatan_nama || '';
+    setQuery(nama);
+    onChange(nama);
+    setOpen(false);
+  };
+
+  const handleInputChange = (e) => {
+    setQuery(e.target.value);
+    onChange(e.target.value);
+    setOpen(true);
+  };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        value={query}
+        onChange={handleInputChange}
+        onFocus={() => { setFocused(true); setOpen(true); }}
+        onBlur={() => setTimeout(() => { setOpen(false); setFocused(false); }, 150)}
+        placeholder={placeholder}
+        className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none transition-all"
+        style={{
+          background: 'var(--bg-elevated)',
+          border: `1px solid ${focused ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
+          color: 'var(--text-primary)',
+        }}
+      />
+      {open && filtered.length > 0 && (
+        <ul style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
+          background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
+          borderRadius: 10, marginTop: 2, padding: 4,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.18)', maxHeight: 220, overflowY: 'auto',
+          listStyle: 'none',
+        }}>
+          {filtered.map((item, i) => (
+            <li key={i}
+              onMouseDown={() => handleSelect(item)}
+              style={{ padding: '7px 12px', cursor: 'pointer', borderRadius: 7, fontSize: 12, color: 'var(--text-primary)' }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(59,130,246,0.10)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              <strong>{item.nama || item.kecamatan_nama}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ── Kelurahan Autocomplete Combobox ─────────────────────────────────────────
+function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, placeholder = 'Ketik nama kelurahan...' }) {
+  const [query, setQuery]     = useState(value || '');
+  const [open, setOpen]       = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  const filtered = useMemo(() => {
+    if (!query || query.length < 2) return [];
+    const q = query.toLowerCase();
+    return kelurahanList
+      .filter(k => {
+        if (filterKecamatan && k.kecamatan_nama !== filterKecamatan) return false;
+        return (k.nama || k.kelurahan_nama || '').toLowerCase().includes(q);
+      })
+      .slice(0, 8);
+  }, [query, kelurahanList, filterKecamatan]);
+
+  const handleSelect = (item) => {
+    const nama = item.nama || item.kelurahan_nama || '';
+    setQuery(nama);
+    onChange(nama);
+    setOpen(false);
+  };
+
+  const handleInputChange = (e) => {
+    setQuery(e.target.value);
+    onChange(e.target.value);
+    setOpen(true);
+  };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        value={query}
+        onChange={handleInputChange}
+        onFocus={() => { setFocused(true); setOpen(true); }}
+        onBlur={() => setTimeout(() => { setOpen(false); setFocused(false); }, 150)}
+        placeholder={placeholder}
+        className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none transition-all"
+        style={{
+          background: 'var(--bg-elevated)',
+          border: `1px solid ${focused ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
+          color: 'var(--text-primary)',
+        }}
+      />
+      {open && filtered.length > 0 && (
+        <ul style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
+          background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
+          borderRadius: 10, marginTop: 2, padding: 4,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.18)', maxHeight: 220, overflowY: 'auto',
+          listStyle: 'none',
+        }}>
+          {filtered.map((item, i) => (
+            <li key={i}
+              onMouseDown={() => handleSelect(item)}
+              style={{
+                padding: '7px 12px', cursor: 'pointer', borderRadius: 7, fontSize: 12,
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(59,130,246,0.10)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              <strong>{item.nama || item.kelurahan_nama}</strong>
+              {item.kecamatan_nama && (
+                <span style={{ color: 'var(--text-muted)', marginLeft: 6, fontSize: 11 }}>
+                  · {item.kecamatan_nama}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // ── Add/Edit Modal with inline validation ───────────────────────────────────
-function EntityModal({ type, sppgList, initial, onClose, onSave }) {
+function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, kecamatanList }) {
   const [form, setForm] = useState(initial || {
-    nama: '', alamat: '', kecamatan: '', lat: '', lng: '',
-    namaSPPG: '', jumlahSiswa: '', kapasitas: '', namaKa: '',
+    nama: '', alamat: '', kelurahan: '', kecamatan: '', lat: '', lng: '',
+    namaSPPG: '', jumlahSiswa: '', kapasitas: '', namaKa: '', emailKa: '', nohpKa: '',
+    komoditi: [{ jenis: '', komoditi: '', total: '' }]
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [fieldWarnings, setFieldWarnings] = useState({});
   const [saving, setSaving] = useState(false);
   const set = (k, v) => {
     setForm(p => ({ ...p, [k]: v }));
-    // Clear field error on change
     if (fieldErrors[k]) setFieldErrors(p => { const n = { ...p }; delete n[k]; return n; });
   };
 
-  const fields = type === 'SPPG'
-    ? ['nama', 'namaKa', 'kecamatan', 'alamat', 'lat', 'lng', 'kapasitas']
-    : ['nama', 'alamat', 'lat', 'lng', 'jumlahSiswa'];
+  let fields = [];
+  if (type === 'SPPG') fields = ['nama', 'namaKa', 'emailKa', 'nohpKa', 'alamat', 'lat', 'lng'];
+  else if (type === 'Sekolah') fields = ['nama', 'alamat', 'lat', 'lng', 'jumlahSiswa'];
+  else if (type === 'Pasar' || type === 'Koperasi') fields = ['nama', 'alamat', 'lat', 'lng'];
+  else if (type === 'Buruan SAE') fields = ['nama', 'alamat', 'lat', 'lng'];
 
   const handleSave = async () => {
-    const validation = type === 'SPPG' ? validateSPPG(form) : validateSekolah(form);
-    setFieldErrors(validation.errors);
-    setFieldWarnings(validation.warnings);
-    if (!validation.valid) return;
+    const errors = {};
+    const warnings = {};
+    if (!form.nama?.trim()) errors.nama = 'Nama wajib diisi';
+    const lat = parseFloat(form.lat);
+    const lng = parseFloat(form.lng);
+    if (form.lat && (isNaN(lat) || lat < -90 || lat > 90)) errors.lat = 'Latitude tidak valid (-90 s/d 90)';
+    if (form.lng && (isNaN(lng) || lng < -180 || lng > 180)) errors.lng = 'Longitude tidak valid (-180 s/d 180)';
+    if (type === 'Sekolah' && form.jumlahSiswa && (isNaN(parseInt(form.jumlahSiswa)) || parseInt(form.jumlahSiswa) < 0)) errors.jumlahSiswa = 'Jumlah siswa harus ≥ 0';
+    if (!isNaN(lat) && !isNaN(lng)) {
+      if (lat < -7.05 || lat > -6.80 || lng < 107.50 || lng > 107.75) {
+        warnings.coordinates = 'Koordinat di luar wilayah Kota Bandung';
+      }
+    }
+    setFieldErrors(errors);
+    setFieldWarnings(warnings);
+    if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     await onSave(form);
@@ -87,79 +246,134 @@ function EntityModal({ type, sppgList, initial, onClose, onSave }) {
   };
 
   const fieldLabels = {
-    nama: 'Nama', namaKa: 'Nama Ka', kecamatan: 'Kecamatan', alamat: 'Alamat',
-    lat: 'Latitude', lng: 'Longitude', kapasitas: 'Kapasitas', jumlahSiswa: 'Jumlah Siswa',
+    nama: 'Nama', namaKa: 'Nama Ka', emailKa: 'Email Kepala', nohpKa: 'No HP Kepala', alamat: 'Alamat',
+    lat: 'Latitude', lng: 'Longitude', jumlahSiswa: 'Jumlah Siswa',
   };
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl p-8 shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
         <h2 className="text-lg font-bold mb-6" style={{ color: 'var(--text-primary)' }}>
           {initial ? 'Edit' : 'Tambah'} {type}
         </h2>
 
-        {fields.map(k => (
-          <div key={k} className="mb-4">
-            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>
-              {fieldLabels[k] || k}
-            </label>
-            <input value={form[k] || ''} onChange={e => set(k, e.target.value)}
-              className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none transition-all"
-              style={{
-                background: 'var(--bg-elevated)',
-                border: `1px solid ${fieldErrors[k] ? '#ef4444' : 'var(--border-subtle)'}`,
-                color: 'var(--text-primary)',
-              }} />
-            {fieldErrors[k] && (
-              <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors[k]}</p>
-            )}
-          </div>
-        ))}
-
-        {/* Dropdown for SPPG selection (Sekolah only) */}
-        {type === 'Sekolah' && (
-          <div className="mb-4">
-            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>SPPG Pengirim</label>
-            <input
-              list="sppg-list"
-              value={form.namaSPPG || ''}
-              onChange={e => set('namaSPPG', e.target.value)}
-              placeholder="Cari atau pilih SPPG..."
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="col-span-2">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>{fieldLabels.nama || 'Nama'}</label>
+            <input value={form.nama || ''} onChange={e => set('nama', e.target.value)}
               className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none"
-              style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-            />
-            <datalist id="sppg-list">
-              {sppgList.map(s => <option key={s.id} value={s.nama}>{s.nama}</option>)}
-            </datalist>
+              style={{ background: 'var(--bg-elevated)', border: `1px solid ${fieldErrors.nama ? '#ef4444' : 'var(--border-subtle)'}`, color: 'var(--text-primary)' }} />
+            {fieldErrors.nama && <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.nama}</p>}
+          </div>
+          
+          {type === 'SPPG' && (
+            <>
+              <div className="col-span-2">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Nama Ka SPPG</label>
+                <input value={form.namaKa || ''} onChange={e => set('namaKa', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Email Kepala</label>
+                <input value={form.emailKa || ''} onChange={e => set('emailKa', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>No HP Kepala</label>
+                <input value={form.nohpKa || ''} onChange={e => set('nohpKa', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+              </div>
+            </>
+          )}
+
+          <div className="col-span-2">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Alamat</label>
+            <input value={form.alamat || ''} onChange={e => set('alamat', e.target.value)}
+              className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none"
+              style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+          </div>
+          
+          <div className="col-span-1">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Kecamatan</label>
+            <KecamatanCombobox value={form.kecamatan || ''} onChange={v => set('kecamatan', v)} kecamatanList={kecamatanList || []} />
+          </div>
+          <div className="col-span-1">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Kelurahan</label>
+            <KelurahanCombobox value={form.kelurahan || ''} onChange={v => set('kelurahan', v)} kelurahanList={kelurahanList || []} filterKecamatan={form.kecamatan} />
+          </div>
+
+          <div className="col-span-1">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Latitude</label>
+            <input value={form.lat || ''} onChange={e => set('lat', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: `1px solid ${fieldErrors.lat ? '#ef4444' : 'var(--border-subtle)'}`, color: 'var(--text-primary)' }} />
+            {fieldErrors.lat && <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.lat}</p>}
+          </div>
+          <div className="col-span-1">
+            <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Longitude</label>
+            <input value={form.lng || ''} onChange={e => set('lng', e.target.value)} className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: `1px solid ${fieldErrors.lng ? '#ef4444' : 'var(--border-subtle)'}`, color: 'var(--text-primary)' }} />
+            {fieldErrors.lng && <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.lng}</p>}
+          </div>
+
+          {type === 'Sekolah' && (
+            <>
+              <div className="col-span-1">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Jumlah Siswa</label>
+                <input value={form.jumlahSiswa || ''} onChange={e => set('jumlahSiswa', e.target.value)} type="number" className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: `1px solid ${fieldErrors.jumlahSiswa ? '#ef4444' : 'var(--border-subtle)'}`, color: 'var(--text-primary)' }} />
+                {fieldErrors.jumlahSiswa && <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.jumlahSiswa}</p>}
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>SPPG Pengirim</label>
+                <input list="sppg-list" value={form.namaSPPG || ''} onChange={e => set('namaSPPG', e.target.value)} placeholder="Cari SPPG..." className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                <datalist id="sppg-list">{sppgList.map(s => <option key={s.id} value={s.nama}>{s.nama}</option>)}</datalist>
+              </div>
+            </>
+          )}
+        </div>
+
+        {type === 'Buruan SAE' && (
+          <div className="mb-4">
+            <div className="flex justify-between items-center mb-2">
+              <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>Komoditi</label>
+              <button onClick={() => set('komoditi', [...(form.komoditi||[]), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
+            </div>
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {(form.komoditi||[]).map((kom, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <input value={kom.jenis} onChange={e => {
+                    const newK = [...form.komoditi];
+                    newK[idx].jenis = e.target.value;
+                    set('komoditi', newK);
+                  }} placeholder="Jenis" className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  <input value={kom.komoditi} onChange={e => {
+                    const newK = [...form.komoditi];
+                    newK[idx].komoditi = e.target.value;
+                    set('komoditi', newK);
+                  }} placeholder="Nama Komoditi" className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  <input value={kom.total} onChange={e => {
+                    const newK = [...form.komoditi];
+                    newK[idx].total = e.target.value;
+                    set('komoditi', newK);
+                  }} placeholder="Total (kg)" type="number" className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  <button onClick={() => {
+                    const newK = [...form.komoditi];
+                    newK.splice(idx, 1);
+                    set('komoditi', newK);
+                  }} className="w-6 h-6 text-red-500 text-sm flex items-center justify-center bg-red-500/10 rounded-full mt-1.5">×</button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Coordinate warning */}
         {fieldWarnings.coordinates && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] mb-4"
-            style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#F59E0B' }}>
-            <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
-            </svg>
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] mb-4" style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#F59E0B' }}>
             <span className="font-semibold">{fieldWarnings.coordinates}</span>
           </div>
         )}
 
         <div className="flex gap-3 mt-6">
           <button onClick={handleSave} disabled={saving}
-            className="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all text-white flex items-center justify-center gap-2"
-            style={{ background: 'var(--accent-blue)', opacity: saving ? 0.7 : 1 }}>
-            {saving && (
-              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-            )}
+            className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2" style={{ background: 'var(--accent-blue)', opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Menyimpan...' : 'Simpan'}
           </button>
           <button onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl text-sm font-bold"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
+            className="flex-1 py-2.5 rounded-xl text-sm font-bold" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
             Batal
           </button>
         </div>
@@ -198,9 +412,13 @@ const RoleBadge = ({ role }) => {
 export default function AdminDashboard() {
   const {
     sppgData, sekolahData, relationsData, metrikSPPG, outlierData, kpis,
+    pasarData, koperasiData, buruanSaeData,
     sppgBebanMap, getSPPGSisaKapasitas, loading, dbError, refetch,
     addSPPG, updateSPPG, deleteSPPG, addSekolah, updateSekolah, deleteSekolah,
+    addBuruanSae, updateBuruanSae, deleteBuruanSae,
+    addPasar, updatePasar, deletePasar, addKoperasi, updateKoperasi, deleteKoperasi,
     importExcelToDb, exportToExcel, exporting,
+    kelurahanList, kecamatanList
   } = useDataWarehouse();
 
   const { logout, user, can, isAdmin, isKepala } = useAuth();
@@ -225,21 +443,37 @@ export default function AdminDashboard() {
   }, [can, isKepala]);
 
   const [importing, setImporting] = useState(false);
+  const [importPreview, setImportPreview] = useState(null); // { payload, warnings }
 
-  const importData = async (e) => {
+  const importData = useCallback(async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    e.target.value = null;
+    e.target.value = null;   // reset input agar bisa pilih file yang sama lagi
     setImporting(true);
     try {
-      const result = await importExcelToDb(file);
-      // Toast notification is handled by DataWarehouse
+      // Phase 2: parse Excel di browser → tampilkan preview
+      const payload = await parseExcelFile(file);
+      setImportPreview(payload);
     } catch (err) {
-      // Toast notification is handled by DataWarehouse
+      // Toast notification jika parsing gagal
+      console.error('[importData] Parsing gagal:', err);
     } finally {
       setImporting(false);
     }
-  };
+  }, []);
+
+  const handlePreviewConfirm = useCallback(async (editedPayload) => {
+    // Phase 3: kirim payload yang sudah diedit ke backend
+    try {
+      setImporting(true);
+      await importExcelToDb(editedPayload);
+      setImportPreview(null); // tutup modal setelah sukses
+    } catch (err) {
+      // Error toast sudah ditangani oleh DataWarehouse
+    } finally {
+      setImporting(false);
+    }
+  }, [importExcelToDb]);
 
   /**
    * SPPG yang "dimiliki" oleh Kepala SPPG yang sedang login.
@@ -306,12 +540,43 @@ export default function AdminDashboard() {
 
   // Database search + pagination
   const PAGE_SIZE = 20;
+  const [dbTab, setDbTab] = useState('SPPG');
   const [dbSearchSPPG, setDbSearchSPPG] = useState('');
   const [dbSearchSek, setDbSearchSek] = useState('');
+  const [dbSearchBuruan, setDbSearchBuruan] = useState('');
+  const [dbSearchPasar, setDbSearchPasar] = useState('');
+  const [dbSearchKoperasi, setDbSearchKoperasi] = useState('');
   const [dbPageSPPG, setDbPageSPPG] = useState(0);
   const [dbPageSek, setDbPageSek] = useState(0);
+  const [dbPageBuruan, setDbPageBuruan] = useState(0);
+  const [dbPagePasar, setDbPagePasar] = useState(0);
+  const [dbPageKoperasi, setDbPageKoperasi] = useState(0);
   const [capPage, setCapPage] = useState(0);
   const [outPage, setOutPage] = useState(0);
+
+  const filteredBuruan = useMemo(() => {
+    const q = dbSearchBuruan.toLowerCase();
+    return q ? buruanSaeData.filter(b => b.nama.toLowerCase().includes(q) || b.kecamatan.toLowerCase().includes(q)) : buruanSaeData;
+  }, [buruanSaeData, dbSearchBuruan]);
+
+  const filteredPasar = useMemo(() => {
+    const q = dbSearchPasar.toLowerCase();
+    return q ? pasarData.filter(p => p.nama.toLowerCase().includes(q) || p.kecamatan.toLowerCase().includes(q)) : pasarData;
+  }, [pasarData, dbSearchPasar]);
+
+  const filteredKoperasi = useMemo(() => {
+    const q = dbSearchKoperasi.toLowerCase();
+    return q ? koperasiData.filter(k => k.nama.toLowerCase().includes(q) || k.kecamatan.toLowerCase().includes(q)) : koperasiData;
+  }, [koperasiData, dbSearchKoperasi]);
+
+  const totalPagesBuruan = Math.ceil(filteredBuruan.length / PAGE_SIZE);
+  const pageBuruanData = filteredBuruan.slice(dbPageBuruan * PAGE_SIZE, (dbPageBuruan + 1) * PAGE_SIZE);
+
+  const totalPagesPasar = Math.ceil(filteredPasar.length / PAGE_SIZE);
+  const pagePasarData = filteredPasar.slice(dbPagePasar * PAGE_SIZE, (dbPagePasar + 1) * PAGE_SIZE);
+
+  const totalPagesKoperasi = Math.ceil(filteredKoperasi.length / PAGE_SIZE);
+  const pageKoperasiData = filteredKoperasi.slice(dbPageKoperasi * PAGE_SIZE, (dbPageKoperasi + 1) * PAGE_SIZE);
 
   const filteredSPPG = useMemo(() => {
     const q = dbSearchSPPG.toLowerCase();
@@ -584,140 +849,307 @@ export default function AdminDashboard() {
                 className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-green)' }}>
                 + Tambah Sekolah
               </button>
-            </RBACGuard>
-
-            {/* Export — allowed for all logged-in users */}
-            <RBACGuard requires="export">
-              <button onClick={exportToExcel} disabled={exporting}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
-                style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', opacity: exporting ? 0.6 : 1 }}>
-                {exporting ? (
-                  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                )}
-                {exporting ? 'Mengunduh...' : 'Export XLSX'}
+              <button onClick={() => setModal({ type: 'Buruan SAE' })}
+                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#10b981' }}>
+                + Tambah Buruan SAE
+              </button>
+              <button onClick={() => setModal({ type: 'Pasar' })}
+                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
+                + Tambah Pasar
+              </button>
+              <button onClick={() => setModal({ type: 'Koperasi' })}
+                className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
+                + Tambah Koperasi
               </button>
             </RBACGuard>
 
-            {/* Import — guarded */}
-            <RBACGuard requires="import">
-              <label className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer transition-opacity ${importing ? 'opacity-50 cursor-wait' : ''}`}
-                style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                {importing ? (
-                  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                )}
-                {importing ? 'Mengimpor...' : 'Import Data'}
-                <input type="file" accept=".xlsx, .xls" className="hidden" onChange={importData} disabled={importing} />
-              </label>
-            </RBACGuard>
+            {/* Export & Import — Sejajar */}
+            <div className="flex flex-wrap gap-4">
+              <RBACGuard requires="export">
+                <button onClick={exportToExcel} disabled={exporting}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', opacity: exporting ? 0.6 : 1 }}>
+                  {exporting ? (
+                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                  )}
+                  {exporting ? 'Mengunduh...' : 'Export XLSX'}
+                </button>
+              </RBACGuard>
+
+              <RBACGuard requires="import">
+                <label className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer transition-opacity ${importing ? 'opacity-50 cursor-wait' : ''}`}
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                  {importing ? (
+                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                  )}
+                  {importing ? 'Mengimpor...' : 'Import Data'}
+                  <input type="file" accept=".xlsx, .xls" className="hidden" onChange={importData} disabled={importing} />
+                </label>
+              </RBACGuard>
+            </div>
           </div>
 
-          {/* SPPG table */}
-          <div className="glass-card rounded-2xl p-6 overflow-auto">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-              <h3 className="text-sm font-bold" style={{ color: 'var(--accent-blue)' }}>
-                SPPG ({filteredSPPG.length} dari {sppgData.length} total)
-              </h3>
-              <div className="relative">
-                <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input value={dbSearchSPPG} onChange={e => { setDbSearchSPPG(e.target.value); setDbPageSPPG(0); }}
-                  placeholder="Cari SPPG…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-56"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-              </div>
-            </div>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                {['Nama SPPG', 'Kecamatan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                  <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
-                ))}
-              </tr></thead>
-              <tbody>
-                {pageSPPGData.map((s, i) => (
-                  <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                    <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{s.kecamatan}</td>
-                    <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
-                    <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
-                    {(can('update') || can('delete')) && (
-                      <td className="py-3 px-3">
-                        <div className="flex gap-2">
-                          <RBACGuard requires="update">
-                            <button onClick={() => setModal({ type: 'SPPG', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-all">Edit</button>
-                          </RBACGuard>
-                          <RBACGuard requires="delete">
-                            <button onClick={() => { if (confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
-                          </RBACGuard>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pagination current={dbPageSPPG} total={totalPagesSPPG} onSet={setDbPageSPPG} />
+          {/* Tabs Navigation */}
+          <div className="flex border-b mb-2 overflow-x-auto hide-scrollbar" style={{ borderColor: 'var(--border-subtle)' }}>
+            {['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar & Koperasi'].map(t => (
+              <button key={t} onClick={() => setDbTab(t)}
+                className={`px-5 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${dbTab === t ? 'border-blue-500 text-blue-500' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
+                {t}
+              </button>
+            ))}
           </div>
 
-          {/* Sekolah table */}
-          <div className="glass-card rounded-2xl p-6 overflow-auto">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-              <h3 className="text-sm font-bold text-blue-400">
-                Sekolah ({filteredSek.length} dari {sekolahData.length} total)
-              </h3>
-              <div className="relative">
-                <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input value={dbSearchSek} onChange={e => { setDbSearchSek(e.target.value); setDbPageSek(0); }}
-                  placeholder="Cari Sekolah…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-56"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+          {dbTab === 'SPPG' && (
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold" style={{ color: 'var(--accent-blue)' }}>
+                  SPPG ({filteredSPPG.length} dari {sppgData.length} total)
+                </h3>
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input value={dbSearchSPPG} onChange={e => { setDbSearchSPPG(e.target.value); setDbPageSPPG(0); }}
+                    placeholder="Cari SPPG…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-56"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                </div>
+              </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {['Nama SPPG', 'Kecamatan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pageSPPGData.map((s, i) => (
+                    <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
+                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{s.kecamatan}</td>
+                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
+                      {(can('update') || can('delete')) && (
+                        <td className="py-3 px-3">
+                          <div className="flex gap-2">
+                            <RBACGuard requires="update">
+                              <button onClick={() => setModal({ type: 'SPPG', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-all">Edit</button>
+                            </RBACGuard>
+                            <RBACGuard requires="delete">
+                              <button onClick={() => { if (confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            </RBACGuard>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination current={dbPageSPPG} total={totalPagesSPPG} onSet={setDbPageSPPG} />
+            </div>
+          )}
+
+          {dbTab === 'Sekolah' && (
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold text-blue-400">
+                  Sekolah ({filteredSek.length} dari {sekolahData.length} total)
+                </h3>
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input value={dbSearchSek} onChange={e => { setDbSearchSek(e.target.value); setDbPageSek(0); }}
+                    placeholder="Cari Sekolah…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-56"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                </div>
+              </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {['Nama Sekolah', 'SPPG Pengirim', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pageSekData.map((s, i) => (
+                    <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
+                      <td className="py-3 px-3 max-w-[170px] truncate" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
+                      {(can('update') || can('delete')) && (
+                        <td className="py-3 px-3">
+                          <div className="flex gap-2">
+                            <RBACGuard requires="update">
+                              <button onClick={() => setModal({ type: 'Sekolah', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-green-500/10 text-green-600 hover:bg-green-500 hover:text-white transition-all">Edit</button>
+                            </RBACGuard>
+                            <RBACGuard requires="delete">
+                              <button onClick={() => { if (confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            </RBACGuard>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination current={dbPageSek} total={totalPagesSek} onSet={setDbPageSek} color="#60A5FA" />
+            </div>
+          )}
+
+          {dbTab === 'Buruan SAE' && (
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold text-emerald-500">
+                  Buruan SAE ({filteredBuruan.length} dari {buruanSaeData.length} total)
+                </h3>
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input value={dbSearchBuruan} onChange={e => { setDbSearchBuruan(e.target.value); setDbPageBuruan(0); }}
+                    placeholder="Cari Buruan SAE…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-56"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                </div>
+              </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {['Nama', 'Kecamatan', 'Komoditi', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500">{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pageBuruanData.map((b, i) => (
+                    <tr key={b.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-emerald-400">{b.nama}</td>
+                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{b.kecamatan}</td>
+                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{b.komoditi?.length || 0} jenis</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{b.lat?.toFixed(4)}, {b.lng?.toFixed(4)}</td>
+                      {(can('update') || can('delete')) && (
+                        <td className="py-3 px-3">
+                          <div className="flex gap-2">
+                            <RBACGuard requires="update">
+                              <button onClick={() => setModal({ type: 'Buruan SAE', initial: b })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all">Edit</button>
+                            </RBACGuard>
+                            <RBACGuard requires="delete">
+                              <button onClick={() => { if (confirm(`Hapus Buruan SAE "${b.nama}"?`)) deleteBuruanSae(b.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            </RBACGuard>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination current={dbPageBuruan} total={totalPagesBuruan} onSet={setDbPageBuruan} color="#10b981" />
+            </div>
+          )}
+
+          {dbTab === 'Pasar & Koperasi' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Pasar Table */}
+              <div className="glass-card rounded-2xl p-6 overflow-auto">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                  <h3 className="text-sm font-bold text-amber-500">
+                    Pasar ({filteredPasar.length})
+                  </h3>
+                  <div className="relative">
+                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input value={dbSearchPasar} onChange={e => { setDbSearchPasar(e.target.value); setDbPagePasar(0); }}
+                      placeholder="Cari Pasar…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-full"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  </div>
+                </div>
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {['Nama', 'Kecamatan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                      <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500">{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {pagePasarData.map((p, i) => (
+                      <tr key={p.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <td className="py-3 px-3 max-w-[150px] truncate font-medium text-amber-500">{p.nama}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan}</td>
+                        {(can('update') || can('delete')) && (
+                          <td className="py-3 px-3">
+                            <div className="flex gap-2">
+                              <RBACGuard requires="update">
+                                <button onClick={() => setModal({ type: 'Pasar', initial: p })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-white transition-all">Edit</button>
+                              </RBACGuard>
+                              <RBACGuard requires="delete">
+                                <button onClick={() => { if (confirm(`Hapus Pasar "${p.nama}"?`)) deletePasar(p.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              </RBACGuard>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} color="#f59e0b" />
+              </div>
+
+              {/* Koperasi Table */}
+              <div className="glass-card rounded-2xl p-6 overflow-auto">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                  <h3 className="text-sm font-bold text-indigo-500">
+                    Koperasi ({filteredKoperasi.length})
+                  </h3>
+                  <div className="relative">
+                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input value={dbSearchKoperasi} onChange={e => { setDbSearchKoperasi(e.target.value); setDbPageKoperasi(0); }}
+                      placeholder="Cari Koperasi…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-full"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  </div>
+                </div>
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {['Nama', 'Kecamatan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                      <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500">{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {pageKoperasiData.map((k, i) => (
+                      <tr key={k.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <td className="py-3 px-3 max-w-[150px] truncate font-medium text-indigo-400">{k.nama}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan}</td>
+                        {(can('update') || can('delete')) && (
+                          <td className="py-3 px-3">
+                            <div className="flex gap-2">
+                              <RBACGuard requires="update">
+                                <button onClick={() => setModal({ type: 'Koperasi', initial: k })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all">Edit</button>
+                              </RBACGuard>
+                              <RBACGuard requires="delete">
+                                <button onClick={() => { if (confirm(`Hapus Koperasi "${k.nama}"?`)) deleteKoperasi(k.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              </RBACGuard>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} color="#6366f1" />
               </div>
             </div>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                {['Nama Sekolah', 'SPPG Pengirim', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                  <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
-                ))}
-              </tr></thead>
-              <tbody>
-                {pageSekData.map((s, i) => (
-                  <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                    <td className="py-3 px-3 max-w-[170px] truncate" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
-                    <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
-                    <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
-                    {(can('update') || can('delete')) && (
-                      <td className="py-3 px-3">
-                        <div className="flex gap-2">
-                          <RBACGuard requires="update">
-                            <button onClick={() => setModal({ type: 'Sekolah', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-green-500/10 text-green-600 hover:bg-green-500 hover:text-white transition-all">Edit</button>
-                          </RBACGuard>
-                          <RBACGuard requires="delete">
-                            <button onClick={() => { if (confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
-                          </RBACGuard>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pagination current={dbPageSek} total={totalPagesSek} onSet={setDbPageSek} color="#60A5FA" />
-          </div>
+          )}
         </div>
       );
 
@@ -820,23 +1252,50 @@ export default function AdminDashboard() {
       </div>
 
       {modal && (
-        <EntityModal
+      <EntityModal
           type={modal.type}
           initial={modal.initial}
           sppgList={visibleSPPG}
+          kelurahanList={kelurahanList}
+          kecamatanList={kecamatanList}
           onClose={() => setModal(null)}
           onSave={async (form) => {
-            if (modal.type === 'SPPG') {
-              if (modal.initial) await updateSPPG(modal.initial.id, form);
-              else await addSPPG(form);
-            } else {
-              if (modal.initial) await updateSekolah(modal.initial.id, form);
-              else await addSekolah(form);
+            try {
+              if (modal.type === 'SPPG') {
+                if (modal.initial) await updateSPPG(modal.initial.id, form);
+                else await addSPPG(form);
+              } else if (modal.type === 'Sekolah') {
+                if (modal.initial) await updateSekolah(modal.initial.id, form);
+                else await addSekolah(form);
+              } else if (modal.type === 'Buruan SAE') {
+                if (modal.initial) await updateBuruanSae(modal.initial.id, form);
+                else await addBuruanSae(form);
+              } else if (modal.type === 'Pasar') {
+                if (modal.initial) await updatePasar(modal.initial.id, form);
+                else await addPasar(form);
+              } else if (modal.type === 'Koperasi') {
+                if (modal.initial) await updateKoperasi(modal.initial.id, form);
+                else await addKoperasi(form);
+              }
+              setModal(null);
+            } catch (err) {
+              console.error('Error saving entity:', err);
+              alert('Gagal menyimpan data: ' + (err.response?.data?.message || err.message));
             }
-            setModal(null);
           }}
+        />
+      )}
+
+      {/* Preview Import Modal — tampil setelah Excel di-parse */}
+      {importPreview && (
+        <ImportPreviewModal
+          payload={importPreview}
+          warnings={importPreview.warnings || []}
+          importing={importing}
+          onClose={() => setImportPreview(null)}
+          onConfirm={handlePreviewConfirm}
         />
       )}
     </div>
   );
-}
+}
