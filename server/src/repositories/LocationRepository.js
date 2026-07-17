@@ -183,7 +183,7 @@ async function upsertPasar(client, rows) {
     const res = await client.query(`
       INSERT INTO pasar (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ($1, $2, $3, $4, $5, TRUE)
-      ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
         longitude       = EXCLUDED.longitude,
@@ -220,7 +220,7 @@ async function upsertBuruanSae(client, rows) {
     const res = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ($1, $2, $3, $4, $5, TRUE)
-      ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
         longitude       = EXCLUDED.longitude,
@@ -257,7 +257,7 @@ async function upsertKoperasi(client, rows) {
     const res = await client.query(`
       INSERT INTO koperasi (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ($1, $2, $3, $4, $5, TRUE)
-      ON CONFLICT (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
         longitude       = EXCLUDED.longitude,
