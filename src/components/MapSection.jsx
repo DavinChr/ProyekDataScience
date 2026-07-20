@@ -518,10 +518,10 @@ export default function MapSection({ isAdmin = false }) {
           <Layer id="fsva-fill" type="fill" paint={FSVA_PAINT} />
         </Source>
         <Source id="pasar-src" type="geojson" data={pasarGeoJSON}>
-          <Layer id="pasar-layer" type="circle" paint={{...PASAR_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9}} />
+          <Layer id="pasar-layer" type="circle" paint={{...PASAR_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-opacity': selectedId ? 0.1 : 1}} />
         </Source>
         <Source id="koperasi-src" type="geojson" data={koperasiGeoJSON}>
-          <Layer id="koperasi-layer" type="circle" paint={{...KOPERASI_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9}} />
+          <Layer id="koperasi-layer" type="circle" paint={{...KOPERASI_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-opacity': selectedId ? 0.1 : 1}} />
         </Source>
 
         {/* [POIN 2 FIX] Buruan SAE split menjadi 2 layer:
