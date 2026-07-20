@@ -12,6 +12,7 @@ import BuruanSaePage from './BuruanSaePage';
 import StatusTablePage from './StatusTablePage';
 import ImportPreviewModal from '../components/ImportPreviewModal';
 import { parseExcelFile } from '../utils/excelParser';
+import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
 // [POIN 5] Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -227,8 +228,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     const errors = {};
     const warnings = {};
     if (!form.nama?.trim()) errors.nama = 'Nama wajib diisi';
-    const lat = parseFloat(form.lat);
-    const lng = parseFloat(form.lng);
+    const lat = parseFloat(String(form.lat).replace(',', '.'));
+    const lng = parseFloat(String(form.lng).replace(',', '.'));
     if (form.lat && (isNaN(lat) || lat < -90 || lat > 90)) errors.lat = 'Latitude tidak valid (-90 s/d 90)';
     if (form.lng && (isNaN(lng) || lng < -180 || lng > 180)) errors.lng = 'Longitude tidak valid (-180 s/d 180)';
     if (type === 'Sekolah' && form.jumlahSiswa && (isNaN(parseInt(form.jumlahSiswa)) || parseInt(form.jumlahSiswa) < 0)) errors.jumlahSiswa = 'Jumlah siswa harus ≥ 0';
@@ -242,7 +243,11 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
-    await onSave(form);
+    await onSave({
+      ...form,
+      lat: form.lat ? String(form.lat).replace(',', '.') : '',
+      lng: form.lng ? String(form.lng).replace(',', '.') : ''
+    });
     setSaving(false);
   };
 
@@ -350,16 +355,24 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
             <div className="space-y-2 max-h-40 overflow-y-auto">
               {(form.komoditi||[]).map((kom, idx) => (
                 <div key={idx} className="flex gap-2">
-                  <input value={kom.jenis} onChange={e => {
+                  <select value={kom.jenis} onChange={e => {
                     const newK = [...form.komoditi];
                     newK[idx].jenis = e.target.value;
                     set('komoditi', newK);
-                  }} placeholder="Jenis" className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-                  <input value={kom.komoditi} onChange={e => {
+                  }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                    <option value="">Pilih Jenis</option>
+                    {JENIS_KOMODITAS.map(j => <option key={j} value={j}>{j}</option>)}
+                  </select>
+
+                  <select value={kom.komoditi} onChange={e => {
                     const newK = [...form.komoditi];
                     newK[idx].komoditi = e.target.value;
                     set('komoditi', newK);
-                  }} placeholder="Nama Komoditi" className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                  }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                    <option value="">Pilih Komoditas</option>
+                    {DAFTAR_KOMODITAS.map(k => <option key={k} value={k}>{k}</option>)}
+                  </select>
+
                   <input value={kom.total} onChange={e => {
                     const newK = [...form.komoditi];
                     newK[idx].total = e.target.value;
@@ -421,6 +434,23 @@ const RoleBadge = ({ role }) => {
       {role}
     </span>
   );
+};
+
+// ── Custom Tooltip untuk Beban Siswa ────────────────────────────────────────
+const CustomBebanTooltip = ({ active, payload }) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="glass-card p-3 rounded-lg text-xs" style={{ border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
+        <p className="font-bold mb-1" style={{ color: 'var(--accent-blue)' }}>{data.namaLengkap}</p>
+        <p><strong>ID SPPG:</strong> {data.id}</p>
+        <p><strong>Kecamatan:</strong> {data.kecamatan}</p>
+        <p><strong>Kepala:</strong> {data.namaKa}</p>
+        <p className="mt-1 font-bold">Beban Siswa: <span style={{ color: '#F59E0B' }}>{data.siswa.toLocaleString('id-ID')}</span></p>
+      </div>
+    );
+  }
+  return null;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -619,11 +649,21 @@ export default function AdminDashboard() {
   const pageOutData = outlierData.slice(outPage * PAGE_SIZE, (outPage + 1) * PAGE_SIZE);
 
   // Chart data
-  const bebanChart = useMemo(() =>
-    Object.entries(kpis.sppgLoad || {})
-      .map(([n, s]) => ({ nama: n.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ').substring(0, 20), siswa: s }))
-      .sort((a, b) => b.siswa - a.siswa).slice(0, 15),
-    [kpis]);
+  const bebanChart = useMemo(() => {
+    return Object.entries(kpis.sppgLoad || {})
+      .map(([n, s]) => {
+        const sppg = sppgData.find(d => d.nama === n);
+        return {
+          nama: n.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ').substring(0, 20),
+          siswa: s,
+          namaLengkap: n,
+          id: sppg ? sppg.id : 'N/A',
+          kecamatan: sppg ? sppg.kecamatan : 'N/A',
+          namaKa: sppg ? sppg.namaKa : 'N/A'
+        };
+      })
+      .sort((a, b) => b.siswa - a.siswa).slice(0, 15);
+  }, [kpis, sppgData]);
 
   const efisChart = useMemo(() =>
     metrikSPPG.filter(m => m.jarakOptimalKm > 0 && m.efisiensiDistribusi > 0)
@@ -677,13 +717,13 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="glass-card rounded-2xl p-6">
               <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Top 15 SPPG — Beban Siswa</h3>
-              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Menampilkan 15 SPPG dengan beban siswa (porsi) tertinggi untuk memantau kapasitas layanan.</p>
+              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Grafik ini menunjukkan daftar dapur (SPPG) yang paling sibuk, yaitu yang melayani paling banyak porsi makan. Ini membantu kita melihat apakah ada dapur yang kelebihan beban (overload).</p>
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={bebanChart} layout="vertical" margin={{ left: 10, right: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                   <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} />
                   <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={125} />
-                  <Tooltip {...TT} />
+                  <Tooltip content={<CustomBebanTooltip />} cursor={{fill: 'rgba(255,255,255,0.05)'}} />
                   <Bar dataKey="siswa" radius={[0, 6, 6, 0]}>
                     {bebanChart.map((_, i) => <Cell key={i} fill={`hsl(${40 + i * 5},80%,55%)`} />)}
                   </Bar>
@@ -692,7 +732,7 @@ export default function AdminDashboard() {
             </div>
             <div className="glass-card rounded-2xl p-6">
               <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Efisiensi vs Jarak Optimal</h3>
-              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Menganalisis korelasi antara efisiensi distribusi dengan jarak rute yang ditempuh oleh SPPG.</p>
+              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Grafik ini menunjukkan perbandingan antara seberapa efisien pengantaran makanan dengan seberapa jauh jaraknya. Idealnya, pengantaran yang efisien berada di kiri atas (jarak dekat, efisiensi tinggi).</p>
               <ResponsiveContainer width="100%" height={260}>
                 <ScatterChart margin={{ left: 10, right: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(7,30,73,0.05)" />
@@ -739,7 +779,7 @@ export default function AdminDashboard() {
           <div className="glass-card rounded-2xl p-6 overflow-auto">
             <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Beban & Kapasitas per SPPG</h3>
             <p className="text-xs mb-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Halaman ini menampilkan detail beban (jumlah porsi siswa) yang ditanggung setiap SPPG. Kolom <strong>Jarak Opt.</strong> menunjukkan jarak rata-rata ke sekolah sasaran, <strong>Skor Distribusi</strong> merepresentasikan tingkat kesulitan operasional logistik, dan <strong>Kepadatan Lalu Lintas</strong> adalah indeks kerawanan macet (1-5) di sekitar rute distribusi SPPG.
+              Tabel ini menunjukkan daftar seluruh dapur beserta bebannya. <strong>Jarak Opt.</strong> adalah jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> menilai seberapa lancar logistiknya. <strong>Kepadatan Lalu Lintas</strong> melihat seberapa macet rute di area tersebut.
             </p>
             <table className="w-full text-sm">
               <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
