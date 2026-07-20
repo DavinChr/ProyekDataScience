@@ -28,6 +28,7 @@ import outlierRaw      from '../data/outlier_sekolah.csv?raw';
 import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
 import fsvaRaw         from '../data/fsva.csv?raw';
 import buruanRaw       from '../data/buruan_sae.csv?raw';
+import { mergeBuruanSaeData } from '../utils/dataMerger';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const DataWarehouseContext = createContext(null);
@@ -165,8 +166,8 @@ export function DataWarehouseProvider({ children }) {
       kecamatan:  s.kecamatan_nama || '',
       kelurahan:  s.kelurahan_nama || '',
       alamat:     s.alamat || '',
-      lat:        parseFloat(s.latitude)  || NaN,
-      lng:        parseFloat(s.longitude) || NaN,
+      lat:        toFloat(s.latitude)  || NaN,
+      lng:        toFloat(s.longitude) || NaN,
       isActive:   s.isactive,
       kapasitas:  null,  // akan di-join dengan metrikSPPG di bawah
       imageUrl:   null,
@@ -182,8 +183,8 @@ export function DataWarehouseProvider({ children }) {
       id:          s.id_sasaran,
       nama:        s.nama,
       alamat:      s.alamat || '',
-      lat:         parseFloat(s.latitude)  || NaN,
-      lng:         parseFloat(s.longitude) || NaN,
+      lat:         toFloat(s.latitude)  || NaN,
+      lng:         toFloat(s.longitude) || NaN,
       namaSPPG:    s.sppg_nama || '',
       jumlahSiswa: parseInt(s.jumlahporsi) || 0,
       isActive:    s.isactive,
@@ -277,7 +278,7 @@ export function DataWarehouseProvider({ children }) {
   const pasarData = useMemo(() =>
     rawPasar.map(p => ({
       id: p.id_pasar, nama: p.nama, alamat: p.alamat || '',
-      lat: parseFloat(p.latitude) || NaN, lng: parseFloat(p.longitude) || NaN,
+      lat: toFloat(p.latitude) || NaN, lng: toFloat(p.longitude) || NaN,
       kecamatan: p.kecamatan_nama || '', kelurahan: p.kelurahan_nama || '',
     })), [rawPasar]
   );
@@ -285,27 +286,12 @@ export function DataWarehouseProvider({ children }) {
   const koperasiData = useMemo(() =>
     rawKoperasi.map(k => ({
       id: k.id_koperasi, nama: k.nama, alamat: k.alamat || '',
-      lat: parseFloat(k.latitude) || NaN, lng: parseFloat(k.longitude) || NaN,
+      lat: toFloat(k.latitude) || NaN, lng: toFloat(k.longitude) || NaN,
       kecamatan: k.kecamatan_nama || '', kelurahan: k.kelurahan_nama || '',
     })), [rawKoperasi]
   );
 
-  const buruanSaeData = useMemo(() =>
-    rawBuruanSae.map(b => ({
-      id: b.id_buruan,
-      nama: b.nama,
-      kecamatan: b.kecamatan_nama || '',
-      kelurahan: b.kelurahan_nama || '',
-      alamat: b.alamat || '',
-      lat: parseFloat(b.latitude) || NaN,
-      lng: parseFloat(b.longitude) || NaN,
-      komoditi: Array.isArray(b.bahan_baku) ? b.bahan_baku.map(k => ({
-        jenis: k.jenis || '',
-        komoditi: k.nama || '',
-        total: k.rata2produksi || 0
-      })) : []
-    })),
-  [rawBuruanSae]);
+  const buruanSaeData = useMemo(() => mergeBuruanSaeData(buruanRaw, rawBuruanSae), [rawBuruanSae]);
 
   const fsvaData = useMemo(() => parseCSV(fsvaRaw), []);
 
@@ -363,8 +349,8 @@ export function DataWarehouseProvider({ children }) {
           nohp_kepala:  entry.nohpKa || null,
           nama_yayasan: entry.namaYayasan || null,
           alamat:      entry.alamat || '',
-          latitude:    parseFloat(entry.lat)  || null,
-          longitude:   parseFloat(entry.lng)  || null,
+          latitude:    toFloat(entry.lat)  || null,
+          longitude:   toFloat(entry.lng)  || null,
           id_kelurahan: entry.id_kelurahan || null,
         }),
       });
@@ -397,8 +383,8 @@ export function DataWarehouseProvider({ children }) {
           nohp_kepala:  patch.nohpKa || patch.nohp_kepala,
           nama_yayasan: patch.namaYayasan || patch.nama_yayasan,
           alamat:      patch.alamat,
-          latitude:    parseFloat(patch.lat)  || null,
-          longitude:   parseFloat(patch.lng)  || null,
+          latitude:    toFloat(patch.lat)  || null,
+          longitude:   toFloat(patch.lng)  || null,
         }),
       });
       addToast(`✅ SPPG berhasil diperbarui`, 'success');
@@ -447,8 +433,8 @@ export function DataWarehouseProvider({ children }) {
         body: JSON.stringify({
           nama:       entry.nama,
           alamat:     entry.alamat || '',
-          latitude:   parseFloat(entry.lat) || null,
-          longitude:  parseFloat(entry.lng) || null,
+          latitude:   toFloat(entry.lat) || null,
+          longitude:  toFloat(entry.lng) || null,
           jumlahporsi: parseInt(entry.jumlahSiswa) || null,
           tanggal_pemberian: entry.tanggalPemberian || null,
           isactive:   entry.isactive !== false,
@@ -487,8 +473,8 @@ export function DataWarehouseProvider({ children }) {
         body: JSON.stringify({
           nama:        patch.nama,
           alamat:      patch.alamat,
-          latitude:    parseFloat(patch.lat) || null,
-          longitude:   parseFloat(patch.lng) || null,
+          latitude:    toFloat(patch.lat) || null,
+          longitude:   toFloat(patch.lng) || null,
           jumlahporsi: parseInt(patch.jumlahSiswa) || null,
           tanggal_pemberian: patch.tanggalPemberian || patch.tanggal_pemberian || null,
           isactive:    patch.isactive,
@@ -529,7 +515,7 @@ export function DataWarehouseProvider({ children }) {
     try {
       await apiFetch('/buruan-sae', {
         method: 'POST',
-        body: JSON.stringify(entry),
+        body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }),
       });
       addToast(`✅ Buruan SAE "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_BURUAN_SAE' });
@@ -544,7 +530,7 @@ export function DataWarehouseProvider({ children }) {
 
   const updateBuruanSae = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/buruan-sae/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      await apiFetch(`/buruan-sae/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
       addToast(`✅ Buruan SAE berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_BURUAN_SAE' });
       return { success: true };
@@ -570,7 +556,7 @@ export function DataWarehouseProvider({ children }) {
 
   const addPasar = useCallback(async (entry) => {
     try {
-      await apiFetch('/pasar', { method: 'POST', body: JSON.stringify(entry) });
+      await apiFetch('/pasar', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }) });
       addToast(`✅ Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_PASAR' });
       return { success: true };
@@ -584,7 +570,7 @@ export function DataWarehouseProvider({ children }) {
 
   const updatePasar = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
       addToast(`✅ Pasar berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_PASAR' });
       return { success: true };
@@ -610,7 +596,7 @@ export function DataWarehouseProvider({ children }) {
 
   const addKoperasi = useCallback(async (entry) => {
     try {
-      await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify(entry) });
+      await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }) });
       addToast(`✅ Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_KOPERASI' });
       return { success: true };
@@ -624,7 +610,7 @@ export function DataWarehouseProvider({ children }) {
 
   const updateKoperasi = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+      await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
       addToast(`✅ Koperasi berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_KOPERASI' });
       return { success: true };

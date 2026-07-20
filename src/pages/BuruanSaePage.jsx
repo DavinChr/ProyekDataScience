@@ -7,36 +7,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import Papa from 'papaparse';
-import buruanRaw from '../data/buruan_sae.csv?raw';
-
-// ── Parse CSV ──────────────────────────────────────────────────────────────────
-function parseBuruanSae() {
-  if (!buruanRaw) return [];
-  try {
-    const parsed = Papa.parse(buruanRaw, { header: true, skipEmptyLines: true });
-    return parsed.data.map((d) => ({
-      id:          d['ogc_fid'] || d['no.'] || '',
-      no:          d['no.'] || '',
-      penyuluh:    d['penyuluh'] || '',
-      pendamping:  d['pendamping'] || '',
-      kecamatan:   d['kecamatan'] || '',
-      kelurahan:   d['kelurahan'] || '',
-      rw:          d['rw'] || '',
-      namaKelom:   d['nama kelom'] || '',
-      tahun:       d['tahun'] || '',
-      lat:         parseFloat(d['lat']) || null,
-      lng:         parseFloat(d['long']) || null,
-      komoditas:   d['komoditas'] || '',
-      keterangan:  d['keterangan'] || '',
-    })).filter(d => d.namaKelom);
-  } catch (e) {
-    console.error('Error parsing buruan_sae.csv:', e);
-    return [];
-  }
-}
-
-const buruanData = parseBuruanSae();
+import { useDataWarehouse } from '../context/DataWarehouse';
 
 // ── Status badge colors ────────────────────────────────────────────────────────
 function getStatusBadge(keterangan) {
@@ -55,6 +26,7 @@ function getStatusBadge(keterangan) {
 const PAGE_SIZE = 20;
 
 export default function BuruanSaePage() {
+  const { buruanSaeData: buruanData } = useDataWarehouse();
   const [search,          setSearch]          = useState('');
   // ── [POIN 4] State pencarian komoditas terpisah ─────────────────────────────
   const [komoditasSearch, setKomoditasSearch] = useState('');
@@ -67,7 +39,7 @@ export default function BuruanSaePage() {
   // Unique kecamatan list
   const kecamatanList = useMemo(() =>
     [...new Set(buruanData.map(d => d.kecamatan).filter(Boolean))].sort(),
-    []
+    [buruanData]
   );
 
   /**
@@ -88,7 +60,7 @@ export default function BuruanSaePage() {
       });
     });
     return [...komoSet].sort().slice(0, 30); // Ambil 30 komoditas terpopuler
-  }, []);
+  }, [buruanData]);
 
   // Status filter options
   const statusOptions = [
@@ -106,7 +78,7 @@ export default function BuruanSaePage() {
     const lengkap         = buruanData.filter(d => d.keterangan?.toUpperCase() === 'LENGKAP').length;
     const hasKoordinat    = buruanData.filter(d => d.lat && d.lng && !isNaN(d.lat) && !isNaN(d.lng) && Math.abs(d.lat) > 1).length;
     return { totalKelompok, totalKecamatan, lengkap, hasKoordinat };
-  }, []);
+  }, [buruanData]);
 
   /**
    * [POIN 4] Filter & search — ditambahkan filter komoditas terpisah
@@ -136,7 +108,7 @@ export default function BuruanSaePage() {
         d.penyuluh.toLowerCase().includes(q)
       );
     });
-  }, [search, komoditasSearch, filterKec, filterStatus]);
+  }, [buruanData, search, komoditasSearch, filterKec, filterStatus]);
 
   // Sort
   const sorted = useMemo(() => {
