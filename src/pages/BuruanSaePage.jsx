@@ -8,6 +8,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
+import { DAFTAR_KOMODITAS } from '../utils/komoditasList';
 
 // ── Status badge colors ────────────────────────────────────────────────────────
 function getStatusBadge(keterangan) {
@@ -44,22 +45,23 @@ export default function BuruanSaePage() {
 
   /**
    * [POIN 4] Ekstrak semua komoditas individual dari seluruh data.
-   * Setiap row CSV bisa punya string multi-komoditas (misal: "Cabai, Tomat, Kangkung").
-   * Di-parse menjadi list unik yang bisa dipakai sebagai quick-filter chips.
+   * Menggunakan DAFTAR_KOMODITAS agar namanya bersih dan valid.
    */
   const allKomoditas = useMemo(() => {
-    const komoSet = new Set();
+    const komoCounts = {};
     buruanData.forEach(d => {
       if (!d.komoditas) return;
-      d.komoditas.split(/[,\n]/).forEach(k => {
-        const trimmed = k.trim();
-        // Filter keyword umum/kategori saja (bukan item komoditas)
-        if (trimmed && trimmed.length > 1 && !trimmed.match(/^(sayuran|buah|tanaman|hasil|lainnya)\s*[:\-]$/i)) {
-          komoSet.add(trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase());
+      const str = d.komoditas.toLowerCase();
+      DAFTAR_KOMODITAS.forEach(k => {
+        if (str.includes(k.toLowerCase())) {
+          const titleCased = k.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+          komoCounts[titleCased] = (komoCounts[titleCased] || 0) + 1;
         }
       });
     });
-    return [...komoSet].sort().slice(0, 30); // Ambil 30 komoditas terpopuler
+    // Ambil 40 komoditas terpopuler, lalu urut abjad
+    const sortedByCount = Object.entries(komoCounts).sort((a, b) => b[1] - a[1]);
+    return sortedByCount.slice(0, 40).map(e => e[0]).sort();
   }, [buruanData]);
 
   // Status filter options
@@ -357,10 +359,46 @@ export default function BuruanSaePage() {
                     <td className="py-3 px-3 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{d.rw}</td>
                     <td className="py-3 px-3 text-xs font-bold" style={{ color: '#60A5FA' }}>{d.tahun}</td>
                     <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{d.penyuluh}</td>
-                    <td className="py-3 px-3 text-xs max-w-[220px]" style={{ color: 'var(--text-secondary)' }}>
-                      <span className="block truncate" title={d.komoditas}>
-                        {d.komoditas || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>—</span>}
+                    <td className="py-3 px-3 text-xs max-w-[220px] relative group" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="block truncate cursor-pointer font-medium" title={d.komoditas ? "Arahkan kursor untuk melihat detail" : ""}>
+                        {d.komoditas ? (
+                          d.komoditas
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>—</span>
+                        )}
                       </span>
+                      {/* Tooltip Hover Modern untuk Komoditas */}
+                      {d.komoditas && (
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-2xl transition-all duration-300 pointer-events-none"
+                             style={{ 
+                               background: 'rgba(255, 255, 255, 0.95)', 
+                               backdropFilter: 'blur(8px)',
+                               border: '1px solid rgba(34,197,94,0.3)',
+                               boxShadow: '0 10px 25px -5px rgba(34,197,94,0.1), 0 8px 10px -6px rgba(34,197,94,0.1)'
+                             }}>
+                          {/* Segitiga Tooltip */}
+                          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-[6px] border-transparent"
+                               style={{ borderTopColor: 'rgba(34,197,94,0.3)' }}></div>
+                          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[2px] border-[5px] border-transparent"
+                               style={{ borderTopColor: 'rgba(255,255,255,0.95)' }}></div>
+                               
+                          <p className="font-bold text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}>
+                            <span>🌿</span> Komoditas Utama
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {d.komoditas.replace(/(sayuran|buah|tanaman|hasil|lainnya)\s*[:\-]/gi, '').split(/[,/\n]|\s+dan\s+|\s+&\s+/i).map((k, idx) => {
+                              const tk = k.trim();
+                              if (!tk) return null;
+                              return (
+                                <span key={idx} className="px-2 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
+                                      style={{ background: 'rgba(34,197,94,0.15)', color: '#14532d', border: '1px solid rgba(34,197,94,0.2)' }}>
+                                  {tk}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-3">
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide whitespace-nowrap"
