@@ -78,7 +78,8 @@ export async function apiFetch(path, options = {}) {
       } catch (err) {
         processQueue(err, null);
         localStorage.removeItem('mbg_token');
-        window.location.href = '/login';
+        localStorage.removeItem('mbg_user');
+        window.location.href = '/login?expired=1';
         throw err;
       } finally {
         isRefreshing = false;
@@ -104,6 +105,13 @@ export async function apiFetch(path, options = {}) {
   }
 
   if (!res.ok) {
+    if (res.status === 401) {
+      // Jika masih 401 setelah refresh (atau dari request lain), paksa logout
+      localStorage.removeItem('mbg_token');
+      localStorage.removeItem('mbg_user');
+      window.location.href = '/login?expired=1';
+    }
+    
     const err = await res.json().catch(() => ({ error: res.statusText }));
     const error = new Error(err.error || `HTTP ${res.status}`);
     error.status = res.status;
