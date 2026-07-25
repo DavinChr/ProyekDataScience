@@ -513,9 +513,12 @@ export function DataWarehouseProvider({ children }) {
 
   const addBuruanSae = useCallback(async (entry) => {
     try {
+      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      
       await apiFetch('/buruan-sae', {
         method: 'POST',
-        body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }),
+        body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }),
       });
       addToast(`✅ Buruan SAE "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_BURUAN_SAE' });
@@ -530,7 +533,13 @@ export function DataWarehouseProvider({ children }) {
 
   const updateBuruanSae = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/buruan-sae/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
+      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+
+      await apiFetch(`/buruan-sae/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) 
+      });
       addToast(`✅ Buruan SAE berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_BURUAN_SAE' });
       return { success: true };
@@ -556,7 +565,10 @@ export function DataWarehouseProvider({ children }) {
 
   const addPasar = useCallback(async (entry) => {
     try {
-      await apiFetch('/pasar', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }) });
+      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+
+      await apiFetch('/pasar', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
       addToast(`✅ Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_PASAR' });
       return { success: true };
@@ -570,7 +582,10 @@ export function DataWarehouseProvider({ children }) {
 
   const updatePasar = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
+      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+
+      await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
       addToast(`✅ Pasar berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_PASAR' });
       return { success: true };
@@ -596,7 +611,10 @@ export function DataWarehouseProvider({ children }) {
 
   const addKoperasi = useCallback(async (entry) => {
     try {
-      await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null }) });
+      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+
+      await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
       addToast(`✅ Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_KOPERASI' });
       return { success: true };
@@ -610,7 +628,10 @@ export function DataWarehouseProvider({ children }) {
 
   const updateKoperasi = useCallback(async (id, patch) => {
     try {
-      await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null }) });
+      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
+      const id_kelurahan = kel ? kel.id_kelurahan : null;
+
+      await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
       addToast(`✅ Koperasi berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_KOPERASI' });
       return { success: true };
