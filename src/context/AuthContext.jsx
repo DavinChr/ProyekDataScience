@@ -14,7 +14,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
-import { API_BASE } from '../api/apiClient';
+import { API_BASE, apiFetch } from '../api/apiClient';
 const AuthContext = createContext(null);
 
 // ── RBAC Permission Matrix ───────────────────────────────────────────────────
@@ -39,6 +39,44 @@ export function AuthProvider({ children }) {
   });
 
   const isLoggedIn = !!user;
+
+  // ── PROACTIVE SESSION MONITORING ──────────────────────────────────────────
+  React.useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const checkSession = () => {
+      const token = localStorage.getItem('mbg_token');
+      if (!token) return;
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const expTime = payload.exp * 1000;
+        
+        // PING jika token akan kadaluarsa dalam 10 detik atau sudah lewat.
+        // apiClient akan otomatis melakukan silent refresh, 
+        // atau me-logout user & lempar ke /login jika refresh token juga habis.
+        if (Date.now() >= expTime - 10000) {
+          apiFetch('/auth/me').catch(() => {});
+        }
+      } catch (e) {}
+    };
+
+    // Cek setiap 30 detik
+    const interval = setInterval(checkSession, 30000);
+    
+    // Cek segera setiap tab mendapat fokus kembali
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') checkSession();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // Initial check saat pertama kali load
+    checkSession();
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [isLoggedIn]);
 
   // ── RBAC Helpers ─────────────────────────────────────────────────────────
   const permissions = useMemo(() => {

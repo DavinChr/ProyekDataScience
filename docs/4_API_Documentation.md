@@ -1,59 +1,66 @@
 # 4. Dokumentasi API (Application Programming Interface)
 
-Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Express.js untuk diakses oleh antarmuka Frontend (React). Seluruh *request* kecuali proses otentikasi wajib menyertakan header otorisasi.
+Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Express.js untuk diakses oleh antarmuka Frontend (React). Seluruh *request* kecuali proses otentikasi awal wajib menyertakan header otorisasi.
 
-**Base URL:** `http://localhost:3000/api` (Local) atau URL produksi (misal Railway).
-**Header Standar (Jika butuh token):**
-`Authorization: Bearer <JWT_TOKEN>`
-
----
-
-## 4.1 Modul Autentikasi (Auth)
-
-| Method | Endpoint | Keterangan | Butuh Token? |
-| :--- | :--- | :--- | :---: |
-| `POST` | `/auth/login` | Melakukan proses masuk (login). Membutuhkan *payload* `username` dan `password`. Mengembalikan `token`. | ❌ |
-| `POST` | `/auth/reset-password` | Mereset kata sandi pengguna ke kata sandi awal/default. | ✅ |
+**Base URL:** `http://localhost:3000/api` (Local) atau URL produksi (misal Railway).  
+**Header Standar (Jika membutuhkan token):**  
+`Authorization: Bearer <JWT_TOKEN>`  
+`Content-Type: application/json`
 
 ---
 
-## 4.2 Modul Manajemen SPPG
+## 4.1 Modul Autentikasi & Keamanan Sesi (`/auth`)
 
-| Method | Endpoint | Keterangan | Butuh Token? |
-| :--- | :--- | :--- | :---: |
-| `GET` | `/sppg` | Mengambil semua daftar SPPG. Mendukung parameter *query* (contoh: filter berdasarkan kelurahan). | ✅ |
-| `GET` | `/sppg/:id` | Mengambil detail spesifik satu SPPG berdasarkan parameter `id`. | ✅ |
-| `POST` | `/sppg` | Membuat data SPPG baru. Payload mencakup nama, alamat, id_kelurahan, koordinat, dll. | ✅ |
-| `PUT` | `/sppg/:id` | Mengubah (update) keseluruhan data SPPG spesifik berdasarkan `id`. Memicu *Audit Logging*. | ✅ |
-| `DELETE` | `/sppg/:id` | Menghapus data SPPG spesifik. | ✅ |
-
----
-
-## 4.3 Modul Manajemen Sasaran
-
-| Method | Endpoint | Keterangan | Butuh Token? |
-| :--- | :--- | :--- | :---: |
-| `GET` | `/sasaran` | Mengambil seluruh daftar Sasaran penerima distribusi. | ✅ |
-| `GET` | `/sasaran/:id` | Mengambil detail Sasaran spesifik berdasarkan parameter `id`. | ✅ |
-| `POST` | `/sasaran` | Menambahkan titik Sasaran baru yang terikat pada sebuah SPPG. | ✅ |
-| `PUT` | `/sasaran/:id` | Memperbarui atribut data titik Sasaran. Memicu *Audit Logging*. | ✅ |
-| `DELETE` | `/sasaran/:id` | Menghapus titik Sasaran dari sistem. | ✅ |
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `POST` | `/auth/login` | Melakukan otentikasi akun. Payload: `username`, `password`. Mengembalikan token JWT & detail user. | ❌ | Publik |
+| `GET` | `/auth/me` | Memverifikasi token aktif & pemantauan sesi proaktif (*silent refresh*). | ✅ | Semua Role |
+| `POST` | `/auth/change-password` | Memperbarui kata sandi pengguna (Wajib saat *first_login = true*). | ❌ (Val ID) | User Terkait |
+| `POST` | `/auth/logout` | Keluar sesi dan memasukkan JTI token ke `token_blacklist`. | ✅ | Semua Role |
 
 ---
 
-## 4.4 Modul Wilayah & Lokasi (Location)
+## 4.2 Modul Manajemen SPPG (`/sppg`)
 
-| Method | Endpoint | Keterangan | Butuh Token? |
-| :--- | :--- | :--- | :---: |
-| `GET` | `/location/kecamatan` | Mengambil daftar kecamatan (sebagai master data dropdown). | ✅ |
-| `GET` | `/location/kelurahan` | Mengambil daftar kelurahan berdasarkan ID kecamatan. | ✅ |
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/sppg` | Mengambil seluruh daftar SPPG. Mendukung query filter (`id_kelurahan`, `isActive`). | ✅ | Semua Role |
+| `GET` | `/sppg/:id` | Mengambil detail lengkap spesifik satu SPPG berdasarkan `id`. | ✅ | Semua Role |
+| `POST` | `/sppg` | Membuat data SPPG baru. Payload: nama, alamat, kelurahan, koordinat, jam masak. | ✅ | Editor, Admin |
+| `PUT` | `/sppg/:id` | Memperbarui data SPPG. Memicu *audit logging* ke `log_sppg`. | ✅ | Editor, Admin, Kepala |
+| `DELETE` | `/sppg/:id` | Menghapus data SPPG spesifik dari sistem. | ✅ | Admin, Superadmin |
 
 ---
 
-## 4.5 Modul Metrik dan Laporan (Dashboard)
+## 4.3 Modul Manajemen Sasaran (`/sasaran`)
 
-| Method | Endpoint | Keterangan | Butuh Token? |
-| :--- | :--- | :--- | :---: |
-| `GET` | `/dashboard/metrics` | Menarik agregasi data ringkas (Total SPPG, Total Sasaran terlayani, dll) untuk ditayangkan di layar utama. | ✅ |
-| `POST` | `/import-export/import/sppg` | Mengunggah dan memproses file CSV/XLSX untuk penambahan banyak SPPG sekaligus. | ✅ |
-| `GET` | `/import-export/export/sppg` | Mengunduh data SPPG dalam format `.xlsx`. | ✅ |
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/sasaran` | Mengambil seluruh daftar sekolah sasaran penerima porsi. | ✅ | Semua Role |
+| `GET` | `/sasaran/:id` | Mengambil detail spesifik satu lokasi sasaran. | ✅ | Semua Role |
+| `POST` | `/sasaran` | Menambahkan titik sasaran baru yang terikat pada relasi SPPG. | ✅ | Editor, Admin |
+| `PUT` | `/sasaran/:id` | Memperbarui atribut titik sasaran. Memicu *audit logging* ke `log_sasaran`. | ✅ | Editor, Admin |
+| `DELETE` | `/sasaran/:id` | Menghapus titik sasaran dari sistem. | ✅ | Admin, Superadmin |
+
+---
+
+## 4.4 Modul Wilayah & Master Data (`/location`)
+
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/location/kecamatan` | Mengambil master data seluruh daftar kecamatan Kota Bandung. | ✅ | Semua Role |
+| `GET` | `/location/kelurahan` | Mengambil daftar kelurahan (Filter opsional `id_kecamatan`). | ✅ | Semua Role |
+| `GET` | `/location/buruan-sae` | Mengambil data spasial titik Buruan Sae (Pertanian Kota). | ✅ | Semua Role |
+| `GET` | `/location/pasar` | Mengambil data spasial titik Pasar Tradisional. | ✅ | Semua Role |
+| `GET` | `/location/koperasi` | Mengambil data spasial titik Koperasi. | ✅ | Semua Role |
+
+---
+
+## 4.5 Modul Dashboard Metrik & Bulk Impor (`/dashboard`, `/import-export`)
+
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/dashboard/metrics` | Menarik agregasi data ringkas (Total SPPG, Total Sasaran, Total Porsi) untuk dashboard. | ✅ | Semua Role |
+| `POST` | `/import-export/import/v2` | Unggah massal workbook Excel (`.xlsx`) via Merged-Cell Engine V2. | ✅ | Admin, Superadmin |
+| `GET` | `/import-export/template` | Mengunduh berkas template Excel kosong untuk pengisian data. | ✅ | Admin, Superadmin |
+| `GET` | `/import-export/logs` | Mengambil riwayat *audit trail* impor massal dari `import_logs`. | ✅ | Admin, Superadmin |

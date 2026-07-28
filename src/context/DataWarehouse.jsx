@@ -23,11 +23,11 @@ import { importExcel as importExcelApi, importExcelV2 as importExcelV2Api, expor
 import { getKelurahan, getKecamatan } from '../api/dashboard.api';
 
 // ── Data analitik & GIS statis tetap dari CSV (belum ada tabel di DB) ─────────
-import metrikRaw       from '../data/perbaikan_metrik.csv?raw';
-import outlierRaw      from '../data/outlier_sekolah.csv?raw';
+import metrikRaw from '../data/perbaikan_metrik.csv?raw';
+import outlierRaw from '../data/outlier_sekolah.csv?raw';
 import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
-import fsvaRaw         from '../data/fsva.csv?raw';
-import buruanRaw       from '../data/buruan_sae.csv?raw';
+import fsvaRaw from '../data/fsva.csv?raw';
+import buruanRaw from '../data/buruan_sae.csv?raw';
 import { mergeBuruanSaeData } from '../utils/dataMerger';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -103,16 +103,16 @@ export function DataWarehouseProvider({ children }) {
   const clearSelected = useCallback(() => setSelectedEntity(null), []);
 
   // ── Loading & Error state ─────────────────────────────────────────────────
-  const [loading, setLoading]   = useState(true);
-  const [dbError, setDbError]   = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(null);
 
   // ── Core data dari PostgreSQL ─────────────────────────────────────────────
-  const [rawSPPG,       setRawSPPG]       = useState([]);
-  const [rawSasaran,    setRawSasaran]    = useState([]);
-  const [rawRelations,  setRawRelations]  = useState([]);
-  const [rawPasar,      setRawPasar]      = useState([]);
-  const [rawKoperasi,   setRawKoperasi]   = useState([]);
-  const [rawBuruanSae,  setRawBuruanSae]  = useState([]);
+  const [rawSPPG, setRawSPPG] = useState([]);
+  const [rawSasaran, setRawSasaran] = useState([]);
+  const [rawRelations, setRawRelations] = useState([]);
+  const [rawPasar, setRawPasar] = useState([]);
+  const [rawKoperasi, setRawKoperasi] = useState([]);
+  const [rawBuruanSae, setRawBuruanSae] = useState([]);
   // ── Referensi wilayah untuk autocomplete dropdown ─────────────────────────
   const [kelurahanList, setKelurahanList] = useState([]);
   const [kecamatanList, setKecamatanList] = useState([]);
@@ -160,40 +160,40 @@ export function DataWarehouseProvider({ children }) {
   // ════════════════════════════════════════════════════════════════════════════
   const sppgData = useMemo(() =>
     rawSPPG.map(s => ({
-      id:         s.id_sppg,
-      nama:       s.nama,
-      namaKa:     s.nama_kepala || '',
-      kecamatan:  s.kecamatan_nama || '',
-      kelurahan:  s.kelurahan_nama || '',
-      alamat:     s.alamat || '',
-      lat:        toFloat(s.latitude)  || NaN,
-      lng:        toFloat(s.longitude) || NaN,
-      isActive:   s.isactive,
-      kapasitas:  null,  // akan di-join dengan metrikSPPG di bawah
-      imageUrl:   null,
-      custom:     false,
+      id: s.id_sppg,
+      nama: s.nama,
+      namaKa: s.nama_kepala || '',
+      kecamatan: s.kecamatan_nama || '',
+      kelurahan: s.kelurahan_nama || '',
+      alamat: s.alamat || '',
+      lat: toFloat(s.latitude) || NaN,
+      lng: toFloat(s.longitude) || NaN,
+      isActive: s.isactive,
+      kapasitas: null,  // akan di-join dengan metrikSPPG di bawah
+      imageUrl: null,
+      custom: false,
     })),
-  [rawSPPG]);
+    [rawSPPG]);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 2. Sasaran/Sekolah Data (dari PostgreSQL)
   // ════════════════════════════════════════════════════════════════════════════
   const sekolahData = useMemo(() =>
     rawSasaran.map(s => ({
-      id:          s.id_sasaran,
-      nama:        s.nama,
-      alamat:      s.alamat || '',
-      lat:         toFloat(s.latitude)  || NaN,
-      lng:         toFloat(s.longitude) || NaN,
-      namaSPPG:    s.sppg_nama || '',
+      id: s.id_sasaran,
+      nama: s.nama,
+      alamat: s.alamat || '',
+      lat: toFloat(s.latitude) || NaN,
+      lng: toFloat(s.longitude) || NaN,
+      namaSPPG: s.sppg_nama || '',
       jumlahSiswa: parseInt(s.jumlahporsi) || 0,
-      isActive:    s.isactive,
-      kecamatan:   s.kecamatan_nama || '',
-      kelurahan:   s.kelurahan_nama || '',
-      imageUrl:    null,
-      custom:      false,
+      isActive: s.isactive,
+      kecamatan: s.kecamatan_nama || '',
+      kelurahan: s.kelurahan_nama || '',
+      imageUrl: null,
+      custom: false,
     })),
-  [rawSasaran]);
+    [rawSasaran]);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 3. Relations Data (dari PostgreSQL)  – format mirip main_data.csv lama
@@ -201,76 +201,76 @@ export function DataWarehouseProvider({ children }) {
   const relationsData = useMemo(() =>
     rawRelations.map((d, idx) => {
       const latSPPG = toFloat(d.latSPPG), lngSPPG = toFloat(d.lngSPPG);
-      const latSek  = toFloat(d.latSek),  lngSek  = toFloat(d.lngSek);
+      const latSek = toFloat(d.latSek), lngSek = toFloat(d.lngSek);
       if (isNaN(latSPPG) || isNaN(lngSPPG) || isNaN(latSek) || isNaN(lngSek)) return null;
       return {
-        id:            idx,
-        namaSPPG:      d.namaSPPG    || '',
-        namaKaSPPG:    d.namaKaSPPG  || '',
-        kecamatan:     d.kecamatan   || '',
-        alamatDapur:   d.alamatDapur || '',
+        id: idx,
+        namaSPPG: d.namaSPPG || '',
+        namaKaSPPG: d.namaKaSPPG || '',
+        kecamatan: d.kecamatan || '',
+        alamatDapur: d.alamatDapur || '',
         latSPPG, lngSPPG,
-        namaSekolah:   d.namaSekolah   || '',
+        namaSekolah: d.namaSekolah || '',
         alamatSekolah: d.alamatSekolah || '',
         latSek, lngSek,
-        jumlahSiswa:   parseInt(d.jumlahSiswa) || 0,
-        jamMakan:      null,
-        keterangan:    '',
-        jarakRuteKm:   haversine(latSPPG, lngSPPG, latSek, lngSek),
+        jumlahSiswa: parseInt(d.jumlahSiswa) || 0,
+        jamMakan: null,
+        keterangan: '',
+        jarakRuteKm: haversine(latSPPG, lngSPPG, latSek, lngSek),
         estimasiMenit: null,
-        isActive:      d.isActive !== false && d.isActive !== 'false',
+        isActive: d.isActive !== false && d.isActive !== 'false',
       };
     }).filter(Boolean),
-  [rawRelations]);
+    [rawRelations]);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 4. METRICS TABLE: metrikSPPG (tetap dari CSV – data analitik Python)
   // ════════════════════════════════════════════════════════════════════════════
   const metrikSPPG = useMemo(() =>
     parseCSV(metrikRaw).map((d) => ({
-      namaSPPG:              d['SPPG'] || '',
-      jarakOptimalKm:        toFloat(d['Total Jarak Optimal (KM)'])         || 0,
-      urutanRute:            d['Urutan Rute']                                 || '',
-      jumlahSekolah:         parseInt(d['Jumlah Sekolah']          || 0, 10) || 0,
-      estimasiWaktuMenit:    toFloat(d['Estimasi Waktu Tempuh (Menit)'])     || 0,
-      jumlahSiswa:           parseInt(d['Jumlah Siswa']            || 0, 10) || 0,
-      efisiensiDistribusi:   toFloat(d['Efisiensi Distribusi'])              || 0,
-      waktuBerhentiTotal:    toFloat(d['Waktu Berhenti Total'])               || 0,
-      totalWaktuPengantaran: toFloat(d['Total Waktu Pengantaran'])            || 0,
-      produktivitas:         toFloat(d['Produktivitas / Menit'])              || 0,
-      indeksMacet:           toFloat(d['Indeks Kerawanan Macet'])             || 0,
+      namaSPPG: d['SPPG'] || '',
+      jarakOptimalKm: toFloat(d['Total Jarak Optimal (KM)']) || 0,
+      urutanRute: d['Urutan Rute'] || '',
+      jumlahSekolah: parseInt(d['Jumlah Sekolah'] || 0, 10) || 0,
+      estimasiWaktuMenit: toFloat(d['Estimasi Waktu Tempuh (Menit)']) || 0,
+      jumlahSiswa: parseInt(d['Jumlah Siswa'] || 0, 10) || 0,
+      efisiensiDistribusi: toFloat(d['Efisiensi Distribusi']) || 0,
+      waktuBerhentiTotal: toFloat(d['Waktu Berhenti Total']) || 0,
+      totalWaktuPengantaran: toFloat(d['Total Waktu Pengantaran']) || 0,
+      produktivitas: toFloat(d['Produktivitas / Menit']) || 0,
+      indeksMacet: toFloat(d['Indeks Kerawanan Macet']) || 0,
     })).filter(d => d.namaSPPG),
-  []);
+    []);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 5. OUTLIER TABLE (tetap dari CSV)
   // ════════════════════════════════════════════════════════════════════════════
   const outlierData = useMemo(() =>
     parseCSV(outlierRaw).map((d) => ({
-      namaSPPG:      d['Nama SPPG']    || '',
-      namaSekolah:   d['Sekolah']      || '',
-      kecamatan:     d['Kecamatan']    || '',
-      jumlahSiswa:   parseInt(d['Jumlah Siswa'] || 0, 10) || 0,
-      jarakRuteKm:   toFloat(d['Jarak_Rute_KM']) || 0,
+      namaSPPG: d['Nama SPPG'] || '',
+      namaSekolah: d['Sekolah'] || '',
+      kecamatan: d['Kecamatan'] || '',
+      jumlahSiswa: parseInt(d['Jumlah Siswa'] || 0, 10) || 0,
+      jarakRuteKm: toFloat(d['Jarak_Rute_KM']) || 0,
       estimasiMenit: toFloat(d['Estimasi_Waktu_Menit (09.00 WIB)']) || 0,
       latSPPG: toFloat(d['Lat_SPPG']), lngSPPG: toFloat(d['Long_SPPG']),
-      latSek:  toFloat(d['Lat_Sekolah']), lngSek: toFloat(d['Long_Sekolah']),
+      latSek: toFloat(d['Lat_Sekolah']), lngSek: toFloat(d['Long_Sekolah']),
     })).filter(d => d.namaSPPG),
-  []);
+    []);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 6. Jarak Optimal TABLE (tetap dari CSV)
   // ════════════════════════════════════════════════════════════════════════════
   const jarakOptimalData = useMemo(() =>
     parseCSV(jarakOptimalRaw).map((d) => ({
-      namaSPPG:           d['SPPG'] || '',
-      jarakOptimalKm:     toFloat(d['Total Jarak Optimal (KM)'])    || 0,
-      urutanRute:         d['Urutan Rute']                           || '',
-      jumlahSekolah:      parseInt(d['Jumlah Sekolah']     || 0, 10) || 0,
+      namaSPPG: d['SPPG'] || '',
+      jarakOptimalKm: toFloat(d['Total Jarak Optimal (KM)']) || 0,
+      urutanRute: d['Urutan Rute'] || '',
+      jumlahSekolah: parseInt(d['Jumlah Sekolah'] || 0, 10) || 0,
       estimasiWaktuMenit: toFloat(d['Estimasi Waktu Tempuh (Menit)']) || 0,
-      jumlahSiswa:        parseInt(d['Jumlah Siswa']       || 0, 10) || 0,
+      jumlahSiswa: parseInt(d['Jumlah Siswa'] || 0, 10) || 0,
     })).filter(d => d.namaSPPG),
-  []);
+    []);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 7. GIS Layers & Location Data
@@ -319,11 +319,11 @@ export function DataWarehouseProvider({ children }) {
     const activeRels = relationsData.filter(r => r.isActive);
     const totalPorsi = activeRels.reduce((s, r) => s + r.jumlahSiswa, 0);
     const dists = activeRels.map(r => r.jarakRuteKm).filter(v => v > 0);
-    const mean  = dists.length ? dists.reduce((a, b) => a + b, 0) / dists.length : 0;
-    const std   = Math.sqrt(dists.reduce((s, d) => s + (d - mean) ** 2, 0) / (dists.length || 1));
+    const mean = dists.length ? dists.reduce((a, b) => a + b, 0) / dists.length : 0;
+    const std = Math.sqrt(dists.reduce((s, d) => s + (d - mean) ** 2, 0) / (dists.length || 1));
     const macetVals = metrikSPPG.map(m => m.indeksMacet).filter(v => v > 0);
-    const avgMacet  = macetVals.length ? macetVals.reduce((a, b) => a + b, 0) / macetVals.length : 0;
-    const sppgLoad  = {};
+    const avgMacet = macetVals.length ? macetVals.reduce((a, b) => a + b, 0) / macetVals.length : 0;
+    const sppgLoad = {};
     activeRels.forEach(r => { sppgLoad[r.namaSPPG] = (sppgLoad[r.namaSPPG] || 0) + r.jumlahSiswa; });
     return {
       totalSekolah: sekolahData.length, totalSPPG: sppgData.length,
@@ -343,14 +343,14 @@ export function DataWarehouseProvider({ children }) {
       await apiFetch('/sppg', {
         method: 'POST',
         body: JSON.stringify({
-          nama:        entry.nama,
+          nama: entry.nama,
           nama_kepala: entry.namaKa || null,
           email_kepala: entry.emailKa || null,
-          nohp_kepala:  entry.nohpKa || null,
+          nohp_kepala: entry.nohpKa || null,
           nama_yayasan: entry.namaYayasan || null,
-          alamat:      entry.alamat || '',
-          latitude:    toFloat(entry.lat)  || null,
-          longitude:   toFloat(entry.lng)  || null,
+          alamat: entry.alamat || '',
+          latitude: toFloat(entry.lat) || null,
+          longitude: toFloat(entry.lng) || null,
           id_kelurahan: entry.id_kelurahan || null,
         }),
       });
@@ -377,14 +377,14 @@ export function DataWarehouseProvider({ children }) {
       await apiFetch(`/sppg/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          nama:        patch.nama,
+          nama: patch.nama,
           nama_kepala: patch.namaKa || patch.nama_kepala,
           email_kepala: patch.emailKa || patch.email_kepala,
-          nohp_kepala:  patch.nohpKa || patch.nohp_kepala,
+          nohp_kepala: patch.nohpKa || patch.nohp_kepala,
           nama_yayasan: patch.namaYayasan || patch.nama_yayasan,
-          alamat:      patch.alamat,
-          latitude:    toFloat(patch.lat)  || null,
-          longitude:   toFloat(patch.lng)  || null,
+          alamat: patch.alamat,
+          latitude: toFloat(patch.lat) || null,
+          longitude: toFloat(patch.lng) || null,
         }),
       });
       addToast(`✅ SPPG berhasil diperbarui`, 'success');
@@ -431,13 +431,13 @@ export function DataWarehouseProvider({ children }) {
       await apiFetch('/sasaran', {
         method: 'POST',
         body: JSON.stringify({
-          nama:       entry.nama,
-          alamat:     entry.alamat || '',
-          latitude:   toFloat(entry.lat) || null,
-          longitude:  toFloat(entry.lng) || null,
+          nama: entry.nama,
+          alamat: entry.alamat || '',
+          latitude: toFloat(entry.lat) || null,
+          longitude: toFloat(entry.lng) || null,
           jumlahporsi: parseInt(entry.jumlahSiswa) || null,
           tanggal_pemberian: entry.tanggalPemberian || null,
-          isactive:   entry.isactive !== false,
+          isactive: entry.isactive !== false,
           id_sppg,
         }),
       });
@@ -471,13 +471,13 @@ export function DataWarehouseProvider({ children }) {
       await apiFetch(`/sasaran/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          nama:        patch.nama,
-          alamat:      patch.alamat,
-          latitude:    toFloat(patch.lat) || null,
-          longitude:   toFloat(patch.lng) || null,
+          nama: patch.nama,
+          alamat: patch.alamat,
+          latitude: toFloat(patch.lat) || null,
+          longitude: toFloat(patch.lng) || null,
           jumlahporsi: parseInt(patch.jumlahSiswa) || null,
           tanggal_pemberian: patch.tanggalPemberian || patch.tanggal_pemberian || null,
-          isactive:    patch.isactive,
+          isactive: patch.isactive,
           id_sppg,
         }),
       });
@@ -501,7 +501,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`✅ Sekolah berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_SEKOLAH' });
       return { success: true };
-  } catch (err) {
+    } catch (err) {
       if (err.status === 403) {
         addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
@@ -515,7 +515,7 @@ export function DataWarehouseProvider({ children }) {
     try {
       const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
       const id_kelurahan = kel ? kel.id_kelurahan : null;
-      
+
       await apiFetch('/buruan-sae', {
         method: 'POST',
         body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }),
@@ -536,9 +536,9 @@ export function DataWarehouseProvider({ children }) {
       const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
       const id_kelurahan = kel ? kel.id_kelurahan : null;
 
-      await apiFetch(`/buruan-sae/${id}`, { 
-        method: 'PUT', 
-        body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) 
+      await apiFetch(`/buruan-sae/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan })
       });
       addToast(`✅ Buruan SAE berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_BURUAN_SAE' });
@@ -671,18 +671,18 @@ export function DataWarehouseProvider({ children }) {
       const result = await importExcelV2Api(payload);
       const { results } = result;
       const totalIns = (
-        (results?.distribusi?.sppg?.inserted    || 0) +
+        (results?.distribusi?.sppg?.inserted || 0) +
         (results?.distribusi?.sasaran?.inserted || 0) +
-        (results?.buruanSae?.inserted           || 0) +
-        (results?.pasar?.inserted               || 0) +
-        (results?.koperasi?.inserted            || 0)
+        (results?.buruanSae?.inserted || 0) +
+        (results?.pasar?.inserted || 0) +
+        (results?.koperasi?.inserted || 0)
       );
       const totalUpd = (
-        (results?.distribusi?.sppg?.updated    || 0) +
+        (results?.distribusi?.sppg?.updated || 0) +
         (results?.distribusi?.sasaran?.updated || 0) +
-        (results?.buruanSae?.updated           || 0) +
-        (results?.pasar?.updated               || 0) +
-        (results?.koperasi?.updated            || 0)
+        (results?.buruanSae?.updated || 0) +
+        (results?.pasar?.updated || 0) +
+        (results?.koperasi?.updated || 0)
       );
       addToast(`✅ Import selesai! ${totalIns} data baru, ${totalUpd} diperbarui.`, 'success');
       await fetchAll({ type: 'IMPORT_EXCEL' });
@@ -706,9 +706,9 @@ export function DataWarehouseProvider({ children }) {
     setExporting(true);
     try {
       const blob = await exportExcelApi();
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.href     = url;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
       a.download = `MBG_Bandung_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
@@ -750,8 +750,8 @@ export function DataWarehouseProvider({ children }) {
     });
 
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
     a.href = url; a.download = `MBG_Bandung_Export_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click(); URL.revokeObjectURL(url);
   }, [relationsData]);
