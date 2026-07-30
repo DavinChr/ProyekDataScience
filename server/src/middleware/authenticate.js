@@ -141,4 +141,32 @@ async function requireAdminOnly(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requirePermission, requireAdminOnly };
+/**
+ * Strict Super Admin-only middleware for user management & password resets.
+ */
+async function requireSuperAdminOnly(req, res, next) {
+  const tokenData = await getValidatedTokenData(req);
+  
+  if (tokenData.error || tokenData.fallback) {
+     return res.status(401).json({
+       error: 'Autentikasi Bearer Token diperlukan.',
+     });
+  }
+
+  const role = tokenData.role || (await resolveUserRole(tokenData.id));
+  if (role !== 'Super Admin') {
+    return res.status(403).json({
+      error: `Akses ditolak: Fitur Manajemen User ini khusus untuk Super Admin (Role Anda: "${role}").`,
+      role,
+      required: 'Super Admin',
+    });
+  }
+
+  req.userRole = role;
+  req.userId = tokenData.id;
+  req.tokenJti = tokenData.jti;
+  req.tokenExp = tokenData.exp;
+  next();
+}
+
+module.exports = { requireAuth, requirePermission, requireAdminOnly, requireSuperAdminOnly };

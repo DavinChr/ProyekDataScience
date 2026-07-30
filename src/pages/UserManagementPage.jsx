@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+import { apiFetch } from '../api/apiClient';
 
 const ROLE_COLORS = {
   'Super Admin': '#A855F7',
@@ -31,12 +30,10 @@ export default function UserManagementPage() {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/users`, { credentials: 'include' });
-      if (!res.ok) throw new Error('Gagal mengambil daftar pengguna.');
-      const data = await res.json();
+      const data = await apiFetch('/users');
       setUsers(data);
     } catch (err) {
-      setStatusMsg({ type: 'error', text: err.message });
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal mengambil daftar pengguna.' });
     } finally {
       setLoading(false);
     }
@@ -63,20 +60,15 @@ export default function UserManagementPage() {
     setResetting(true);
     setStatusMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/users/reset-password`, {
+      const data = await apiFetch('/users/reset-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ targetUserId: resetModalUser.id_user, newPassword }),
       });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Gagal reset password.');
-      
       setStatusMsg({ type: 'success', text: data.message });
       setResetModalUser(null);
       setNewPassword('');
     } catch (err) {
-      setStatusMsg({ type: 'error', text: err.message });
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal reset password.' });
     } finally {
       setResetting(false);
     }
@@ -87,19 +79,14 @@ export default function UserManagementPage() {
     setStatusMsg(null);
     try {
       const newStatus = !targetUser.isactive;
-      const res = await fetch(`${API_BASE}/users/toggle-active`, {
+      const data = await apiFetch('/users/toggle-active', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ targetUserId: targetUser.id_user, isactive: newStatus }),
       });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Gagal mengubah status.');
-
       setStatusMsg({ type: 'success', text: data.message });
       setUsers(prev => prev.map(u => u.id_user === targetUser.id_user ? { ...u, isactive: newStatus } : u));
     } catch (err) {
-      setStatusMsg({ type: 'error', text: err.message });
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal mengubah status.' });
     }
   };
 
@@ -110,21 +97,16 @@ export default function UserManagementPage() {
     setCreating(true);
     setStatusMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/users/create`, {
+      const data = await apiFetch('/users/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(newUser),
       });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Gagal membuat user baru.');
-
       setStatusMsg({ type: 'success', text: data.message });
       setCreateModal(false);
       setNewUser({ username: '', email: '', password: '', role: 'Admin' });
       fetchUsers();
     } catch (err) {
-      setStatusMsg({ type: 'error', text: err.message });
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal membuat user baru.' });
     } finally {
       setCreating(false);
     }

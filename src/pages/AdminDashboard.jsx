@@ -487,7 +487,7 @@ export default function AdminDashboard() {
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
-    if (user?.role === 'Super Admin' || user?.role === 'Admin') {
+    if (user?.role === 'Super Admin') {
       base.push('Manajemen User');
     }
     base.push('Profil');
