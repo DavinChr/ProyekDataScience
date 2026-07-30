@@ -147,28 +147,8 @@ export default function Header() {
               </button>
             </>
           ) : (
-            /* Login button */
-            <a href="#/login"
-              className="hidden md:flex items-center gap-1.5 px-5 py-2.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all shadow-md"
-              style={{
-                background: 'var(--accent-blue)',
-                border: '1px solid var(--accent-blue)',
-                color: '#FFFFFF',
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = 'var(--gold)';
-                e.currentTarget.style.borderColor = 'var(--gold)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = 'var(--accent-blue)';
-                e.currentTarget.style.borderColor = 'var(--accent-blue)';
-              }}>
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-              </svg>
-              Login
-            </a>
+            /* Login button hidden — akses via /dapur-admin */
+            null
           )}
 
           {/* Mobile hamburger */}
@@ -214,17 +194,7 @@ export default function Header() {
                 Logout
               </button>
             </>
-          ) : (
-            <a href="#/login"
-              className="block w-full text-center py-2.5 rounded-xl text-sm font-bold mt-2"
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}>
-              Login Admin
-            </a>
-          )}
+          ) : null}
         </div>
       )}
     </header>

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ScatterChart, Scatter, Cell,
+  ResponsiveContainer, ScatterChart, Scatter, Cell, PieChart, Pie, Legend,
 } from 'recharts';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { useAuth } from '../context/AuthContext';
@@ -15,6 +15,7 @@ import { parseExcelFile } from '../utils/excelParser';
 import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
 // [POIN 5] Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
+import ProfilePage from './ProfilePage';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -478,12 +479,13 @@ export default function AdminDashboard() {
   // Kepala SPPG: hanya dapat akses Dashboard, Peta, Status Data, Buruan SAE, dan Database (terbatas)
   const NAV = useMemo(() => {
     if (isKepala) {
-      return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database'];
+      return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database', 'Profil'];
     }
     const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Indeks Macet'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
+    base.push('Profil');
     return base;
   }, [can, isKepala]);
 
@@ -600,6 +602,27 @@ export default function AdminDashboard() {
   const [dbPageKoperasi, setDbPageKoperasi] = useState(0);
   const [capPage, setCapPage] = useState(0);
   const [outPage, setOutPage] = useState(0);
+  const [capSearch, setCapSearch] = useState('');
+  const [capSort, setCapSort] = useState('beban'); // 'nama'|'beban'|'jarak'|'efisiensi'|'macet'
+  const [capSortDir, setCapSortDir] = useState('desc');
+
+  const filteredCapData = useMemo(() => {
+    const q = capSearch.toLowerCase();
+    let data = metrikSPPG.map(m => ({ ...m, beban: sppgBebanMap[m.namaSPPG] || 0 }));
+    if (q) data = data.filter(m => m.namaSPPG.toLowerCase().includes(q));
+    data.sort((a, b) => {
+      let va, vb;
+      if (capSort === 'nama') { va = a.namaSPPG; vb = b.namaSPPG; return capSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va); }
+      if (capSort === 'beban') { va = a.beban; vb = b.beban; }
+      else if (capSort === 'jarak') { va = a.jarakOptimalKm; vb = b.jarakOptimalKm; }
+      else if (capSort === 'efisiensi') { va = a.efisiensiDistribusi; vb = b.efisiensiDistribusi; }
+      else if (capSort === 'macet') { va = a.indeksMacet; vb = b.indeksMacet; }
+      else { va = 0; vb = 0; }
+      return capSortDir === 'asc' ? va - vb : vb - va;
+    });
+    return data;
+  }, [metrikSPPG, sppgBebanMap, capSearch, capSort, capSortDir]);
+
 
   const filteredBuruan = useMemo(() => {
     const q = dbSearchBuruan.toLowerCase();
@@ -653,8 +676,11 @@ export default function AdminDashboard() {
     return Object.entries(kpis.sppgLoad || {})
       .map(([n, s]) => {
         const sppg = sppgData.find(d => d.nama === n);
+        // Tampilkan akhiran supaya SPPG berbeda tidak terpotong sama (contoh: "Pasanggrahan", "Pasanggrahan 2", "Pasanggrahan 3")
+        const stripped = n.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ');
+        const label = stripped.length > 22 ? stripped.substring(0, 20) + '…' + stripped.slice(-2).trim() : stripped;
         return {
-          nama: n.replace('SPPG Kota Bandung ', '').replace('Kecamatan ', 'Kec. ').substring(0, 20),
+          nama: label,
           siswa: s,
           namaLengkap: n,
           id: sppg ? sppg.id : 'N/A',
@@ -664,6 +690,38 @@ export default function AdminDashboard() {
       })
       .sort((a, b) => b.siswa - a.siswa).slice(0, 15);
   }, [kpis, sppgData]);
+
+  // Chart distribusi beban per kecamatan
+  const distribusiKecChart = useMemo(() => {
+    const map = {};
+    Object.entries(kpis.sppgLoad || {}).forEach(([n, s]) => {
+      const sppg = sppgData.find(d => d.nama === n);
+      const kec = sppg?.kecamatan || 'Lainnya';
+      map[kec] = (map[kec] || 0) + s;
+    });
+    return Object.entries(map)
+      .map(([kec, siswa]) => ({ kec: kec.length > 14 ? kec.substring(0, 13) + '…' : kec, siswa }))
+      .sort((a, b) => b.siswa - a.siswa)
+      .slice(0, 12);
+  }, [kpis, sppgData]);
+
+  // Chart distribusi jenjang sekolah dari relationsData
+  const jenjangChart = useMemo(() => {
+    const map = { 'PAUD/TK': 0, 'SD/MI': 0, 'SMP/MTs': 0, 'SMA/SMK': 0, 'Lainnya': 0 };
+    relationsData.forEach(r => {
+      const nm = r.namaSekolah.toUpperCase();
+      if (/^(PAUD|TK|RA|KB|TKQ|KOBER|SPS)/.test(nm)) map['PAUD/TK'] += r.jumlahSiswa;
+      else if (/^(SD|MI|SDN)/.test(nm)) map['SD/MI'] += r.jumlahSiswa;
+      else if (/^(SMP|MTS|SMPN)/.test(nm)) map['SMP/MTs'] += r.jumlahSiswa;
+      else if (/^(SMA|SMK|SMAN|SMKN)/.test(nm)) map['SMA/SMK'] += r.jumlahSiswa;
+      else map['Lainnya'] += r.jumlahSiswa;
+    });
+    const COLORS = ['#60A5FA', '#34D399', '#F59E0B', '#A78BFA', '#F87171'];
+    return Object.entries(map)
+      .filter(([, v]) => v > 0)
+      .map(([name, value], i) => ({ name, value, fill: COLORS[i] }));
+  }, [relationsData]);
+
 
   const efisChart = useMemo(() =>
     metrikSPPG.filter(m => m.jarakOptimalKm > 0 && m.efisiensiDistribusi > 0)
@@ -757,6 +815,39 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
+          {/* Grafik Distribusi Beban per Kecamatan + Jenjang Sekolah */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="glass-card rounded-2xl p-6">
+              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Beban Siswa per Kecamatan</h3>
+              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Total porsi yang harus diantarkan di setiap kecamatan. Kecamatan dengan nilai tinggi membutuhkan koordinasi distribusi yang lebih ketat.</p>
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={distribusiKecChart} margin={{ left: 0, right: 10, bottom: 40 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                  <XAxis dataKey="kec" tick={{ fill: '#9ca3af', fontSize: 9 }} angle={-35} textAnchor="end" interval={0} />
+                  <YAxis tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                  <Tooltip {...TT} />
+                  <Bar dataKey="siswa" name="Porsi/Siswa" radius={[6, 6, 0, 0]}>
+                    {distribusiKecChart.map((_, i) => <Cell key={i} fill={`hsl(${200 + i * 15},70%,55%)`} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="glass-card rounded-2xl p-6">
+              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Proporsi Porsi per Jenjang Pendidikan</h3>
+              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Persentase total porsi makan yang didistribusikan berdasarkan jenjang sekolah. Berguna untuk merencanakan kapasitas dapur sesuai volume per jenjang.</p>
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie data={jenjangChart} cx="50%" cy="50%" outerRadius={85} dataKey="value" nameKey="name"
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%`}
+                    labelLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                    fontSize={9}>
+                    {jenjangChart.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                  </Pie>
+                  <Tooltip {...TT} formatter={(v) => [v.toLocaleString('id-ID'), 'Porsi']} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       );
 
@@ -774,27 +865,51 @@ export default function AdminDashboard() {
 
       case 'Status Data': return <StatusTablePage />;
 
-      case 'Kapasitas SPPG': return (
-        <div className="space-y-6">
-          <div className="glass-card rounded-2xl p-6 overflow-auto">
-            <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Beban & Kapasitas per SPPG</h3>
-            <p className="text-xs mb-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Tabel ini menunjukkan daftar seluruh dapur beserta bebannya. <strong>Jarak Opt.</strong> adalah jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> menilai seberapa lancar logistiknya. <strong>Kepadatan Lalu Lintas</strong> melihat seberapa macet rute di area tersebut.
-            </p>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                {['SPPG', 'Kecamatan', 'Beban Siswa', 'Jarak Opt. (km)', 'Skor Distribusi', 'Kepadatan Lalu Lintas'].map(h => (
-                  <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
-                ))}
-              </tr></thead>
-              <tbody>
-                {pageCapData.map((m, i) => {
-                  const beban = sppgBebanMap[m.namaSPPG] || 0;
-                  return (
-                    <tr key={i} className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+      case 'Kapasitas SPPG': return (() => {
+        const toggleSort = (key) => {
+          if (capSort === key) setCapSortDir(d => d === 'asc' ? 'desc' : 'asc');
+          else { setCapSort(key); setCapSortDir('desc'); }
+          setCapPage(0);
+        };
+        const SortIcon = ({ k }) => capSort !== k ? <span style={{ opacity: 0.3 }}>⇅</span> : capSortDir === 'asc' ? <span>↑</span> : <span>↓</span>;
+        const totalPagesCapF = Math.ceil(filteredCapData.length / PAGE_SIZE);
+        const pageCapDataF = filteredCapData.slice(capPage * PAGE_SIZE, (capPage + 1) * PAGE_SIZE);
+        return (
+          <div className="space-y-6">
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                  <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Beban & Kapasitas per SPPG</h3>
+                  <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Klik header kolom untuk mengurutkan. <strong>Jarak Opt.</strong> = jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> = kelancaran logistik. <strong>Indeks Macet</strong> = potensi keterlambatan.
+                  </p>
+                </div>
+                <input
+                  type="text" placeholder="🔍 Cari SPPG..." value={capSearch}
+                  onChange={e => { setCapSearch(e.target.value); setCapPage(0); }}
+                  className="px-3 py-2 rounded-xl text-xs w-full md:w-56 flex-shrink-0"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+              </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {[['SPPG', 'nama'], ['Kecamatan', null], ['Beban Siswa', 'beban'], ['Jarak Opt. (km)', 'jarak'], ['Skor Distribusi', 'efisiensi'], ['Indeks Macet', 'macet']].map(([h, k]) => (
+                    <th key={h} onClick={k ? () => toggleSort(k) : undefined}
+                      className={`py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black select-none ${k ? 'cursor-pointer hover:opacity-80' : ''}`}
+                      style={{ color: 'var(--accent-blue)' }}>
+                      {h} {k && <SortIcon k={k} />}
+                    </th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pageCapDataF.map((m, i) => (
+                    <tr key={i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
                       <td className="py-3 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{m.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.namaSPPG.split(' ')[3] || ''}</td>
-                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{beban.toLocaleString('id-ID')}</td>
+                      <td className="py-3 px-3 font-bold" style={{ color: m.beban > 3000 ? '#F59E0B' : 'var(--accent-blue)' }}>
+                        {m.beban.toLocaleString('id-ID')}
+                        {m.beban > 3000 && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full font-black" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>⚠ Tinggi</span>}
+                      </td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.jarakOptimalKm.toFixed(2)}</td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.efisiensiDistribusi.toFixed(2)}</td>
                       <td className="py-3 px-3">
@@ -803,14 +918,21 @@ export default function AdminDashboard() {
                         </span>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <Pagination current={capPage} total={totalPagesCap} onSet={setCapPage} />
+                  ))}
+                  {pageCapDataF.length === 0 && (
+                    <tr><td colSpan={6} className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Tidak ada data yang cocok dengan pencarian "{capSearch}"</td></tr>
+                  )}
+                </tbody>
+              </table>
+              <div className="flex items-center justify-between mt-3">
+                <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{filteredCapData.length} SPPG ditemukan</p>
+                <Pagination current={capPage} total={totalPagesCapF} onSet={setCapPage} />
+              </div>
+            </div>
           </div>
-        </div>
-      );
+        );
+      })();
+
 
       case 'Outlier': return (
         <div className="space-y-6">
@@ -872,6 +994,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       );
+
+      case 'Profil': return <ProfilePage />;
 
       case 'Database': return (
         <div className="space-y-6">

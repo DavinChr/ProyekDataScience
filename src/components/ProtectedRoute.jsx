@@ -19,7 +19,7 @@ export default function ProtectedRoute({ children, allowedRoles, requiredPermiss
 
   // Not logged in → redirect to login
   if (!isLoggedIn) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/dapur-admin" replace />;
   }
 
   // Role restriction check

@@ -18,7 +18,7 @@ function AppContent() {
       <Router>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/dapur-admin" element={<LoginPage />} />
           <Route
             path="/admin"
             element={
