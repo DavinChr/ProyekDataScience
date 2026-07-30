@@ -17,6 +17,7 @@ import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
 import ErrorBoundary from '../components/ErrorBoundary';
 import ProfilePage from './ProfilePage';
 import AnalisisPage from './AnalisisPage';
+import UserManagementPage from './UserManagementPage';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -486,9 +487,12 @@ export default function AdminDashboard() {
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
+    if (user?.role === 'Super Admin' || user?.role === 'Admin') {
+      base.push('Manajemen User');
+    }
     base.push('Profil');
     return base;
-  }, [can, isKepala]);
+  }, [can, isKepala, user]);
 
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState(null); // { payload, warnings }
@@ -994,6 +998,8 @@ export default function AdminDashboard() {
       case 'Profil': return <ProfilePage />;
 
       case 'Analisis Lanjutan': return <AnalisisPage />;
+
+      case 'Manajemen User': return <UserManagementPage />;
 
       case 'Database': return (
         <div className="space-y-6">
