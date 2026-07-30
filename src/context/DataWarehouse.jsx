@@ -224,23 +224,65 @@ export function DataWarehouseProvider({ children }) {
     [rawRelations]);
 
   // ════════════════════════════════════════════════════════════════════════════
-  // 4. METRICS TABLE: metrikSPPG (tetap dari CSV – data analitik Python)
+  // 4. METRICS TABLE: metrikSPPG (Live DB driven + CSV enrichment)
   // ════════════════════════════════════════════════════════════════════════════
-  const metrikSPPG = useMemo(() =>
-    parseCSV(metrikRaw).map((d) => ({
-      namaSPPG: d['SPPG'] || '',
-      jarakOptimalKm: toFloat(d['Total Jarak Optimal (KM)']) || 0,
-      urutanRute: d['Urutan Rute'] || '',
-      jumlahSekolah: parseInt(d['Jumlah Sekolah'] || 0, 10) || 0,
-      estimasiWaktuMenit: toFloat(d['Estimasi Waktu Tempuh (Menit)']) || 0,
-      jumlahSiswa: parseInt(d['Jumlah Siswa'] || 0, 10) || 0,
-      efisiensiDistribusi: toFloat(d['Efisiensi Distribusi']) || 0,
-      waktuBerhentiTotal: toFloat(d['Waktu Berhenti Total']) || 0,
-      totalWaktuPengantaran: toFloat(d['Total Waktu Pengantaran']) || 0,
-      produktivitas: toFloat(d['Produktivitas / Menit']) || 0,
-      indeksMacet: toFloat(d['Indeks Kerawanan Macet']) || 0,
-    })).filter(d => d.namaSPPG),
-    []);
+  const metrikSPPG = useMemo(() => {
+    const rawMetrics = parseCSV(metrikRaw);
+
+    const normalizeName = (str) => {
+      if (!str) return '';
+      return str.toLowerCase()
+        .replace(/_yayasan.*_/g, '')
+        .replace(/kecamatan\s+/g, '')
+        .replace(/kota bandung\s+/g, '')
+        .replace(/sppg\s+/g, '')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+    };
+
+    const csvLookupMap = new Map();
+    rawMetrics.forEach(d => {
+      const norm = normalizeName(d['SPPG']);
+      if (norm) csvLookupMap.set(norm, d);
+    });
+
+    const sppgStatsMap = {};
+    relationsData.filter(r => r.isActive).forEach(r => {
+      if (!sppgStatsMap[r.namaSPPG]) {
+        sppgStatsMap[r.namaSPPG] = { totalJarak: 0, count: 0, totalSiswa: 0 };
+      }
+      sppgStatsMap[r.namaSPPG].totalJarak += (r.jarakRuteKm || 0);
+      sppgStatsMap[r.namaSPPG].count += 1;
+      sppgStatsMap[r.namaSPPG].totalSiswa += (r.jumlahSiswa || 0);
+    });
+
+    return sppgData.map(s => {
+      const nama = s.nama;
+      const norm = normalizeName(nama);
+      const csvMatch = csvLookupMap.get(norm);
+
+      const stats = sppgStatsMap[nama] || { totalJarak: 0, count: 0, totalSiswa: 0 };
+      const beban = stats.totalSiswa;
+      const jumlahSekolah = stats.count;
+      const avgJarak = stats.count > 0 ? stats.totalJarak / stats.count : 0;
+
+      return {
+        id: s.id,
+        namaSPPG: nama,
+        jarakOptimalKm: stats.count > 0 ? avgJarak : (toFloat(csvMatch?.['Total Jarak Optimal (KM)']) || 0),
+        urutanRute: csvMatch?.['Urutan Rute'] || '',
+        jumlahSekolah: jumlahSekolah || (parseInt(csvMatch?.['Jumlah Sekolah'] || 0, 10) || 0),
+        estimasiWaktuMenit: toFloat(csvMatch?.['Estimasi Waktu Tempuh (Menit)']) || (avgJarak > 0 ? avgJarak * 3 : 0),
+        jumlahSiswa: beban || (parseInt(csvMatch?.['Jumlah Siswa'] || 0, 10) || 0),
+        beban: beban,
+        efisiensiDistribusi: toFloat(csvMatch?.['Efisiensi Distribusi']) || 0.85,
+        waktuBerhentiTotal: toFloat(csvMatch?.['Waktu Berhenti Total']) || 0,
+        totalWaktuPengantaran: toFloat(csvMatch?.['Total Waktu Pengantaran']) || 0,
+        produktivitas: toFloat(csvMatch?.['Produktivitas / Menit']) || 0,
+        indeksMacet: toFloat(csvMatch?.['Indeks Kerawanan Macet']) || 2.5,
+      };
+    });
+  }, [sppgData, relationsData]);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 5. OUTLIER TABLE (tetap dari CSV)
