@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ScatterChart, Scatter, Cell, PieChart, Pie, Legend,
@@ -482,7 +482,7 @@ export default function AdminDashboard() {
     if (isKepala) {
       return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Indeks Macet', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -882,7 +882,7 @@ export default function AdminDashboard() {
                 <div>
                   <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Beban & Kapasitas per SPPG</h3>
                   <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    Klik header kolom untuk mengurutkan. <strong>Jarak Opt.</strong> = jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> = kelancaran logistik. <strong>Indeks Macet</strong> = potensi keterlambatan.
+                    Klik header kolom untuk mengurutkan. <strong>Jarak Opt.</strong> = jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> = kelancaran logistik.
                   </p>
                 </div>
                 <input
@@ -894,7 +894,7 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {[['SPPG', 'nama'], ['Kecamatan', null], ['Beban Siswa', 'beban'], ['Jarak Opt. (km)', 'jarak'], ['Skor Distribusi', 'efisiensi'], ['Indeks Macet', 'macet']].map(([h, k]) => (
+                  {[['SPPG', 'nama'], ['Kecamatan', null], ['Beban Siswa', 'beban'], ['Jarak Opt. (km)', 'jarak'], ['Skor Distribusi', 'efisiensi']].map(([h, k]) => (
                     <th key={h} onClick={k ? () => toggleSort(k) : undefined}
                       className={`py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black select-none ${k ? 'cursor-pointer hover:opacity-80' : ''}`}
                       style={{ color: 'var(--accent-blue)' }}>
@@ -913,15 +913,10 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.jarakOptimalKm.toFixed(2)}</td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.efisiensiDistribusi.toFixed(2)}</td>
-                      <td className="py-3 px-3">
-                        <span className={`px-3 py-1 rounded-full text-[10px] font-black ${m.indeksMacet >= 4 ? 'bg-red-500 text-white' : m.indeksMacet >= 3 ? 'bg-amber-500 text-white' : 'bg-green-600 text-white'}`}>
-                          {m.indeksMacet.toFixed(2)}
-                        </span>
-                      </td>
                     </tr>
                   ))}
                   {pageCapDataF.length === 0 && (
-                    <tr><td colSpan={6} className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Tidak ada data yang cocok dengan pencarian "{capSearch}"</td></tr>
+                    <tr><td colSpan={5} className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Tidak ada data yang cocok dengan pencarian "{capSearch}"</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1368,12 +1363,12 @@ export default function AdminDashboard() {
               {user.username}
             </span>
           )}
-          <a href="#/" className="text-xs font-bold px-4 py-1.5 rounded-full border transition-all"
+          <Link to="/" className="text-xs font-bold px-4 py-1.5 rounded-full border transition-all"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--accent-blue)'; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>
             ← Beranda
-          </a>
+          </Link>
           <button onClick={handleLogout}
             className="text-xs font-bold px-4 py-1.5 rounded-full border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
