@@ -78,26 +78,27 @@ export default function Footer() {
             {activeModal === 'contact' && (
               <>
                 <h3 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                  ✉️ Kontak &amp; Informasi
+                  ✉️ Kontak &amp; Informasi Resmi
                 </h3>
                 <div className="text-xs space-y-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   <div>
                     <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>Dinas Ketahanan Pangan dan Pertanian (DKPP) Kota Bandung</p>
-                    <p>Jl. Jend. A. Yani No. 156, Kota Bandung</p>
-                    <p>Website: <a href="https://dkpp-kota.bandung.go.id/" target="_blank" rel="noopener noreferrer" className="underline text-blue-400">dkpp-kota.bandung.go.id</a></p>
+                    <p className="mt-1">📍 Jl. Arjuna No.45, Husen Sastranegara, Kec. Cicendo, Kota Bandung, Jawa Barat 40174</p>
+                    <p className="mt-1">🌐 Website: <a href="https://dkpp-kota.bandung.go.id/" target="_blank" rel="noopener noreferrer" className="underline text-blue-400 font-bold">dkpp-kota.bandung.go.id</a></p>
                   </div>
                   <hr style={{ borderColor: 'var(--border-subtle)' }} />
                   <div>
-                    <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>Data Science &amp; iSustain UNPAR</p>
-                    <p>Universitas Katolik Parahyangan, Bandung</p>
-                    <p>Email: <a href="mailto:prods@unpar.ac.id" className="underline text-blue-400">prods@unpar.ac.id</a></p>
+                    <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>Pengembang Platform Logistik &amp; Analytics</p>
+                    <p className="mt-0.5">Data Science &amp; iSustain Universitas Katolik Parahyangan (UNPAR), Bandung</p>
                   </div>
                   <div className="pt-2">
                     <a
-                      href="mailto:prods@unpar.ac.id"
+                      href="https://dkpp-kota.bandung.go.id/"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="block w-full text-center py-2.5 rounded-xl font-bold text-white transition-opacity hover:opacity-90"
                       style={{ background: 'var(--accent-blue)' }}>
-                      Kirim Email Ke Tim Developer
+                      Hubungi / Kunjungi Portal DKPP Kota Bandung
                     </a>
                   </div>
                 </div>
