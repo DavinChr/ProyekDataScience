@@ -5,7 +5,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 /**
@@ -41,10 +41,10 @@ export default function ProtectedRoute({ children, allowedRoles, requiredPermiss
           <p className="text-xs mb-6" style={{ color: 'var(--text-muted)' }}>
             Hubungi administrator untuk mendapatkan akses.
           </p>
-          <a href="#/" className="px-6 py-2.5 rounded-xl text-sm font-bold text-white inline-block"
+          <Link to="/" className="px-6 py-2.5 rounded-xl text-sm font-bold text-white inline-block"
             style={{ background: 'var(--accent-blue)' }}>
             ← Kembali ke Beranda
-          </a>
+          </Link>
         </div>
       </div>
     );

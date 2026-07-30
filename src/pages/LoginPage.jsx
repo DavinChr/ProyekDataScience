@@ -430,7 +430,7 @@ export default function LoginPage() {
 
           {/* Back to Home link */}
           <div className="mt-6 flex justify-center">
-            <a href="#/"
+            <Link to="/"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200"
               style={{ color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}
               onMouseEnter={e => {
@@ -443,7 +443,7 @@ export default function LoginPage() {
               }}>
               <HomeIcon />
               Kembali ke Beranda
-            </a>
+            </Link>
           </div>
         </div>
 
