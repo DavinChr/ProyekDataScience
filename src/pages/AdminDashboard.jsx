@@ -16,6 +16,7 @@ import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
 // [POIN 5] Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
 import ProfilePage from './ProfilePage';
+import AnalisisPage from './AnalisisPage';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -481,7 +482,7 @@ export default function AdminDashboard() {
     if (isKepala) {
       return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Indeks Macet'];
+    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Indeks Macet', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -996,6 +997,8 @@ export default function AdminDashboard() {
       );
 
       case 'Profil': return <ProfilePage />;
+
+      case 'Analisis Lanjutan': return <AnalisisPage />;
 
       case 'Database': return (
         <div className="space-y-6">
