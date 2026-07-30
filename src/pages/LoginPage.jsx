@@ -424,8 +424,8 @@ export default function LoginPage() {
           {/* Info text */}
           <p className="text-[10px] text-center mt-5 leading-relaxed"
             style={{ color: 'var(--text-muted)' }}>
-            Gunakan username dan password dari database MBG_Bandung.<br />
-            Default: <span className="font-mono font-bold">admin / changepass123</span>
+            Akses terbatas untuk tim pengelola MBG Kota Bandung.<br />
+            Hubungi administrator jika Anda lupa kata sandi.
           </p>
 
           {/* Back to Home link */}
