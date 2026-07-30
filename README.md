@@ -1,16 +1,95 @@
-# React + Vite
+# Sistem Informasi Spasial & Pemantauan Makan Bergizi Gratis (MBG) Kota Bandung
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Sistem Informasi Spasial dan Pemantauan MBG Kota Bandung adalah platform berbasis web untuk visualisasi spasial, analisis distribusi pangan, dan manajemen titik Satuan Pelayanan Pemenuhan Gizi (SPPG) serta Sekolah Sasaran di Kota Bandung.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 🚀 Fitur Utama
 
-## React Compiler
+- 🗺️ **Visualisasi Spasial Interaktif**: Peta berbasis MapLibre GL & OpenStreetMap (CartoDB tiles) dengan dukungan layer SPPG, Sekolah Sasaran, Buruan SAE, Pasar Tradisional, Koperasi, dan Choropleth Peta Kerentanan Pangan (FSVA).
+- 📊 **Dashboard Analitik & Matriks**: Statistik real-time total SPPG, total sasaran siswa, jumlah porsi harian, dan rasio distribusi per kelurahan/kecamatan.
+- 🔐 **Autentikasi & Keamanan RBAC**: Proteksi berbasis JWT Access/Refresh Token dengan 5 tingkatan peran (*Super Admin*, *Admin*, *Editor*, *Kepala SPPG*, *Guest*) dan sistem pencabutan token (`token_blacklist`).
+- 📁 **Engine Bulk Import/Export Excel V2**: Unggah massal data SPPG dan Sasaran dari file Excel (`.xlsx`) berformat *merged-cell* dengan validasi bertingkat dan *audit logging*.
+- 🛠️ **Manajemen Pengguna & Log Audit**: Manajemen akun pengguna, reset kata sandi, mandat penggantian sandi saat pertama kali login (`is_first_login`), serta audit trail riwayat perubahan data.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## 🛠️ Stack Teknologi
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- **Frontend**: React 19, Vite 7, MapLibre GL 4.7, React Map GL, Deck.GL, Turf.js, Recharts, Tailwind CSS.
+- **Backend**: Node.js, Express.js 4.18, PostgreSQL (Supabase / Local), JWT, Bcrypt, ExcelJS, Multer, Helmet.
+- **Database**: PostgreSQL 15+ dengan relasi Spasial GeoJSON & Indexing B-Tree.
+
+---
+
+## ⚡ Panduan Memulai (Quick Start)
+
+### 1. Prasyarat
+- Node.js versi `v18.x` atau lebih baru
+- PostgreSQL 15+ (Local atau Cloud Supabase)
+- Git & npm
+
+### 2. Instalasi Dependensi
+```bash
+# Clone repository
+git clone https://github.com/DavinChr/ProyekDataScience.git
+cd ProyekDataScience
+
+# Install dependensi Frontend & Backend
+npm install
+cd server
+npm install
+cd ..
+```
+
+### 3. Konfigurasi Environment Variables
+Salin template `.env.example` ke `.env` pada folder root dan folder `server/`:
+
+```bash
+# Backend Config
+cp server/.env.example server/.env
+
+# Frontend Config
+cp .env.example .env
+```
+
+Sesuaikan variabel `DATABASE_URL`, `JWT_SECRET`, dan `ALLOWED_ORIGINS` di `server/.env`.
+
+### 4. Eksekusi Migrasi Database
+```bash
+cd server
+npm run migrate
+cd ..
+```
+
+### 5. Menjalankan Server Pengembang (Development)
+Jalankan Frontend (port 5173) dan Backend (port 3000) secara bersamaan:
+```bash
+npm run dev:full
+```
+
+Akses aplikasi di browser pada: `http://localhost:5173`
+
+---
+
+## 📚 Dokumentasi Proyek (`docs/`)
+
+Seluruh dokumentasi teknis, arsitektur, API, dan manual penggunaan tersedia pada direktori `docs/`:
+
+1. 📄 **[Executive Summary](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/1_Executive_Summary.md)** — Ringkasan eksekutif latar belakang dan tujuan sistem MBG Bandung.
+2. 📄 **[Architecture and Database](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/2_Architecture_and_Database.md)** — Spesifikasi arsitektur sistem, skema DDL PostgreSQL, ERD, dan struktur relasi data.
+3. 📄 **[System Requirement Specification](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/3_System_Requirement_Specification.md)** — Kebutuhan fungsional dan non-fungsional sistem.
+4. 📄 **[Dokumentasi Teknis Sistem](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/4_Dokumentasi_Teknis_Sistem.md)** — **(UTAMA)** Dokumentasi teknis sistem lengkap berisikan 14 bab: arsitektur source code, dependensi, environment, peta OpenStreetMap/MapLibre, API, struktur direktori, autentikasi JWT, RBAC, build & deployment, logging, backup/restore, troubleshooting, pemeliharaan, dan pembaruan versi.
+5. 📄 **[API Documentation](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/4_API_Documentation.md)** — Referensi ringkas REST API endpoints.
+6. 📄 **[Installation and Deployment Guide](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/5_Installation_and_Deployment.md)** — Panduan instalasi lokal dan deployment ke Railway & Cloudflare Pages.
+7. 📄 **[Manual Book](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/6_Manual_Book.md)** — Panduan penggunaan aplikasi untuk pengguna akhir dan administrator.
+8. 📄 **[Test Case Quality Summary](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/7_Test_Case_Quality_Summary.md)** — Ringkasan pengujian kualitas dan skenario test case.
+9. 📄 **[Technical Design and Risk Analysis](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/8_Technical_Design_and_Risk_Analysis.md)** — Analisis risiko teknis dan mitigasi arsitektur.
+10. 📄 **[Data Science and Analytics Report](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/9_Data_Science_and_Analytics_Report.md)** — Laporan analitik data science dan pemodelan FSVA.
+
+---
+
+## 📜 Lisensi & Tim Pengembang
+
+Hak Cipta © 2026 Tim Data Science MBG Kota Bandung.  
+Dikembangkan untuk mendukung Program Makan Bergizi Gratis (MBG) Kota Bandung.
