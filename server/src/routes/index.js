@@ -8,8 +8,10 @@ const sasaranRoutes = require('./sasaran.routes');
 const dashboardRoutes = require('./dashboard.routes');
 const locationRoutes = require('./location.routes');
 const importExportRoutes = require('./importExport.routes');
+const userRoutes = require('./user.routes');
 
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 router.use('/seed', seedRoutes);
 router.use('/sppg', sppgRoutes);
 router.use('/sasaran', sasaranRoutes);
