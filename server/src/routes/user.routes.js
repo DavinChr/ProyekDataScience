@@ -1,11 +1,11 @@
 const router = require('express').Router();
 const UserController = require('../controllers/UserController');
-const { requireAdminOnly } = require('../middleware/authenticate');
+const { requireSuperAdminOnly } = require('../middleware/authenticate');
 
-// All routes require Admin / Super Admin role
-router.get('/', requireAdminOnly, UserController.getAllUsers);
-router.post('/reset-password', requireAdminOnly, UserController.resetPassword);
-router.post('/toggle-active', requireAdminOnly, UserController.toggleActive);
-router.post('/create', requireAdminOnly, UserController.createUser);
+// All user management routes require Super Admin role ONLY
+router.get('/', requireSuperAdminOnly, UserController.getAllUsers);
+router.post('/reset-password', requireSuperAdminOnly, UserController.resetPassword);
+router.post('/toggle-active', requireSuperAdminOnly, UserController.toggleActive);
+router.post('/create', requireSuperAdminOnly, UserController.createUser);
 
 module.exports = router;
