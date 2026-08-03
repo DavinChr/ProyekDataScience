@@ -19,13 +19,14 @@ Sistem Informasi Spasial dan Pemantauan MBG Kota Bandung adalah platform berbasi
 - **Frontend**: React 19, Vite 7, MapLibre GL 4.7, React Map GL, Deck.GL, Turf.js, Recharts, Tailwind CSS.
 - **Backend**: Node.js, Express.js 4.18, PostgreSQL (Supabase / Local), JWT, Bcrypt, ExcelJS, Multer, Helmet.
 - **Database**: PostgreSQL 15+ dengan relasi Spasial GeoJSON & Indexing B-Tree.
+- **Container & Deployment**: Docker (Docker Compose), Cloudflare Tunnel (`cloudflared`), Cloudflare Pages (Frontend SPA).
 
 ---
 
 ## ⚡ Panduan Memulai (Quick Start)
 
 ### 1. Prasyarat
-- Node.js versi `v18.x` atau lebih baru
+- Node.js versi `v18.x` atau lebih baru (atau **Docker & Docker Compose** untuk backend)
 - PostgreSQL 15+ (Local atau Cloud Supabase)
 - Git & npm
 
@@ -62,13 +63,19 @@ npm run migrate
 cd ..
 ```
 
-### 5. Menjalankan Server Pengembang (Development)
-Jalankan Frontend (port 5173) dan Backend (port 3000) secara bersamaan:
-```bash
-npm run dev:full
-```
+### 5. Menjalankan Server (Development / Docker)
 
-Akses aplikasi di browser pada: `http://localhost:5173`
+- **Pengembangan Lokal (Local Dev)**:
+  ```bash
+  npm run dev:full
+  ```
+  Akses aplikasi di browser pada: `http://localhost:5173`
+
+- **Backend via Docker (Self-Hosted Ubuntu Server)**:
+  ```bash
+  cd server
+  docker compose up -d --build
+  ```
 
 ---
 

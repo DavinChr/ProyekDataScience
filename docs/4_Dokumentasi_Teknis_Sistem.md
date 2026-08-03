@@ -450,19 +450,32 @@ Untuk menghemat eksekusi query database pada setiap request, role pengguna di-ca
    npm start
    ```
 
-### C. Konfigurasi Deployment PaaS
+### C. Konfigurasi Deployment (Docker & Cloud PaaS)
 
-1. **Backend Deployment (Railway / Vercel)**:
+1. **Backend Containerization & Self-Hosted Deployment (Docker + Cloudflare Tunnel)**:
+   - **Container Spec**: `server/Dockerfile` (Node.js 18 Alpine image) & `server/docker-compose.yml`
+   - **Command Execution**:
+     ```bash
+     cd server
+     docker compose up -d --build
+     ```
+   - **Public Ingress (Cloudflare Tunnel)**:
+     ```bash
+     cloudflared tunnel --url http://localhost:3000
+     ```
+   - **Environment**: File `server/.env` memuat `DATABASE_URL`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `PORT=3000`.
+
+2. **Backend Deployment PaaS (Railway / Render)**:
    - Direktori utama: `/server`
    - Command utama: `npm start`
    - Konfigurasi otomatis pada berkas `server/railway.toml` dan `server/vercel.json`.
    - Mengatur Environment Variables (`DATABASE_URL`, `JWT_SECRET`, `ALLOWED_ORIGINS`).
 
-2. **Frontend Deployment (Cloudflare Pages / Vercel)**:
+3. **Frontend Deployment (Cloudflare Pages / Vercel)**:
    - Root Directory: `/`
    - Build Command: `npm run build`
    - Output Directory: `dist`
-   - Mengatur Environment Variable `VITE_API_URL` mengarah ke domain Backend produksi.
+   - Mengatur Environment Variable `VITE_API_URL` mengarah ke domain Backend produksi (URL Cloudflare Tunnel / Railway).
 
 ---
 
