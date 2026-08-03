@@ -1,5 +1,8 @@
 # 4. Dokumentasi API (Application Programming Interface)
 
+> [!NOTE]
+> Dokumen ini merupakan bagian dari **[4. Dokumentasi Teknis Sistem](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/4_Dokumentasi_Teknis_Sistem.md)** yang memuat spesifikasi lengkap arsitektur backend, frontend, otentikasi JWT, RBAC, spasial, dan pemeliharaan sistem.
+
 Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Express.js untuk diakses oleh antarmuka Frontend (React). Seluruh *request* kecuali proses otentikasi awal wajib menyertakan header otorisasi.
 
 **Base URL:** `http://localhost:3000/api` (Local) atau URL produksi (misal Railway).  

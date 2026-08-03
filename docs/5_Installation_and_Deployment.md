@@ -75,15 +75,44 @@ NODE_ENV=development
 
 ## 5.4 Strategi Deployment (Production)
 
-Proyek ini dioptimalkan untuk berjalan di dua jenis layanan *Platform-as-a-Service (PaaS)*:
+Proyek ini mendukung deployment fleksibel menggunakan **Docker Container (Self-Hosted Ubuntu Server)** maupun layanan **Platform-as-a-Service (PaaS)**.
 
-### A. Deployment Backend (Railway / Vercel)
-*   Berkas utama backend menggunakan `server/server.js` atau `server/index.js`.
-*   Jika di *deploy* ke Railway, hubungkan repository GitHub, atur konfigurasi _Root Directory_ ke `/server`, lalu jalankan *command* `npm run start`.
-*   Konfigurasi otomatis tersedia pada file `railway.toml`.
+### A. Deployment Backend dengan Docker (Self-Hosted Ubuntu / Private Server)
+Backend telah dilengkapi berkas container `server/Dockerfile` dan `server/docker-compose.yml`.
 
-### B. Deployment Frontend (Cloudflare Pages / Vercel)
-*   *Frontend* berupa *Static Site Generation / Single Page Application* yang dibangun oleh **Vite**.
+1. **Instalasi Docker di Ubuntu Server:**
+   ```bash
+   sudo apt update
+   sudo apt install docker.io docker-compose-v2 -y
+   sudo usermod -aG docker $USER
+   ```
+2. **Jalankan Container Backend:**
+   ```bash
+   cd server
+   cp .env.example .env  # Isikan variabel lingkungan produksi
+   docker compose up -d --build
+   ```
+3. **Konfigurasi Akses Publik (Cloudflare Tunnel):**
+   ```bash
+   # Install cloudflared CLI
+   curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+   sudo dpkg -i cloudflared.deb
+
+   # Jalankan tunnel ke port backend (3000)
+   cloudflared tunnel --url http://localhost:3000
+   ```
+   > [!NOTE]
+   > Cloudflare akan menghasilkan URL publik berenkripsi HTTPS (contoh: `https://[tunnel-id].trycloudflare.com`). Gunakan URL ini sebagai `VITE_API_URL` pada frontend.
+
+### B. Deployment Backend via PaaS (Railway / Render)
+*   Berkas utama backend menggunakan `server/server.js`.
+*   Jika di-deploy ke Railway/Render, hubungkan repository GitHub, atur *Root Directory* ke `/server`, lalu tentukan *start command*: `npm run start`.
+*   Konfigurasi otomatis Railway tersedia pada berkas `server/railway.toml`.
+
+### C. Deployment Frontend (Cloudflare Pages / Vercel)
+*   *Frontend* berupa *Single Page Application (SPA)* berbasis **Vite**.
 *   **Build Command**: `npm run build`
 *   **Output Directory**: `dist`
-*   Pastikan di *Settings* Cloudflare/Vercel mengatur *Environment Variable* `VITE_API_URL` mengarah ke URL Publik dari *Backend* yang baru di-*deploy*.
+*   Pastikan di *Environment Variables* Vercel/Cloudflare Pages memasukkan:
+    *   `VITE_API_URL`: URL publik backend (hasil Cloudflare Tunnel atau Railway/Render).
+
