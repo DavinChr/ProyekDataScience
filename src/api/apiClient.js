@@ -11,13 +11,14 @@ export const API_BASE = envUrl
 
 /** Read stored JWT token for Authorization header */
 function getUserHeaders() {
+  const headers = { 'bypass-tunnel-reminder': 'true' };
   try {
     const token = localStorage.getItem('mbg_token');
     if (token) {
-      return { 'Authorization': `Bearer ${token}` };
+      headers['Authorization'] = `Bearer ${token}`;
     }
   } catch (_) {}
-  return {};
+  return headers;
 }
 
 let isRefreshing = false;
@@ -38,6 +39,7 @@ const processQueue = (error, token = null) => {
  * Generic fetch wrapper with:
  *  - JSON Content-Type header
  *  - RBAC x-user-id injection from localStorage
+ *  - bypass-tunnel-reminder header for Localtunnel
  *  - Structured error parsing (preserves status, detail, field for 409/403)
  *  - Silent refresh interceptor for 401 Unauthorized
  *
@@ -50,6 +52,7 @@ export async function apiFetch(path, options = {}) {
   let res = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      'bypass-tunnel-reminder': 'true',
       ...getUserHeaders(),
       ...options.headers,
     },
@@ -62,7 +65,10 @@ export async function apiFetch(path, options = {}) {
       try {
         const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'bypass-tunnel-reminder': 'true',
+          },
           credentials: 'include', // Send httpOnly refresh cookie
         });
 
@@ -94,6 +100,7 @@ export async function apiFetch(path, options = {}) {
     // Retry original request
     const retryHeaders = {
       'Content-Type': 'application/json',
+      'bypass-tunnel-reminder': 'true',
       ...options.headers,
       'Authorization': `Bearer ${newToken}`
     };

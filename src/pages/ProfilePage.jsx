@@ -40,7 +40,10 @@ export default function ProfilePage() {
       const API_BASE = import.meta.env.VITE_API_URL || '/api';
       const res = await fetch(`${API_BASE}/auth/change-password`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'bypass-tunnel-reminder': 'true'
+        },
         credentials: 'include',
         body: JSON.stringify({ userId: user?.id, oldPassword: oldPass, newPassword: newPass }),
       });
