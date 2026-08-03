@@ -37,7 +37,7 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       // Panggil endpoint /api/auth/change-password yang sudah ada di backend
-      const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+      const API_BASE = import.meta.env.VITE_API_URL || '/api';
       const res = await fetch(`${API_BASE}/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
