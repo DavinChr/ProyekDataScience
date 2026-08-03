@@ -42,7 +42,8 @@ export default function ProfilePage() {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'bypass-tunnel-reminder': 'true'
+          'bypass-tunnel-reminder': 'true',
+          'ngrok-skip-browser-warning': 'true'
         },
         credentials: 'include',
         body: JSON.stringify({ userId: user?.id, oldPassword: oldPass, newPassword: newPass }),

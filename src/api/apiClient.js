@@ -11,7 +11,10 @@ export const API_BASE = envUrl
 
 /** Read stored JWT token for Authorization header */
 function getUserHeaders() {
-  const headers = { 'bypass-tunnel-reminder': 'true' };
+  const headers = { 
+    'bypass-tunnel-reminder': 'true',
+    'ngrok-skip-browser-warning': 'true'
+  };
   try {
     const token = localStorage.getItem('mbg_token');
     if (token) {
@@ -40,6 +43,7 @@ const processQueue = (error, token = null) => {
  *  - JSON Content-Type header
  *  - RBAC x-user-id injection from localStorage
  *  - bypass-tunnel-reminder header for Localtunnel
+ *  - ngrok-skip-browser-warning header for Ngrok
  *  - Structured error parsing (preserves status, detail, field for 409/403)
  *  - Silent refresh interceptor for 401 Unauthorized
  *
@@ -53,6 +57,7 @@ export async function apiFetch(path, options = {}) {
     headers: {
       'Content-Type': 'application/json',
       'bypass-tunnel-reminder': 'true',
+      'ngrok-skip-browser-warning': 'true',
       ...getUserHeaders(),
       ...options.headers,
     },
@@ -68,6 +73,7 @@ export async function apiFetch(path, options = {}) {
           headers: { 
             'Content-Type': 'application/json',
             'bypass-tunnel-reminder': 'true',
+            'ngrok-skip-browser-warning': 'true',
           },
           credentials: 'include', // Send httpOnly refresh cookie
         });
@@ -101,6 +107,7 @@ export async function apiFetch(path, options = {}) {
     const retryHeaders = {
       'Content-Type': 'application/json',
       'bypass-tunnel-reminder': 'true',
+      'ngrok-skip-browser-warning': 'true',
       ...options.headers,
       'Authorization': `Bearer ${newToken}`
     };

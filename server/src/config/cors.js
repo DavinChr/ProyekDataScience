@@ -25,7 +25,7 @@ const corsOptions = {
   },
   credentials: true, // Allow cookies
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'bypass-tunnel-reminder']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'bypass-tunnel-reminder', 'ngrok-skip-browser-warning']
 };
 
 module.exports = cors(corsOptions);
