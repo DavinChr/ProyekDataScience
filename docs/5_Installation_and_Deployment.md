@@ -66,7 +66,11 @@ NODE_ENV=development
 3. **Menjalankan Keduanya Bersamaan:**
    Aplikasi dirancang agar berjalan serentak (Port `5173` untuk Frontend Vite, `3000` untuk Express.js):
    ```bash
+   # Untuk pengguna Windows atau cross-platform
    npm run dev:full
+
+   # Khusus pengguna Linux/Ubuntu, dapat menggunakan script Bash:
+   ./START_ALL.sh
    ```
    > [!TIP]
    > Frontend dapat diakses melalui `http://localhost:5173` dan Server di `http://localhost:3000`.
@@ -91,6 +95,9 @@ Backend telah dilengkapi berkas container `server/Dockerfile` dan `server/docker
    cd server
    cp .env.example .env  # Isikan variabel lingkungan produksi
    docker compose up -d --build
+   
+   # Alternatif jalankan sebagai daemon tanpa docker (hanya untuk Linux):
+   # ./start-server.sh
    ```
 3. **Konfigurasi Akses Publik (Cloudflare Tunnel):**
    ```bash
@@ -113,6 +120,13 @@ Backend telah dilengkapi berkas container `server/Dockerfile` dan `server/docker
 *   *Frontend* berupa *Single Page Application (SPA)* berbasis **Vite**.
 *   **Build Command**: `npm run build`
 *   **Output Directory**: `dist`
+*   **Routing Fallback**: Karena aplikasi menggunakan `react-router-dom` (BrowserRouter), file `public/_redirects` (yang berisi `/* /index.html 200`) telah disediakan untuk mencegah *Error 404 Not Found* saat *refresh* halaman di Cloudflare Pages.
 *   Pastikan di *Environment Variables* Vercel/Cloudflare Pages memasukkan:
     *   `VITE_API_URL`: URL publik backend (hasil Cloudflare Tunnel atau Railway/Render).
+
+### D. Publikasi Cepat untuk Development (Ngrok / Localtunnel)
+Jika Anda ingin mempublikasikan backend lokal Anda ke internet tanpa harus *setup* server *production*, Anda dapat menggunakan **Ngrok** atau **Localtunnel**.
+* Frontend secara bawaan telah mengonfigurasi header `bypass-tunnel-reminder: true` dan `ngrok-skip-browser-warning: true` pada setiap request API untuk melewati halaman peringatan secara otomatis.
+* Anda cukup menjalankan perintah tunnel di direktori backend: `npx localtunnel --port 3000` atau `ngrok http 3000`.
+* URL publik yang didapatkan lalu dapat disalin ke dalam nilai variabel `VITE_API_URL` pada berkas `.env` frontend.
 

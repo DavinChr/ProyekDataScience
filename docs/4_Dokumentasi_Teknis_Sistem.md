@@ -130,7 +130,7 @@ JWT_SECRET=super_secret_jwt_access_key_mbg_bandung_2026
 JWT_REFRESH_SECRET=super_secret_jwt_refresh_key_mbg_bandung_2026
 
 # ─── CORS Allowed Origins (Comma Separated) ──────────────────────────────────
-ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,https://mbg-bandung.pages.dev
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,https://mbg-bandung.pages.dev
 
 # ─── Upload Path ───────────────────────────────────────────────────────────────
 UPLOAD_PATH=uploads/
@@ -211,10 +211,9 @@ Backend menyediakan REST API berformat JSON. Seluruh request tertutup memerlukan
 | Method | Endpoint | Description | Auth Required | Min. Role |
 | :--- | :--- | :--- | :---: | :--- |
 | `GET` | `/api/users` | Mengambil seluruh daftar pengguna aplikasi. | ✅ | Super Admin |
-| `POST` | `/api/users` | Membuat pengguna baru (generate username & temp password). | ✅ | Super Admin |
-| `PUT` | `/api/users/:id` | Memperbarui role atau informasi profil pengguna. | ✅ | Super Admin |
-| `POST` | `/api/users/:id/reset-password` | Reset kata sandi pengguna ke kata sandi bawaan. | ✅ | Super Admin |
-| `DELETE` | `/api/users/:id` | Menghapus pengguna secara soft-delete. | ✅ | Super Admin |
+| `POST` | `/api/users/create` | Membuat pengguna baru (generate username & temp password). | ✅ | Super Admin |
+| `POST` | `/api/users/toggle-active` | Memperbarui status aktif/non-aktif pengguna. | ✅ | Super Admin |
+| `POST` | `/api/users/reset-password` | Reset kata sandi pengguna ke kata sandi bawaan. | ✅ | Super Admin |
 
 ### C. Modul Manajemen SPPG (`/api/sppg`)
 | Method | Endpoint | Description | Auth Required | Min. Role |
@@ -430,10 +429,13 @@ Untuk menghemat eksekusi query database pada setiap request, role pengguna di-ca
 
 3. **Menjalankan Dev Server Concurrent**:
    ```bash
-   # Dari root directory
+   # Untuk OS Windows atau lintas platform
    npm run dev:full
+
+   # Khusus pengguna Linux/Ubuntu, dapat menggunakan skrip bash:
+   ./START_ALL.sh
    ```
-   - Frontend berjalan pada: `http://localhost:5173`
+   - Frontend berjalan pada: `http://localhost:5173` atau `http://127.0.0.1:5173`
    - Backend API berjalan pada: `http://localhost:3000`
 
 ### B. Proses Build Production
@@ -546,10 +548,11 @@ Berikut adalah daftar masalah teknis yang sering ditemui beserta penanganannya:
 | Gejala Masalah | Penyebab Utama | Solusi Penanganan |
 | :--- | :--- | :--- |
 | **Koneksi DB Gagal (`ECONNREFUSED` / SSL error)** | Konfigurasi `DATABASE_URL` salah atau sertifikat SSL Supabase ditolak. | Pastikan `DATABASE_URL` benar. Pada lingkungan cloud, pastikan `ssl: { rejectUnauthorized: false }` aktif pada `server/src/database/connection.js`. |
-| **CORS Error (`Access-Control-Allow-Origin`)** | Domain frontend tidak terdaftar pada `ALLOWED_ORIGINS` di backend `.env`. | Tambahkan URL frontend (contoh: `https://mbg-bandung.pages.dev`) ke dalam variabel `ALLOWED_ORIGINS` di `server/.env` pisahkan dengan koma. |
+| **CORS Error (`Access-Control-Allow-Origin`)** | Domain frontend tidak terdaftar pada `ALLOWED_ORIGINS` di backend `.env`. | Tambahkan URL frontend (contoh: `https://mbg-bandung.pages.dev` atau `http://127.0.0.1:5173`) ke dalam variabel `ALLOWED_ORIGINS` di `server/.env` pisahkan dengan koma. |
 | **Token Tidak Valid (HTTP Status 401)** | Token telah expired atau JTI token terdaftar di `token_blacklist`. | Lakukan re-login via halaman `/login` untuk me-generate token JWT baru. |
 | **Gagal Impor Excel (`Merged Cell Parsing Error`)** | Format sel tergabung (*merged cell*) workbook Excel tidak sesuai dengan standar V2. | Unduh kembali berkas template resmi dari `/api/import-export/template`, salin data ke template standar, lalu unggah ulang. |
 | **Port Conflict (`EADDRINUSE: 3000`)** | Port 3000 sedang digunakan oleh proses Node.js lain. | Hentikan proses pada port 3000 dengan command `npx kill-port 3000` atau ubah `PORT` di `server/.env`. |
+| **Blank Screen / Fetch Error saat menggunakan Ngrok / Localtunnel** | Halaman peringatan interaktif dari Ngrok/Localtunnel memblokir fetch API JSON. | Frontend secara otomatis telah menyematkan header `ngrok-skip-browser-warning` dan `bypass-tunnel-reminder` pada setiap request API untuk membypass halaman tersebut. |
 
 ---
 

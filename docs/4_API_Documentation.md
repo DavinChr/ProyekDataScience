@@ -23,7 +23,18 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 
 ---
 
-## 4.2 Modul Manajemen SPPG (`/sppg`)
+## 4.2 Modul Manajemen User (`/users`)
+
+| Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/users` | Mengambil seluruh daftar pengguna terdaftar. | ✅ | Superadmin |
+| `POST` | `/users/create` | Membuat pengguna baru beserta kata sandi sementara. | ✅ | Superadmin |
+| `POST` | `/users/toggle-active` | Mengubah status aktif/non-aktif pengguna. | ✅ | Superadmin |
+| `POST` | `/users/reset-password` | Reset kata sandi pengguna kembali ke bawaan (`changepass123`). | ✅ | Superadmin |
+
+---
+
+## 4.3 Modul Manajemen SPPG (`/sppg`)
 
 | Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
 | :--- | :--- | :--- | :---: | :--- |
@@ -35,7 +46,7 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 
 ---
 
-## 4.3 Modul Manajemen Sasaran (`/sasaran`)
+## 4.4 Modul Manajemen Sasaran (`/sasaran`)
 
 | Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
 | :--- | :--- | :--- | :---: | :--- |
@@ -47,7 +58,7 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 
 ---
 
-## 4.4 Modul Wilayah & Master Data (`/location`)
+## 4.5 Modul Wilayah & Master Data (`/location`)
 
 | Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
 | :--- | :--- | :--- | :---: | :--- |
@@ -59,7 +70,7 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 
 ---
 
-## 4.5 Modul Dashboard Metrik & Bulk Impor (`/dashboard`, `/import-export`)
+## 4.6 Modul Dashboard Metrik & Bulk Impor (`/dashboard`, `/import-export`)
 
 | Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
 | :--- | :--- | :--- | :---: | :--- |
