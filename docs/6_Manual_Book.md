@@ -44,3 +44,17 @@ Berguna untuk memperbarui ratusan data secara bersamaan via aplikasi Spreadsheet
    * Pilih file `.xlsx` dari komputer Anda (Pastikan Anda menggunakan *template* kolom yang baku, biasanya mengacu pada file yang baru Anda Ekspor).
    * **Catatan Pintar (Merged Cells):** Sistem sudah dilengkapi parser cerdas yang bisa membaca format sel tergabung (*Merged Cells*). Walaupun data Induk (SPPG) di-merge secara vertikal untuk membawahi banyak data Anak (Sekolah), sistem akan otomatis membaca dan mendistribusikan nilainya dengan akurat!
    * Klik **Mulai Impor**. Tunggu notifikasi konfirmasi "Berhasil di-import".
+
+## 6.5 Manajemen Pengguna (Khusus Super Admin)
+Fitur ini digunakan secara khusus oleh **Super Admin** untuk mengelola hak akses seluruh pengguna di dalam sistem.
+1. **Mengakses Halaman:** Klik menu **Manajemen User** di sidebar navigasi kiri.
+2. **Menambah Pengguna Baru:**
+   * Klik tombol **Tambah Pengguna Baru**.
+   * Pilih **Role** (Peran) yang ingin diberikan (misal: Admin, Editor, Kepala SPPG).
+   * Sistem akan otomatis *meng-generate* **Username** dan mengatur password awal ke bawaan (`changepass123`). Pengguna tersebut nantinya akan dipaksa mengganti sandi ini saat pertama kali *login*.
+3. **Mengganti Role / Status Akun:**
+   * Anda bisa menonaktifkan akun sementara (suspend) dengan mengeklik tombol switch/toggle aktif di baris pengguna tersebut.
+   * *(Sistem otomatis merekam aktivitas log pengubahan status di latar belakang).*
+4. **Reset Password:**
+   * Jika ada pengguna yang lupa sandi, klik tombol **Gembok / Kunci** kuning di baris nama pengguna tersebut.
+   * Kata sandi akun tersebut akan dikembalikan ke setelan default sistem.
