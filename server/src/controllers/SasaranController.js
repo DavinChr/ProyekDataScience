@@ -33,6 +33,8 @@ const create = handle(async (req, res) => {
   const result = await SasaranService.createSasaran({
     id_sppg, id_kelurahan, id_lokasi, nama, alamat,
     latitude, longitude, jumlahporsi,
+    userId: req.userId || null,
+    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
   });
 
   if (result.conflict) return res.status(409).json(result.conflict);
@@ -53,6 +55,9 @@ const update = handle(async (req, res) => {
   const result = await SasaranService.updateSasaran(id, {
     nama, alamat, latitude, longitude, jumlahporsi,
     id_sppg, id_kelurahan, isactive,
+  }, {
+    userId: req.userId,
+    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
   });
 
   if (result.notFound) return res.status(404).json({ error: 'Sasaran tidak ditemukan' });
@@ -64,8 +69,31 @@ const update = handle(async (req, res) => {
  */
 const remove = handle(async (req, res) => {
   const { id } = req.params;
-  await SasaranService.deleteSasaran(id);
+  await SasaranService.deleteSasaran(id, {
+    userId: req.userId,
+    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
+  });
   res.json({ success: true, id });
 });
 
-module.exports = { getAll, create, update, remove };
+/**
+ * DELETE /api/sasaran/bulk
+ * Body: { ids: [1, 2, 3, ...] }
+ * RBAC: requireAdminOnly (Admin / Super Admin saja)
+ */
+const bulkDelete = handle(async (req, res) => {
+  const { ids } = req.body;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'Body harus berisi array "ids" yang tidak kosong' });
+  }
+  if (ids.length > 500) {
+    return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
+  }
+  const result = await SasaranService.bulkDeleteSasaran(ids, {
+    userId: req.userId,
+    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
+  });
+  res.json({ success: true, deleted: result.deleted, ids: result.ids });
+});
+
+module.exports = { getAll, create, update, remove, bulkDelete };
