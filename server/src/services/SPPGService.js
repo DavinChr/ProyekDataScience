@@ -14,8 +14,8 @@ async function getAll(aktif) {
  * @returns {{ data: object }|{ conflict: object }}
  */
 async function createSPPG({ userId, id_kelurahan, nama, nama_kepala, alamat,
-                             latitude, longitude, waktu_masak,
-                             waktu_mulai_distribusi, waktu_selesai_distribusi }) {
+  latitude, longitude, waktu_masak,
+  waktu_mulai_distribusi, waktu_selesai_distribusi }) {
   const existing = await SPPGRepo.findDuplicateByName(nama);
   if (existing) {
     return {

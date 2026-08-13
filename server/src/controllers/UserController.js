@@ -104,10 +104,11 @@ const createUser = handle(async (req, res) => {
   const hashedPw = await hash(password, 12);
   const inserted = await pool.query(
     `INSERT INTO users (id_role, username, email, password, isactive, is_first_login)
-     VALUES ($1, $2, $3, $4, TRUE, FALSE)
+     VALUES ($1, $2, $3, $4, TRUE, TRUE)
      RETURNING id_user, username, email`,
     [roleId, username, email || `${username}@mbg.local`, hashedPw]
   );
+
 
   res.status(201).json({
     success: true,

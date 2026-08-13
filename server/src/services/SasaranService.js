@@ -13,7 +13,7 @@ async function getAll(aktif, id_sppg) {
  * @returns {{ data: object }|{ conflict: object }}
  */
 async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
-                                latitude, longitude, jumlahporsi }) {
+  latitude, longitude, jumlahporsi }) {
   const existing = await SasaranRepo.findDuplicate(nama, id_sppg);
   if (existing) {
     return {
@@ -27,14 +27,14 @@ async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
   }
 
   const row = await SasaranRepo.create({
-    id_sppg:      id_sppg || null,
+    id_sppg: id_sppg || null,
     id_kelurahan: id_kelurahan || null,
-    id_lokasi:    id_lokasi || null,
-    nama:         nama.trim(),
-    alamat:       alamat.trim(),
-    latitude:     latitude || null,
-    longitude:    longitude || null,
-    jumlahporsi:  jumlahporsi || null,
+    id_lokasi: id_lokasi || null,
+    nama: nama.trim(),
+    alamat: alamat.trim(),
+    latitude: latitude || null,
+    longitude: longitude || null,
+    jumlahporsi: jumlahporsi || null,
   });
   return { data: row };
 }

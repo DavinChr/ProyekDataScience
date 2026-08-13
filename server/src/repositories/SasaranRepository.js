@@ -9,9 +9,9 @@ const pool = require('../database/connection');
  */
 async function findAll(aktif, id_sppg) {
   let whereClause = 'sa.datedeleted IS NULL';
-  if (aktif === 'true')  whereClause += ' AND sa.isactive = TRUE';
+  if (aktif === 'true') whereClause += ' AND sa.isactive = TRUE';
   if (aktif === 'false') whereClause += ' AND sa.isactive = FALSE';
-  if (id_sppg)           whereClause += ` AND sa.id_sppg = ${parseInt(id_sppg)}`;
+  if (id_sppg) whereClause += ` AND sa.id_sppg = ${parseInt(id_sppg)}`;
 
   const result = await pool.query(`
     SELECT
@@ -86,7 +86,7 @@ async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_s
     WHERE id_sasaran = $10 AND datedeleted IS NULL
     RETURNING *
   `, [nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, tanggal_pemberian,
-      isactive !== undefined ? isactive : null, id]);
+    isactive !== undefined ? isactive : null, id]);
   return result.rows[0] || null;
 }
 
@@ -132,7 +132,7 @@ async function upsertBatch(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
 
   let inserted = 0;
-  let updated  = 0;
+  let updated = 0;
 
   for (const row of rows) {
     const res = await client.query(`
@@ -147,17 +147,17 @@ async function upsertBatch(client, rows) {
         statuschangedat = NOW()
       RETURNING (xmax = 0) AS is_insert
     `, [
-      row.id_sppg      || null,
+      row.id_sppg || null,
       row.id_kelurahan || null,
       row.nama,
-      row.alamat       || row.nama,
-      row.latitude     != null && !isNaN(row.latitude)  ? row.latitude  : null,
-      row.longitude    != null && !isNaN(row.longitude) ? row.longitude : null,
-      row.jumlahporsi  != null ? parseInt(row.jumlahporsi) : null,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
+      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
+      row.jumlahporsi != null ? parseInt(row.jumlahporsi) : null,
     ]);
 
     if (res.rows[0]?.is_insert) inserted++;
-    else                         updated++;
+    else updated++;
   }
 
   return { inserted, updated };

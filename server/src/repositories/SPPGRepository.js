@@ -8,7 +8,7 @@ const pool = require('../database/connection');
  */
 async function findAll(aktif) {
   let whereClause = 's.datedeleted IS NULL';
-  if (aktif === 'true')  whereClause += ' AND s.isactive = TRUE';
+  if (aktif === 'true') whereClause += ' AND s.isactive = TRUE';
   if (aktif === 'false') whereClause += ' AND s.isactive = FALSE';
 
   const result = await pool.query(`
@@ -56,8 +56,8 @@ async function findDuplicateByName(nama) {
  * Insert a new SPPG. Returns the created row.
  */
 async function create({ userId, id_kelurahan, nama, nama_kepala, alamat, latitude, longitude,
-                        waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
-                        nama_yayasan, email_kepala, nohp_kepala }) {
+  waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
+  nama_yayasan, email_kepala, nohp_kepala }) {
   const result = await pool.query(`
     INSERT INTO sppg (id_user, id_kelurahan, nama, nama_kepala, alamat, latitude, longitude,
                       waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, 
@@ -65,8 +65,8 @@ async function create({ userId, id_kelurahan, nama, nama_kepala, alamat, latitud
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, TRUE)
     RETURNING *
   `, [userId, id_kelurahan, nama, nama_kepala, alamat, latitude, longitude,
-      waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
-      nama_yayasan, email_kepala, nohp_kepala]);
+    waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
+    nama_yayasan, email_kepala, nohp_kepala]);
   return result.rows[0];
 }
 
@@ -74,8 +74,8 @@ async function create({ userId, id_kelurahan, nama, nama_kepala, alamat, latitud
  * Update an existing SPPG by id. Returns updated row or null (not found).
  */
 async function update(id, { nama, nama_kepala, alamat, latitude, longitude, id_kelurahan,
-                             waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, isactive,
-                             nama_yayasan, email_kepala, nohp_kepala }) {
+  waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, isactive,
+  nama_yayasan, email_kepala, nohp_kepala }) {
   const result = await pool.query(`
     UPDATE sppg SET
       nama = COALESCE($1, nama),
@@ -95,10 +95,10 @@ async function update(id, { nama, nama_kepala, alamat, latitude, longitude, id_k
     WHERE id_sppg = $14 AND datedeleted IS NULL
     RETURNING *
   `, [nama, nama_kepala, alamat, latitude, longitude, id_kelurahan,
-      waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
-      isactive !== undefined ? isactive : null,
-      nama_yayasan, email_kepala, nohp_kepala,
-      id]);
+    waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
+    isactive !== undefined ? isactive : null,
+    nama_yayasan, email_kepala, nohp_kepala,
+    id]);
   return result.rows[0] || null;
 }
 
@@ -143,7 +143,7 @@ async function upsertBatch(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
 
   let inserted = 0;
-  let updated  = 0;
+  let updated = 0;
 
   for (const row of rows) {
     const res = await client.query(`
@@ -160,14 +160,14 @@ async function upsertBatch(client, rows) {
     `, [
       row.id_kelurahan || null,
       row.nama,
-      row.nama_kepala  || null,
-      row.alamat       || row.nama,
-      row.latitude     != null && !isNaN(row.latitude)  ? row.latitude  : null,
-      row.longitude    != null && !isNaN(row.longitude) ? row.longitude : null,
+      row.nama_kepala || null,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
+      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
     ]);
 
     if (res.rows[0]?.is_insert) inserted++;
-    else                         updated++;
+    else updated++;
   }
 
   return { inserted, updated };

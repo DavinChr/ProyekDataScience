@@ -1,8 +1,8 @@
 // controllers/SasaranController.js — Thin handler for Sasaran endpoints
 // ─────────────────────────────────────────────────────────────────────────────
-const { handle }                                          = require('../middleware/errorHandler');
+const { handle } = require('../middleware/errorHandler');
 const { validateSasaranInput, validateSasaranUpdateFields } = require('../validators/sasaran.validator');
-const SasaranService                                      = require('../services/SasaranService');
+const SasaranService = require('../services/SasaranService');
 
 /**
  * GET /api/sasaran
@@ -19,13 +19,13 @@ const getAll = handle(async (req, res) => {
  */
 const create = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, jumlahporsi,
-          id_sppg, id_kelurahan, id_lokasi } = req.body;
+    id_sppg, id_kelurahan, id_lokasi } = req.body;
 
   const errors = validateSasaranInput(req.body);
   if (errors.length > 0) {
     return res.status(400).json({
-      error:  errors[0].message,
-      field:  errors[0].field,
+      error: errors[0].message,
+      field: errors[0].field,
       detail: errors.map(e => `${e.field}: ${e.message}`).join('; '),
     });
   }
@@ -45,7 +45,7 @@ const create = handle(async (req, res) => {
 const update = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, jumlahporsi,
-          id_sppg, id_kelurahan, isactive } = req.body;
+    id_sppg, id_kelurahan, isactive } = req.body;
 
   const fieldError = validateSasaranUpdateFields({ latitude, longitude, jumlahporsi });
   if (fieldError) return res.status(400).json(fieldError);

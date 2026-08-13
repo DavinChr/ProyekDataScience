@@ -49,6 +49,9 @@ server/storage/
 !server/storage/database/migration/*.sql
 !server/storage/database/schema/
 !server/storage/database/schema/*.sql
+# Exception: keep backup folder structure but not backup files themselves
+!server/storage/backups/
+!server/storage/backups/.gitkeep
 
 # Folder generate
 dist/
