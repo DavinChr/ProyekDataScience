@@ -173,7 +173,7 @@ function Pagination({ page, total, onSet }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // TABEL STATUS SPPG
 // ══════════════════════════════════════════════════════════════════════════════
-function SPPGStatusTable({ sppgData, sppgBebanMap }) {
+function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
   const { user } = useAuth();
   const { refetch, addToast } = useDataWarehouse();
   const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
@@ -529,7 +529,7 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // TABEL STATUS SEKOLAH / SASARAN
 // ══════════════════════════════════════════════════════════════════════════════
-function SekolahStatusTable({ sekolahData, sppgData }) {
+function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
   const { user } = useAuth();
   const { refetch, addToast } = useDataWarehouse();
   const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
@@ -906,11 +906,29 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
 // MAIN COMPONENT: StatusTablePage
 // ══════════════════════════════════════════════════════════════════════════════
 export default function StatusTablePage() {
-  const { visibleSPPGForTable, visibleSekolahForTable, sppgBebanMap } = useDataWarehouse();
+  const { sppgData = [], sekolahData = [], sppgBebanMap = {} } = useDataWarehouse();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('SPPG');
 
   const isKepala = user?.role === 'Kepala SPPG';
+
+  const visibleSPPGForTable = useMemo(() => {
+    if (!sppgData) return [];
+    if (isKepala && user?.username) {
+      const q = user.username.toLowerCase();
+      return sppgData.filter(s => (s.namaKa || '').toLowerCase().includes(q));
+    }
+    return sppgData;
+  }, [sppgData, isKepala, user]);
+
+  const visibleSekolahForTable = useMemo(() => {
+    if (!sekolahData) return [];
+    if (isKepala && visibleSPPGForTable.length > 0) {
+      const sppgNames = new Set(visibleSPPGForTable.map(s => s.nama));
+      return sekolahData.filter(s => sppgNames.has(s.namaSPPG));
+    }
+    return sekolahData;
+  }, [sekolahData, visibleSPPGForTable, isKepala]);
 
   return (
     <div className="space-y-5">
