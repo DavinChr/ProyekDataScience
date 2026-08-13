@@ -42,7 +42,7 @@ server/.env
 server/.env.local
 server/node_modules/
 server/uploads/
-server/storage/
+server/storage/*
 # Exception: migration SQL files must be tracked in version control
 !server/storage/database/
 !server/storage/database/migration/

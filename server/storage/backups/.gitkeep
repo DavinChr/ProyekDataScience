@@ -1,0 +1,2 @@
+# Folder ini digunakan untuk menyimpan snapshot backup database (Point-in-Time Restore)
+# File backup yang tersimpan di sini tidak boleh di-commit ke git (sudah ada di .gitignore)
