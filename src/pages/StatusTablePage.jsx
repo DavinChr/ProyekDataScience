@@ -1,11 +1,12 @@
 /**
- * StatusTablePage.jsx — Tabel Status SPPG & Sekolah
+ * StatusTablePage.jsx — Tabel Status SPPG & Sekolah (dengan Fitur Bulk Delete)
  * ─────────────────────────────────────────────────────────────────────────────
  * Dua tabel status profesional yang menampilkan:
  *   SPPG Table   → Nama, Kepala, Kecamatan, Kelurahan, Koordinat, Status Operasional, Beban Siswa
  *   Sekolah Table→ Nama, SPPG Pengirim, Kecamatan, Siswa, Koordinat, Status Operasional
  *
- * Fitur: Search, Filter status, Sort column, Pagination, Badge berwarna.
+ * Fitur: Search, Filter status, Sort column, Pagination, Badge berwarna,
+ *        DAN BULK DELETE MASSAL untuk Admin / Super Admin.
  * Digunakan oleh: AdminDashboard (case 'Status Data')
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -13,6 +14,7 @@
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../api/apiClient';
 
 const PAGE_SIZE = 20;
 
@@ -36,17 +38,8 @@ function StatusBadge({ active }) {
   );
 }
 
-/**
- * Menganalisis kelengkapan data satu baris (SPPG atau Sekolah).
- * Mengembalikan array string berisi nama field yang BELUM terisi.
- *
- * @param {object} row   — baris data
- * @param {'sppg'|'sekolah'} type
- * @returns {{ issues: string[], isComplete: boolean, score: number }}
- */
 function getDataIssues(row, type = 'sppg') {
   const issues = [];
-
   const hasCoord  = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
   const hasAlamat = row.alamat && String(row.alamat).trim().length > 2;
 
@@ -69,10 +62,6 @@ function getDataIssues(row, type = 'sppg') {
   return { issues, isComplete: issues.length === 0, score };
 }
 
-/**
- * Render chip-chip merah untuk setiap field yang belum lengkap.
- * Jika tidak ada masalah, tampilkan badge hijau "Lengkap".
- */
 function DataStatusBadges({ row, type }) {
   const { issues, isComplete, score } = getDataIssues(row, type);
   if (isComplete) {
@@ -86,7 +75,6 @@ function DataStatusBadges({ row, type }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      {/* Progress bar */}
       <div className="flex items-center gap-1.5">
         <div className="flex-1 h-1 rounded-full" style={{ background: 'var(--border-subtle)' }}>
           <div className="h-1 rounded-full transition-all"
@@ -99,7 +87,6 @@ function DataStatusBadges({ row, type }) {
           {score}%
         </span>
       </div>
-      {/* Issue chips */}
       <div className="flex flex-wrap gap-1">
         {issues.map(issue => (
           <span key={issue}
@@ -113,16 +100,9 @@ function DataStatusBadges({ row, type }) {
   );
 }
 
-// ── Koordinat cell ────────────────────────────────────────────────────────────
 function CoordCell({ lat, lng }) {
   const hasCoord = lat && lng && !isNaN(lat) && !isNaN(lng) && Math.abs(lat) > 0.001;
-  if (!hasCoord) {
-    return (
-      <span className="italic text-[10px]" style={{ color: 'var(--text-muted)' }}>
-        —
-      </span>
-    );
-  }
+  if (!hasCoord) return <span className="italic text-[10px]" style={{ color: 'var(--text-muted)' }}>—</span>;
   return (
     <span className="font-mono text-[10px]" style={{ color: '#22c55e' }}>
       {Number(lat).toFixed(5)}, {Number(lng).toFixed(5)}
@@ -130,13 +110,11 @@ function CoordCell({ lat, lng }) {
   );
 }
 
-// ── Sort icon ─────────────────────────────────────────────────────────────────
 function SortIcon({ active, dir }) {
   if (!active) return <span style={{ opacity: 0.3 }}>↕</span>;
   return <span>{dir === 'asc' ? '↑' : '↓'}</span>;
 }
 
-// ── Sortable TH ──────────────────────────────────────────────────────────────
 function SortTh({ label, sortKey, current, dir, onSort, color }) {
   const isActive = current === sortKey;
   return (
@@ -153,7 +131,6 @@ function SortTh({ label, sortKey, current, dir, onSort, color }) {
   );
 }
 
-// ── Pagination ────────────────────────────────────────────────────────────────
 function Pagination({ page, total, onSet }) {
   if (total <= 1) return null;
   return (
@@ -197,12 +174,22 @@ function Pagination({ page, total, onSet }) {
 // TABEL STATUS SPPG
 // ══════════════════════════════════════════════════════════════════════════════
 function SPPGStatusTable({ sppgData, sppgBebanMap }) {
+  const { user } = useAuth();
+  const { refetch, addToast } = useDataWarehouse();
+  const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
+
   const [search, setSearch]           = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterKec, setFilterKec]     = useState('');
+  const [filterKelengkapan, setFilterKelengkapan] = useState('');
   const [sortKey, setSortKey]         = useState('nama');
   const [sortDir, setSortDir]         = useState('asc');
   const [page, setPage]               = useState(0);
+
+  // Bulk Delete selection
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const accentColor = '#D4AF37'; // SPPG: emas
 
@@ -216,7 +203,6 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
     aktif:     sppgData.filter(s => s.isActive !== false).length,
     hasCoord:  sppgData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
     kecamatan: new Set(sppgData.map(s => s.kecamatan).filter(Boolean)).size,
-    // Statistik kelengkapan data
     noKoord:   sppgData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
     noAlamat:  sppgData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
     noKepala:  sppgData.filter(s => !s.namaKa  || String(s.namaKa ).trim() === '').length,
@@ -229,15 +215,12 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
     setPage(0);
   };
 
-  const [filterKelengkapan, setFilterKelengkapan] = useState('');
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return sppgData.filter(s => {
       if (filterKec && s.kecamatan !== filterKec) return false;
       if (filterStatus === 'aktif'       && s.isActive === false) return false;
       if (filterStatus === 'tidak_aktif' && s.isActive !== false) return false;
-      // Filter kelengkapan data
       if (filterKelengkapan) {
         const { issues } = getDataIssues(s, 'sppg');
         if (filterKelengkapan === 'lengkap'    && issues.length > 0) return false;
@@ -277,12 +260,49 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
   const pageData   = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const colProps   = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
 
-  const colProps = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
+  // Checkbox handlers
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      const idsOnPage = pageData.map(s => s.id);
+      setSelectedIds(prev => [...new Set([...prev, ...idsOnPage])]);
+    } else {
+      const idsOnPage = new Set(pageData.map(s => s.id));
+      setSelectedIds(prev => prev.filter(id => !idsOnPage.has(id)));
+    }
+  };
+
+  const handleSelectRow = (id) => {
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setDeleting(true);
+    try {
+      const res = await apiFetch('/sppg/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      if (addToast) addToast(`Berhasil menghapus ${res.deleted} data SPPG.`, 'success');
+      setSelectedIds([]);
+      setShowConfirmModal(false);
+      refetch();
+    } catch (err) {
+      if (addToast) addToast(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const allPageSelected = pageData.length > 0 && pageData.every(s => selectedIds.includes(s.id));
 
   return (
     <div className="space-y-4">
-      {/* Stat cards — ditambahkan ringkasan kelengkapan data */}
+      {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Total SPPG',        value: stats.total,     icon: '🏭', color: accentColor },
@@ -290,9 +310,7 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
           { label: 'Tanpa Koordinat',   value: stats.noKoord,   icon: '📍', color: '#ef4444'  },
           { label: 'Tanpa Alamat',      value: stats.noAlamat,  icon: '🏠', color: '#f59e0b'  },
         ].map(({ label, value, icon, color }) => (
-          <div key={label} className="glass-card rounded-2xl p-4 cursor-pointer transition-all"
-            style={{ opacity: 1 }}
-            title={`Klik untuk filter: ${label}`}>
+          <div key={label} className="glass-card rounded-2xl p-4">
             <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
               <span>{icon}</span>{label}
             </p>
@@ -301,27 +319,43 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
         ))}
       </div>
 
+      {/* Bulk Action Bar (tampil jika ada baris di-centang) */}
+      {canBulkDelete && selectedIds.length > 0 && (
+        <div className="flex items-center justify-between px-5 py-3 rounded-2xl border"
+          style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span>⚠️ Terpilih <strong className="font-extrabold">{selectedIds.length}</strong> SPPG</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold border border-current opacity-70 hover:opacity-100">
+              Batal
+            </button>
+            <button
+              onClick={() => setShowConfirmModal(true)}
+              className="px-4 py-1.5 rounded-xl text-xs font-bold text-white shadow-lg bg-red-500 hover:bg-red-600 transition-all flex items-center gap-1.5">
+              🚨 Hapus Massal ({selectedIds.length})
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="glass-card rounded-2xl p-4">
         <div className="flex flex-col md:flex-row gap-3 items-start md:items-center flex-wrap">
-          {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
             <input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }}
-              placeholder="Cari nama SPPG, kepala, kecamatan…"
+              placeholder="Cari nama SPPG, kepala, kecamatan..."
               className="w-full pl-9 pr-3 py-2 text-xs rounded-xl focus:outline-none"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
           </div>
-          {/* Kecamatan */}
           <select value={filterKec} onChange={e => { setFilterKec(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
             <option value="">Semua Kecamatan</option>
             {kecList.map(k => <option key={k} value={k}>{k}</option>)}
           </select>
-          {/* Status */}
           <select value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -329,7 +363,6 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
             <option value="aktif">Aktif</option>
             <option value="tidak_aktif">Tidak Aktif</option>
           </select>
-          {/* Kelengkapan data */}
           <select value={filterKelengkapan} onChange={e => { setFilterKelengkapan(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -340,7 +373,6 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
             <option value="no_alamat">🏠 Tanpa Alamat</option>
             <option value="no_kepala">👤 Tanpa Nama Kepala</option>
           </select>
-          {/* Reset */}
           {(search || filterKec || filterStatus || filterKelengkapan) && (
             <button onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setFilterKelengkapan(''); setPage(0); }}
               className="px-4 py-2 text-xs font-bold rounded-xl transition-all"
@@ -360,6 +392,16 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: `rgba(212,175,55,0.07)`, borderBottom: `2px solid rgba(212,175,55,0.25)` }}>
+                {canBulkDelete && (
+                  <th className="py-3 px-3 text-center w-10">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={handleSelectAll}
+                      className="rounded cursor-pointer"
+                    />
+                  </th>
+                )}
                 <SortTh label="No"              sortKey="id"       {...colProps} />
                 <SortTh label="Nama SPPG"       sortKey="nama"     {...colProps} />
                 <SortTh label="Kepala SPPG"     sortKey="namaKa"   {...colProps} />
@@ -373,7 +415,6 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: accentColor }}>
                   Alamat
                 </th>
-                {/* Kolom kelengkapan data */}
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black whitespace-nowrap"
                   style={{ color: '#ef4444', minWidth: '140px' }}>
                   ⚠️ Kelengkapan Data
@@ -383,7 +424,7 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
             <tbody>
               {pageData.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+                  <td colSpan={canBulkDelete ? 11 : 10} className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
                     <div className="flex flex-col items-center gap-2">
                       <span className="text-3xl">🏭</span>
                       <span>Tidak ada data yang cocok</span>
@@ -392,14 +433,23 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
                 </tr>
               ) : pageData.map((s, i) => {
                 const beban = sppgBebanMap[s.nama] || 0;
-                const rowBg = i % 2 === 0 ? 'transparent' : 'rgba(212,175,55,0.02)';
+                const isSelected = selectedIds.includes(s.id);
+                const rowBg = isSelected ? 'rgba(239,68,68,0.08)' : (i % 2 === 0 ? 'transparent' : 'rgba(212,175,55,0.02)');
                 const isAktif = s.isActive !== false;
                 return (
                   <tr key={s.id}
                     className="border-b transition-colors"
-                    style={{ borderColor: 'var(--border-subtle)', background: rowBg }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,175,55,0.04)'}
-                    onMouseLeave={e => e.currentTarget.style.background = rowBg}>
+                    style={{ borderColor: 'var(--border-subtle)', background: rowBg }}>
+                    {canBulkDelete && (
+                      <td className="py-3 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleSelectRow(s.id)}
+                          className="rounded cursor-pointer"
+                        />
+                      </td>
+                    )}
                     <td className="py-3 px-3 text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
                       {page * PAGE_SIZE + i + 1}
                     </td>
@@ -430,7 +480,6 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
                         ? <span className="truncate block" title={s.alamat}>{s.alamat}</span>
                         : <span className="italic opacity-50">—</span>}
                     </td>
-                    {/* Kolom kelengkapan data */}
                     <td className="py-3 px-3" style={{ minWidth: '150px' }}>
                       <DataStatusBadges row={s} type="sppg" />
                     </td>
@@ -444,44 +493,82 @@ function SPPGStatusTable({ sppgData, sppgBebanMap }) {
           <Pagination page={page} total={totalPages} onSet={setPage} />
         </div>
       </div>
+
+      {/* Confirmation Modal Bulk Delete SPPG */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+          <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/30 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
+            <h3 className="text-sm font-bold text-red-500 flex items-center gap-2">
+              🚨 Konfirmasi Hapus Massal SPPG
+            </h3>
+            <p className="text-xs text-gray-300 leading-relaxed">
+              Apakah Anda yakin ingin menghapus <strong className="text-red-400 font-extrabold">{selectedIds.length} SPPG</strong> yang dipilih?
+              Data akan di-soft-delete dan dapat dipulihkan melalui fitur PITR Backup.
+            </p>
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => setShowConfirmModal(false)}
+                className="w-1/2 py-2.5 rounded-xl text-xs font-bold border"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                Batal
+              </button>
+              <button
+                onClick={handleBulkDelete}
+                disabled={deleting}
+                className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg">
+                {deleting ? 'Menghapus...' : 'Ya, Hapus Massal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// TABEL STATUS SEKOLAH
+// TABEL STATUS SEKOLAH / SASARAN
 // ══════════════════════════════════════════════════════════════════════════════
 function SekolahStatusTable({ sekolahData, sppgData }) {
-  const [search, setSearch]           = useState('');
-  const [filterSPPG, setFilterSPPG]   = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
-  const [filterKec, setFilterKec]     = useState('');
-  const [sortKey, setSortKey]         = useState('nama');
-  const [sortDir, setSortDir]         = useState('asc');
-  const [page, setPage]               = useState(0);
+  const { user } = useAuth();
+  const { refetch, addToast } = useDataWarehouse();
+  const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
+
+  const [search, setSearch]             = useState('');
+  const [filterSPPG, setFilterSPPG]     = useState('');
+  const [filterKec, setFilterKec]       = useState('');
+  const [filterStatus, setFilterStatus]   = useState('');
+  const [filterKelengkapan, setFilterKelengkapan] = useState('');
+  const [sortKey, setSortKey]           = useState('nama');
+  const [sortDir, setSortDir]           = useState('asc');
+  const [page, setPage]                 = useState(0);
+
+  // Bulk Delete selection
+  const [selectedIds, setSelectedIds]   = useState([]);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [deleting, setDeleting]         = useState(false);
 
   const accentColor = '#60A5FA'; // Sekolah: biru
-
-  const sppgNames = useMemo(() =>
-    [...new Set(sekolahData.map(s => s.namaSPPG).filter(Boolean))].sort(),
-    [sekolahData]
-  );
 
   const kecList = useMemo(() =>
     [...new Set(sekolahData.map(s => s.kecamatan).filter(Boolean))].sort(),
     [sekolahData]
   );
 
+  const sppgNames = useMemo(() =>
+    [...new Set(sekolahData.map(s => s.namaSPPG).filter(Boolean))].sort(),
+    [sekolahData]
+  );
+
   const stats = useMemo(() => ({
-    total:        sekolahData.length,
-    aktif:        sekolahData.filter(s => s.isActive !== false).length,
-    totalSiswa:   sekolahData.reduce((acc, s) => acc + (s.jumlahSiswa || 0), 0),
-    hasCoord:     sekolahData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
-    // Statistik kelengkapan
-    noKoord:   sekolahData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
-    noAlamat:  sekolahData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
-    noSiswa:   sekolahData.filter(s => !s.jumlahSiswa || s.jumlahSiswa <= 0).length,
-    lengkap:   sekolahData.filter(s => getDataIssues(s, 'sekolah').isComplete).length,
+    total:    sekolahData.length,
+    aktif:    sekolahData.filter(s => s.isActive !== false).length,
+    hasCoord: sekolahData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
+    noKoord:  sekolahData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
+    noAlamat: sekolahData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
+    noSiswa:  sekolahData.filter(s => !s.jumlahSiswa || s.jumlahSiswa <= 0).length,
+    noSPPG:   sekolahData.filter(s => !s.namaSPPG || String(s.namaSPPG).trim() === '').length,
+    lengkap:  sekolahData.filter(s => getDataIssues(s, 'sekolah').isComplete).length,
   }), [sekolahData]);
 
   const handleSort = (key) => {
@@ -490,13 +577,11 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
     setPage(0);
   };
 
-  const [filterKelengkapan, setFilterKelengkapan] = useState('');
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return sekolahData.filter(s => {
       if (filterSPPG && s.namaSPPG !== filterSPPG) return false;
-      if (filterKec  && s.kecamatan !== filterKec) return false;
+      if (filterKec  && s.kecamatan !== filterKec)  return false;
       if (filterStatus === 'aktif'       && s.isActive === false) return false;
       if (filterStatus === 'tidak_aktif' && s.isActive !== false) return false;
       if (filterKelengkapan) {
@@ -539,12 +624,49 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
   const pageData   = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const colProps   = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
 
-  const colProps = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
+  // Checkbox handlers
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      const idsOnPage = pageData.map(s => s.id);
+      setSelectedIds(prev => [...new Set([...prev, ...idsOnPage])]);
+    } else {
+      const idsOnPage = new Set(pageData.map(s => s.id));
+      setSelectedIds(prev => prev.filter(id => !idsOnPage.has(id)));
+    }
+  };
+
+  const handleSelectRow = (id) => {
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setDeleting(true);
+    try {
+      const res = await apiFetch('/sasaran/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      if (addToast) addToast(`Berhasil menghapus ${res.deleted} data Sasaran.`, 'success');
+      setSelectedIds([]);
+      setShowConfirmModal(false);
+      refetch();
+    } catch (err) {
+      if (addToast) addToast(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const allPageSelected = pageData.length > 0 && pageData.every(s => selectedIds.includes(s.id));
 
   return (
     <div className="space-y-4">
-      {/* Stat cards Sekolah — kelengkapan data */}
+      {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Total Sekolah',    value: stats.total,    icon: '🏫', color: accentColor },
@@ -561,20 +683,37 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
         ))}
       </div>
 
+      {/* Bulk Action Bar */}
+      {canBulkDelete && selectedIds.length > 0 && (
+        <div className="flex items-center justify-between px-5 py-3 rounded-2xl border"
+          style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span>⚠️ Terpilih <strong className="font-extrabold">{selectedIds.length}</strong> Sekolah</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold border border-current opacity-70 hover:opacity-100">
+              Batal
+            </button>
+            <button
+              onClick={() => setShowConfirmModal(true)}
+              className="px-4 py-1.5 rounded-xl text-xs font-bold text-white shadow-lg bg-red-500 hover:bg-red-600 transition-all flex items-center gap-1.5">
+              🚨 Hapus Massal ({selectedIds.length})
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="glass-card rounded-2xl p-4">
         <div className="flex flex-col md:flex-row gap-3 items-start md:items-center flex-wrap">
-          {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
             <input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }}
-              placeholder="Cari nama sekolah, SPPG, kecamatan…"
+              placeholder="Cari nama sekolah, SPPG, kecamatan..."
               className="w-full pl-9 pr-3 py-2 text-xs rounded-xl focus:outline-none"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
           </div>
-          {/* SPPG filter */}
           <select value={filterSPPG} onChange={e => { setFilterSPPG(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer max-w-[200px]"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -583,14 +722,12 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
               <option key={n} value={n}>{n.replace('SPPG Kota Bandung ', '')}</option>
             ))}
           </select>
-          {/* Kecamatan */}
           <select value={filterKec} onChange={e => { setFilterKec(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
             <option value="">Semua Kecamatan</option>
             {kecList.map(k => <option key={k} value={k}>{k}</option>)}
           </select>
-          {/* Status */}
           <select value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -598,7 +735,6 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
             <option value="aktif">Aktif</option>
             <option value="tidak_aktif">Tidak Aktif</option>
           </select>
-          {/* Kelengkapan data */}
           <select value={filterKelengkapan} onChange={e => { setFilterKelengkapan(e.target.value); setPage(0); }}
             className="px-3 py-2 text-xs rounded-xl focus:outline-none cursor-pointer"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -610,7 +746,6 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
             <option value="no_siswa">👨‍🎓 Tanpa Jml Siswa</option>
             <option value="no_sppg">🏭 Tanpa SPPG Pengirim</option>
           </select>
-          {/* Reset */}
           {(search || filterSPPG || filterKec || filterStatus || filterKelengkapan) && (
             <button onClick={() => { setSearch(''); setFilterSPPG(''); setFilterKec(''); setFilterStatus(''); setFilterKelengkapan(''); setPage(0); }}
               className="px-4 py-2 text-xs font-bold rounded-xl transition-all"
@@ -630,6 +765,16 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: 'rgba(96,165,250,0.07)', borderBottom: '2px solid rgba(96,165,250,0.25)' }}>
+                {canBulkDelete && (
+                  <th className="py-3 px-3 text-center w-10">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={handleSelectAll}
+                      className="rounded cursor-pointer"
+                    />
+                  </th>
+                )}
                 <SortTh label="No"           sortKey="id"          {...colProps} />
                 <SortTh label="Nama Sekolah" sortKey="nama"        {...colProps} />
                 <SortTh label="SPPG Pengirim" sortKey="namaSPPG"   {...colProps} />
@@ -643,7 +788,6 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: accentColor }}>
                   Alamat
                 </th>
-                {/* Kolom Kelengkapan Data */}
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black whitespace-nowrap"
                   style={{ color: '#ef4444', minWidth: '150px' }}>
                   ⚠️ Kelengkapan Data
@@ -653,7 +797,7 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
             <tbody>
               {pageData.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+                  <td colSpan={canBulkDelete ? 11 : 10} className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
                     <div className="flex flex-col items-center gap-2">
                       <span className="text-3xl">🏫</span>
                       <span>Tidak ada data yang cocok</span>
@@ -661,14 +805,23 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
                   </td>
                 </tr>
               ) : pageData.map((s, i) => {
-                const rowBg = i % 2 === 0 ? 'transparent' : 'rgba(96,165,250,0.02)';
+                const isSelected = selectedIds.includes(s.id);
+                const rowBg = isSelected ? 'rgba(239,68,68,0.08)' : (i % 2 === 0 ? 'transparent' : 'rgba(96,165,250,0.02)');
                 const isAktif = s.isActive !== false;
                 return (
                   <tr key={s.id}
                     className="border-b transition-colors"
-                    style={{ borderColor: 'var(--border-subtle)', background: rowBg }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(96,165,250,0.04)'}
-                    onMouseLeave={e => e.currentTarget.style.background = rowBg}>
+                    style={{ borderColor: 'var(--border-subtle)', background: rowBg }}>
+                    {canBulkDelete && (
+                      <td className="py-3 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleSelectRow(s.id)}
+                          className="rounded cursor-pointer"
+                        />
+                      </td>
+                    )}
                     <td className="py-3 px-3 text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
                       {page * PAGE_SIZE + i + 1}
                     </td>
@@ -677,10 +830,14 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
                         {s.nama}
                       </p>
                     </td>
-                    <td className="py-3 px-3 text-[11px] max-w-[160px] truncate" title={s.namaSPPG} style={{ color: 'var(--text-muted)' }}>
-                      {(s.namaSPPG || '—').replace('SPPG Kota Bandung ', '')}
+                    <td className="py-3 px-3 text-xs max-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
+                      {s.namaSPPG ? (
+                        <span className="truncate block" title={s.namaSPPG}>{s.namaSPPG.replace('SPPG Kota Bandung ', '')}</span>
+                      ) : (
+                        <span className="italic opacity-50 text-red-400">— Tanpa SPPG —</span>
+                      )}
                     </td>
-                    <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
+                    <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan}</td>
                     <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                     <td className="py-3 px-3">
                       <StatusBadge active={isAktif} />
@@ -694,13 +851,12 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
                     <td className="py-3 px-3">
                       <CoordCell lat={s.lat} lng={s.lng} />
                     </td>
-                    <td className="py-3 px-3 text-xs max-w-[180px]" style={{ color: 'var(--text-muted)' }}>
+                    <td className="py-3 px-3 text-xs max-w-[160px]" style={{ color: 'var(--text-muted)' }}>
                       {s.alamat
                         ? <span className="truncate block" title={s.alamat}>{s.alamat}</span>
                         : <span className="italic opacity-50">—</span>}
                     </td>
-                    {/* Kolom Kelengkapan Data */}
-                    <td className="py-3 px-3" style={{ minWidth: '160px' }}>
+                    <td className="py-3 px-3" style={{ minWidth: '150px' }}>
                       <DataStatusBadges row={s} type="sekolah" />
                     </td>
                   </tr>
@@ -713,40 +869,48 @@ function SekolahStatusTable({ sekolahData, sppgData }) {
           <Pagination page={page} total={totalPages} onSet={setPage} />
         </div>
       </div>
+
+      {/* Confirmation Modal Bulk Delete Sekolah */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+          <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/30 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
+            <h3 className="text-sm font-bold text-red-500 flex items-center gap-2">
+              🚨 Konfirmasi Hapus Massal Sekolah / Sasaran
+            </h3>
+            <p className="text-xs text-gray-300 leading-relaxed">
+              Apakah Anda yakin ingin menghapus <strong className="text-red-400 font-extrabold">{selectedIds.length} Sekolah</strong> yang dipilih?
+              Data akan di-soft-delete dan dapat dipulihkan melalui fitur PITR Backup.
+            </p>
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => setShowConfirmModal(false)}
+                className="w-1/2 py-2.5 rounded-xl text-xs font-bold border"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                Batal
+              </button>
+              <button
+                onClick={handleBulkDelete}
+                disabled={deleting}
+                className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg">
+                {deleting ? 'Menghapus...' : 'Ya, Hapus Massal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// MAIN EXPORT — Tab switcher SPPG / Sekolah dengan RBAC filter
+// MAIN COMPONENT: StatusTablePage
 // ══════════════════════════════════════════════════════════════════════════════
 export default function StatusTablePage() {
-  const { sppgData, sekolahData, sppgBebanMap } = useDataWarehouse();
-  const { isKepala, user } = useAuth();
+  const { visibleSPPGForTable, visibleSekolahForTable, sppgBebanMap } = useDataWarehouse();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('SPPG');
 
-  // ── RBAC: Kepala SPPG hanya melihat data SPPG miliknya & sekolah yang dinaungi ──
-  const filteredSPPG = useMemo(() => {
-    if (!isKepala || !user) return sppgData;
-    return sppgData.filter(s => {
-      // Match by sppgId (dari token login) atau nama kepala
-      if (user.sppgId && s.id === user.sppgId) return true;
-      if (user.username && s.namaKa &&
-        s.namaKa.toLowerCase().includes(user.username.toLowerCase())) return true;
-      // Fallback: jika ada field id_kepala di user object
-      if (user.id_sppg && s.id === user.id_sppg) return true;
-      return false;
-    });
-  }, [isKepala, user, sppgData]);
-
-  const filteredSekolah = useMemo(() => {
-    if (!isKepala || filteredSPPG.length === 0) return sekolahData;
-    const ownedNames = new Set(filteredSPPG.map(s => s.nama));
-    return sekolahData.filter(s => ownedNames.has(s.namaSPPG));
-  }, [isKepala, filteredSPPG, sekolahData]);
-
-  const visibleSPPGForTable = isKepala ? filteredSPPG : sppgData;
-  const visibleSekolahForTable = isKepala ? filteredSekolah : sekolahData;
+  const isKepala = user?.role === 'Kepala SPPG';
 
   return (
     <div className="space-y-5">
@@ -775,7 +939,7 @@ export default function StatusTablePage() {
             Status Data Operasional
           </h3>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Pantau status kelengkapan data dan operasional{' '}
+            Pantau status kelengkapan data, hapus massal, dan operasional{' '}
             {isKepala ? 'SPPG Anda' : 'seluruh SPPG dan Sekolah'}
           </p>
         </div>
@@ -824,4 +988,3 @@ export default function StatusTablePage() {
     </div>
   );
 }
-
