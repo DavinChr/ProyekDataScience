@@ -44,6 +44,13 @@ app.use((req, res, next) => {
 });
 
 // ── Health & Monitoring Endpoints ─────────────────────────────────────────────
+app.get('/', (req, res) => res.json({ 
+  name: 'MBG Bandung API Server',
+  status: 'running',
+  health: '/health',
+  version: '/api/version'
+}));
+
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 app.get('/api/version', (req, res) => {
