@@ -12,6 +12,11 @@ const corsOptions = {
       return callback(null, true);
     }
 
+    // Auto-allow all Cloudflare Pages domains (*.pages.dev)
+    if (/^https:\/\/[a-zA-Z0-9-]+\.pages\.dev$/.test(origin)) {
+      return callback(null, true);
+    }
+
     // In development mode, auto-allow localhost, 127.0.0.1, and local LAN IP addresses (192.168.x.x, 10.x.x.x, 172.x.x.x)
     if (NODE_ENV === 'development') {
       const isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
