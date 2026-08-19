@@ -4,9 +4,13 @@
 // Domain-specific API files import and use this — they don't construct URLs.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const envUrl = import.meta.env.VITE_API_URL;
-export const API_BASE = envUrl 
-  ? (envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`)
+const rawEnvUrl = import.meta.env.VITE_API_URL;
+let normalizedUrl = rawEnvUrl ? rawEnvUrl.trim() : "";
+if (normalizedUrl && !normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://') && !normalizedUrl.startsWith('/')) {
+  normalizedUrl = `https://${normalizedUrl}`;
+}
+export const API_BASE = normalizedUrl 
+  ? (normalizedUrl.endsWith('/api') ? normalizedUrl : `${normalizedUrl}/api`)
   : "/api";
 
 /** Read stored JWT token for Authorization header */
