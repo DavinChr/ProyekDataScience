@@ -1,10 +1,3 @@
-/**
- * @file check_koperasi.js
- * @description Skrip diagnostik untuk memeriksa data entitas koperasi yang aktif pada basis data.
- * Membantu developer atau auditor dalam mengidentifikasi potensi data ganda (anomali duplikasi nama).
- * @module ScriptsCheckKoperasi
- */
-
 require('dotenv').config();
 const { Pool } = require('pg');
 
@@ -13,13 +6,7 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false } 
 });
 
-/**
- * Menjalankan kueri inspeksi data koperasi aktif.
- *
- * @async
- * @function run
- * @returns {Promise<void>}
- */
+// Menjalankan kueri inspeksi data koperasi aktif
 async function run() {
   const dups = await pool.query(`
     SELECT id_koperasi, nama, alamat, datecreated

@@ -1,18 +1,8 @@
-/**
- * @file rateLimit.js
- * @description Konfigurasi pembatasan laju request (Rate Limiting) untuk mencegah serangan brute force,
- * spamming, dan Denial of Service (DoS) pada endpoint API.
- * @module ConfigRateLimit
- */
+// Konfigurasi pembatasan laju request (Rate Limiting) untuk menangkal brute-force dan spamming
 
 const rateLimit = require('express-rate-limit');
 
-/**
- * Rate limiter umum untuk seluruh endpoint API.
- * Membatasi setiap alamat IP maksimal 100 request dalam jendela waktu 15 menit.
- *
- * @type {import('express-rate-limit').RateLimitRequestHandler}
- */
+// Rate limiter umum untuk seluruh endpoint API (100 request / 15 menit per IP)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
@@ -21,12 +11,7 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-/**
- * Rate limiter ketat untuk endpoint autentikasi (login, register, reset password).
- * Membatasi setiap alamat IP maksimal 5 request dalam jendela waktu 15 menit untuk menangkal brute-force kata sandi.
- *
- * @type {import('express-rate-limit').RateLimitRequestHandler}
- */
+// Rate limiter ketat untuk endpoint autentikasi (5 request / 15 menit per IP)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,

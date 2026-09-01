@@ -1,18 +1,8 @@
-/**
- * @file add-dummy.js
- * @description Skrip otomasi untuk menyisipkan akun dummy pengujian ke dalam basis data.
- * Digunakan secara khusus untuk menguji alur penegakan first-login password change
- * dengan menyetel flag `is_first_login = true` dan hashing bcrypt (salt round 12).
- * @module ScriptsAddDummy
- */
-
 require('dotenv').config();
 const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
 
-/**
- * Konfigurasi koneksi PostgreSQL dengan dukungan URL cloud dan SSL toleran.
- */
+// Konfigurasi koneksi PostgreSQL
 const poolConfig = process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
@@ -26,14 +16,8 @@ const poolConfig = process.env.DATABASE_URL ? {
 
 const pool = new Pool(poolConfig);
 
-/**
- * Mengeksekusi penambahan akun dummy.
- * Menggunakan klausul ON CONFLICT DO NOTHING agar skrip bersifat idempoten (aman dijalankan berulang kali).
- *
- * @async
- * @function run
- * @returns {Promise<void>}
- */
+// Mengeksekusi penambahan akun dummy
+// Menggunakan klausul ON CONFLICT DO NOTHING agar skrip bersifat idempoten (aman dijalankan berulang kali)
 async function run() {
   try {
     // Hashing password default menggunakan bcrypt dengan cost factor 12

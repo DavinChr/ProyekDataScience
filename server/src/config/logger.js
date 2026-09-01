@@ -1,22 +1,7 @@
-/**
- * @file logger.js
- * @description Modul utilitas pencatatan log terstruktur (structured JSON logging).
- * Memformat output log ke standar JSON agar mudah diparsing oleh log aggregator (seperti Datadog, Loki, atau CloudWatch).
- * @module ConfigLogger
- */
+// Utilitas pencatatan log terstruktur berbasis format JSON
 
-/**
- * Objek logger terstruktur aplikasi.
- */
 const logger = {
-  /**
-   * Fungsi internal untuk membentuk format JSON log dan mencetaknya ke konsol sesuai level log.
-   *
-   * @param {'info'|'warn'|'error'|'debug'} level - Tingkat keparahan log.
-   * @param {string} msg - Pesan utama log.
-   * @param {Record<string, any>} [meta={}] - Metadata kontekstual tambahan (request_id, user_id, ip, durasi, dll).
-   * @returns {void}
-   */
+  // Fungsi internal untuk memformat dan mencetak log sesuai level
   log: (level, msg, meta = {}) => {
     const logEntry = {
       timestamp: new Date().toISOString(),
@@ -43,7 +28,7 @@ const logger = {
         console.error(logString);
         break;
       case 'debug':
-        // Log level debug hanya ditampilkan pada lingkungan non-produksi untuk menghemat I/O
+        // Log debug hanya ditampilkan pada mode development
         if (process.env.NODE_ENV !== 'production') {
           console.debug(logString);
         }
@@ -53,16 +38,9 @@ const logger = {
     }
   },
 
-  /** Mencatat log informasi umum */
   info: (msg, meta) => logger.log('info', msg, meta),
-
-  /** Mencatat log peringatan potensi anomali */
   warn: (msg, meta) => logger.log('warn', msg, meta),
-
-  /** Mencatat log kesalahan/exception */
   error: (msg, meta) => logger.log('error', msg, meta),
-
-  /** Mencatat log diagnostik detail untuk debugging */
   debug: (msg, meta) => logger.log('debug', msg, meta),
 };
 

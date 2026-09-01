@@ -5,7 +5,6 @@
  * Membaca berkas `.sql` secara sekuensial dari direktori `storage/database/migration/`,
  * mengeksekusi migration query di dalam transaksi database (BEGIN-COMMIT/ROLLBACK),
  * serta mencatat riwayat eksekusi pada tabel `schema_migrations`.
- * @module ScriptsMigrate
  */
 
 require('dotenv').config();
@@ -26,17 +25,11 @@ const poolConfig = process.env.DATABASE_URL ? {
 
 const pool = new Pool(poolConfig);
 
-/** Direktori sumber file migrasi SQL */
+// Direktori sumber file migrasi SQL
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'storage', 'database', 'migration');
 
-/**
- * Membuat tabel penampung riwayat migrasi (`schema_migrations`) jika belum ada.
- *
- * @async
- * @function ensureMigrationsTable
- * @param {import('pg').PoolClient} client - Klien koneksi PostgreSQL aktif.
- * @returns {Promise<void>}
- */
+// Membuat tabel penampung riwayat migrasi (`schema_migrations`) jika belum ada.
+
 async function ensureMigrationsTable(client) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -47,27 +40,13 @@ async function ensureMigrationsTable(client) {
   `);
 }
 
-/**
- * Mengambil daftar nama file migrasi yang sudah pernah diaplikasikan ke database.
- *
- * @async
- * @function getAppliedMigrations
- * @param {import('pg').PoolClient} client - Klien koneksi PostgreSQL aktif.
- * @returns {Promise<Set<string>>} Set berisi nama file yang telah selesai diaplikasikan.
- */
+// Mengambil daftar nama file migrasi yang sudah pernah diaplikasikan ke database.
 async function getAppliedMigrations(client) {
   const res = await client.query('SELECT filename FROM schema_migrations ORDER BY filename');
   return new Set(res.rows.map(r => r.filename));
 }
 
-/**
- * Membaca dan menyortir file migrasi lokal yang belum diaplikasikan ke basis data.
- *
- * @async
- * @function getPendingMigrationFiles
- * @param {Set<string>} applied - Set file yang sudah terdaftar di database.
- * @returns {Promise<string[]>} Array nama file migrasi pending yang terurut (misal 001_, 002_).
- */
+// Membaca dan menyortir file migrasi lokal yang belum diaplikasikan ke basis data.
 async function getPendingMigrationFiles(applied) {
   const allFiles = fs
     .readdirSync(MIGRATIONS_DIR)
@@ -77,17 +56,8 @@ async function getPendingMigrationFiles(applied) {
   return allFiles.filter(f => !applied.has(f));
 }
 
-/**
- * Mengeksekusi satu file migrasi di dalam transaksi atomic.
- * Jika terjadi galat sintaks atau integritas data, transaksi akan otomatis dibatalkan (ROLLBACK).
- *
- * @async
- * @function applyMigration
- * @param {import('pg').PoolClient} client - Klien koneksi PostgreSQL aktif.
- * @param {string} filename - Nama file migrasi yang akan dieksekusi.
- * @returns {Promise<void>}
- * @throws {Error} Jika query SQL di dalam file gagal dijalankan.
- */
+// Mengeksekusi satu file migrasi di dalam transaksi atomic.
+// Jika terjadi galat sintaks atau integritas data, transaksi akan otomatis dibatalkan (ROLLBACK).
 async function applyMigration(client, filename) {
   const filepath = path.join(MIGRATIONS_DIR, filename);
   const sql = fs.readFileSync(filepath, 'utf8');
@@ -109,13 +79,7 @@ async function applyMigration(client, filename) {
   }
 }
 
-/**
- * Fungsi utama orkestrasi migrasi skema basis data.
- *
- * @async
- * @function run
- * @returns {Promise<void>}
- */
+// Fungsi utama orkestrasi migrasi skema basis data.
 async function run() {
   const client = await pool.connect();
   console.log('MBG Bandung — Database Migration Runner Dimulai');

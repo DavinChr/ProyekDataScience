@@ -1,33 +1,28 @@
-/**
- * @file helmet.js
- * @description Konfigurasi middleware Helmet untuk menyetel header keamanan HTTP.
- * Membantu melindungi aplikasi dari serangan berbasis web seperti Clickjacking, Sniffing, dan XSS.
- * @module ConfigHelmet
- */
+// Konfigurasi middleware Helmet untuk menyetel header keamanan HTTP
 
 const helmet = require('helmet');
 
 module.exports = helmet({
-  // CSP dinonaktifkan di level backend agar tidak konflik dengan server development Vite/React
+  // Nonaktifkan CSP di backend agar kompatibel dengan server development Vite/React
   contentSecurityPolicy: false,
 
-  // Mengizinkan resource eksternal dimuat tanpa blokir isolasi silang
+  // Izinkan pemuatan aset eksternal tanpa isolasi silang
   crossOriginEmbedderPolicy: false,
 
-  // Mengaktifkan filter XSS bawaan browser lama
+  // Aktifkan filter proteksi XSS pada browser lama
   xssFilter: true,
 
-  // Mencegah browser menebak MIME-type di luar header Content-Type yang dideklarasikan (mencegah MIME-sniffing)
+  // Cegah MIME-sniffing oleh browser
   noSniff: true,
 
-  // HTTP Strict Transport Security (HSTS): memaksa browser selalu menggunakan koneksi HTTPS selama 1 tahun
+  // Paksa koneksi HTTPS selama 1 tahun (HSTS)
   hsts: {
     maxAge: 31536000,
     includeSubDomains: true,
     preload: true,
   },
 
-  // Mencegah aplikasi dirender di dalam <iframe> atau <frame> untuk menangkal serangan Clickjacking
+  // Cegah clickjacking dengan melarang rendering aplikasi di dalam iframe
   frameguard: {
     action: 'deny'
   }

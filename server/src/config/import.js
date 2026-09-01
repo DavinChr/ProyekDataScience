@@ -1,43 +1,33 @@
-// config/import.js — Import pipeline tuning parameters
-// ─────────────────────────────────────────────────────────────────────────────
-// All thresholds live here. Change once, takes effect everywhere.
-// ─────────────────────────────────────────────────────────────────────────────
+// Parameter konfigurasi pipeline impor data Excel / JSON
+// Seluruh batasan ambang batas didefinisikan di sini agar konsisten di seluruh sistem
 
 module.exports = {
-  /** Rows sent to the DB per batch INSERT/UPSERT call */
+  // Jumlah baris per batch query INSERT/UPSERT ke database
   CHUNK_SIZE: 100,
 
-  /** Maximum upload file size in megabytes (enforced by Multer for v1) */
+  // Batas ukuran maksimal file upload dalam Megabytes (ditegakkan oleh Multer)
   MAX_FILE_SIZE_MB: 10,
 
-  /** Maximum number of sheets allowed in a single workbook */
+  // Batas maksimal jumlah sheet di dalam satu file Excel workbook
   MAX_SHEETS: 20,
 
-  /** Maximum rows per sheet (excluding header row) */
+  // Batas maksimal baris per sheet (di luar baris header)
   MAX_ROWS_PER_SHEET: 5000,
 
-  /** Maximum columns per sheet */
+  // Batas maksimal kolom per sheet
   MAX_COLS_PER_SHEET: 50,
 
-  /**
-   * Template versions accepted by pipeline v1 (file-based / multipart).
-   * Versi 1.0 = template lama dengan sheet SPPG, Sekolah, Pasar, Buruan SAE.
-   */
+  // Versi template yang didukung pipeline v1 (berkas Excel fisik / multipart)
+  // Versi 1.0: template lama berisi sheet SPPG, Sekolah, Pasar, Buruan SAE
   SUPPORTED_VERSIONS: ['1.0'],
 
-  /**
-   * Template versions accepted by pipeline v2 (JSON payload / 4-sheet).
-   * Versi 2.0 = template baru dengan sheet Distribusi, Buruan_Sae, Pasar, Koperasi.
-   */
+  // Versi template yang didukung pipeline v2 (payload JSON 4-sheet)
+  // Versi 2.0: template baru berisi sheet Distribusi, Buruan_Sae, Pasar, Koperasi
   SUPPORTED_VERSIONS_V2: ['2.0'],
 
-  /**
-   * Required JSON payload keys for v2 import endpoint.
-   * Frontend harus mengirimkan semua key ini (boleh array kosong []).
-   */
+  // Kunci sheet yang wajib dikirim oleh frontend pada payload impor v2
   V2_REQUIRED_SHEET_KEYS: ['distribusi', 'buruanSae', 'pasar', 'koperasi'],
 
-  /** Days to keep import_logs rows before deleteOldLogs() prunes them */
+  // Masa retensi log riwayat impor (hari) sebelum otomatis dibersihkan
   LOG_RETENTION_DAYS: 90,
 };
-

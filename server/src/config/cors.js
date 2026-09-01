@@ -1,35 +1,18 @@
-/**
- * @file cors.js
- * @description Konfigurasi Cross-Origin Resource Sharing (CORS) untuk memfilter dan membatasi
- * domain mana saja yang diizinkan berinteraksi dengan API server.
- * @module ConfigCORS
- */
+// Konfigurasi Cross-Origin Resource Sharing (CORS)
+// Membatasi dan memfilter domain mana saja yang boleh mengakses API backend
 
 const cors = require('cors');
 const { ALLOWED_ORIGINS, NODE_ENV } = require('./env');
 
-/**
- * Opsi konfigurasi CORS.
- * Mengimplementasikan fungsi verifikasi origin dinamis, kredensial cookie/auth header,
- * metode HTTP yang diizinkan, dan daftar whitelist header.
- *
- * @type {import('cors').CorsOptions}
- */
 const corsOptions = {
-  /**
-   * Fungsi validator origin request.
-   *
-   * @param {string|undefined} origin - Domain asal pengirim request (kosong jika non-browser).
-   * @param {function(Error|null, boolean=): void} callback - Callback status validasi origin.
-   * @returns {void}
-   */
+  // Fungsi validasi origin pengirim request
   origin: (origin, callback) => {
-    // Mengizinkan request tanpa origin (seperti mobile app native, cURL, server-to-server, atau postman)
+    // Mengizinkan request tanpa origin (seperti mobile app, cURL, server-to-server, Postman)
     if (!origin) {
       return callback(null, true);
     }
     
-    // Pengecekan terhadap daftar domain yang eksplisit didaftarkan di environment variable
+    // Cek daftar origin yang eksplisit diizinkan pada file environment atau wildcard
     if (ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.includes('*')) {
       return callback(null, true);
     }
@@ -39,12 +22,9 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    // Khusus environment development: izinkan akses localhost, IP loopback, dan subnet privat LAN
+    // Khusus mode development: izinkan akses localhost, loopback IP, dan LAN IP lokal (192.168.x.x, 10.x.x.x, 172.x.x.x)
     if (NODE_ENV === 'development') {
-      // Validasi host localhost dan 127.0.0.1 dengan variasi port
       const isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-      
-      // Validasi rentang subnet IP privat RFC 1918 (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
       const isLocalIP = /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin);
       
       if (isLocalHost || isLocalIP) {
@@ -52,17 +32,17 @@ const corsOptions = {
       }
     }
 
-    // Jika origin tidak lolos verifikasi, tolak request secara aman tanpa melempar runtime Error
+    // Tolak origin yang tidak terdaftar secara aman tanpa melempar runtime exception
     return callback(null, false);
   },
 
-  // Mengizinkan transmisi kredensial (Authorization headers, TLS client certificates, dan cookies)
+  // Mengizinkan transmisi cookie dan header autentikasi
   credentials: true,
 
-  // Pembatasan metode HTTP yang sah untuk domain client
+  // Metode HTTP yang diizinkan
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
 
-  // Header yang diizinkan untuk dikirim oleh client, termasuk header tunnel utilitas
+  // Header request yang diizinkan, termasuk header bypass tunnel (ngrok / localtunnel)
   allowedHeaders: [
     'Content-Type',
     'Authorization',

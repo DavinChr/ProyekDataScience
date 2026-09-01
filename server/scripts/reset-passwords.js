@@ -1,11 +1,6 @@
-#!/usr/bin/env node
-/**
- * @file reset-passwords.js
- * @description Skrip utilitas untuk mereset seluruh kata sandi pengguna di database
- * menjadi password pengujian terstandar ('changepass123') dengan hashing bcrypt.
- * Mengatur flag `is_first_login` menjadi true untuk akun operasional dan false untuk akun administrator.
- * @module ScriptsResetPasswords
- */
+// Skrip utilitas untuk mereset seluruh kata sandi pengguna di database
+// menjadi password pengujian terstandar ('changepass123') dengan hashing bcrypt.
+// Mengatur flag `is_first_login` menjadi true untuk akun operasional dan false untuk akun administrator.
 
 require('dotenv').config();
 const { Pool } = require('pg');
@@ -24,18 +19,10 @@ const poolConfig = process.env.DATABASE_URL ? {
 
 const pool = new Pool(poolConfig);
 
-/**
- * Menjalankan proses reset password massal.
- *
- * Mengapa logika `isFirstLogin` dibedakan antara admin dan staf biasa?
- * Akun admin dipersiapkan untuk pengujian langsung tanpa terhambat paksaan ganti password (is_first_login = false),
- * sedangkan staf operasional/dummy diwajibkan mengganti password saat login pertama kali (is_first_login = true)
- * guna memvalidasi alur onboarding pengguna baru.
- *
- * @async
- * @function run
- * @returns {Promise<void>}
- */
+// Menjalankan proses reset password massal.
+// Akun admin dipersiapkan untuk pengujian langsung tanpa terhambat paksaan ganti password (is_first_login = false),
+// sedangkan staf operasional/dummy diwajibkan mengganti password saat login pertama kali (is_first_login = true) untuk memvalidasi alur onboarding pengguna baru.
+
 async function run() {
   const client = await pool.connect();
   console.log('MBG Bandung — Reset Password Pengguna Dimulai');
