@@ -1,14 +1,14 @@
-// api/map.api.js — Map/GIS reference data API calls
-import { apiFetch } from './apiClient';
-import { API_BASE, getUserHeadersForUpload } from './apiClient';
+// Pemanggilan API untuk data referensi geografis (Pasar, Kebun Buruan SAE) serta operasi Impor/Ekspor Excel
 
+import { apiFetch, API_BASE, getUserHeadersForUpload } from './apiClient';
+
+// Mengambil seluruh data Pasar aktif
 export const getPasar     = () => apiFetch('/pasar');
+
+// Mengambil seluruh data kebun Buruan SAE beserta komoditi panennya
 export const getBuruanSae = () => apiFetch('/buruan-sae');
 
-/**
- * Import Excel file to DB (v1 — legacy multipart upload).
- * Uses FormData — cannot set Content-Type, browser sets multipart boundary.
- */
+// Mengunggah file fisik Excel (.xlsx) menggunakan multipart FormData (Pipeline Impor V1)
 export async function importExcel(file) {
   const formData = new FormData();
   formData.append('file', file);
@@ -26,13 +26,7 @@ export async function importExcel(file) {
   return res.json();
 }
 
-/**
- * Import payload JSON ke DB (v2 — JSON body).
- * Frontend mem-parse Excel, lalu mengirim JSON terstruktur.
- *
- * @param {object} payload  { filename, templateVersion, distribusi[], buruanSae[], pasar[], koperasi[] }
- * @returns {Promise<object>} Server result
- */
+// Mengirim payload JSON hasil parsing frontend ke endpoint backend (Pipeline Impor V2)
 export async function importExcelV2(payload) {
   return await apiFetch(`/import/v2`, {
     method: 'POST',
@@ -40,10 +34,7 @@ export async function importExcelV2(payload) {
   });
 }
 
-
-/**
- * Trigger server-side Excel export and download the file.
- */
+// Meminta backend membuat file ekspor Excel (.xlsx) dan mengunduhnya sebagai biner blob
 export async function exportExcel() {
   const res = await fetch(`${API_BASE}/export/xlsx`, {
     headers: getUserHeadersForUpload(),

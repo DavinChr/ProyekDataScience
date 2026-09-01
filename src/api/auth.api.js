@@ -1,10 +1,8 @@
-// api/auth.api.js — Auth domain API calls
+// Pemanggilan API untuk domain autentikasi pengguna (login, ubah password pertama kali, logout)
+
 import { apiFetch } from './apiClient';
 
-/**
- * Login with username + password.
- * @returns {{ user: object }|{ error: string }}
- */
+// Mengirim kredensial username dan password untuk login ke sistem
 export async function loginApi(username, password) {
   return apiFetch('/auth/login', {
     method: 'POST',
@@ -12,9 +10,7 @@ export async function loginApi(username, password) {
   });
 }
 
-/**
- * Change password for first login.
- */
+// Mengganti kata sandi saat pengguna pertama kali login
 export async function changePasswordApi(userId, newPassword) {
   return apiFetch('/auth/change-password', {
     method: 'POST',
@@ -22,9 +18,7 @@ export async function changePasswordApi(userId, newPassword) {
   });
 }
 
-/**
- * Logout the user (blacklist token).
- */
+// Melakukan logout dan mencabut token otorisasi aktif
 export async function logoutApi() {
   return apiFetch('/auth/logout', {
     method: 'POST',
