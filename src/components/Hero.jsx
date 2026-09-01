@@ -53,18 +53,18 @@ export default function Hero() {
           Makan Bergizi Gratis (MBG) adalah inisiatif strategis pemerintah Kota Bandung untuk memperkuat ketahanan pangan keluarga dan memastikan setiap anak didik mendapatkan asupan nutrisi optimal demi masa depan yang lebih cerah.
         </p>
         <div className="flex space-x-4 pt-4">
-          <button 
+          <button
             onClick={() => scrollTo('mapping')}
             className="px-8 py-3 font-bold rounded-sm transition-all transform hover:-translate-y-1"
             style={{ background: 'var(--accent-blue)', color: '#ffffff' }}>Pelajari Lebih Lanjut</button>
-          <button 
+          <button
             onClick={() => scrollTo('statistics')}
             className="px-8 py-3 font-bold rounded-sm transition-all lihat-data-link border"
             style={{ borderColor: 'var(--border-subtle)' }}>Lihat Data</button>
         </div>
       </div>
 
-      {/* Bagian Carousel / Slideshow Gambar */}
+      {/* Slideshow Gambar */}
       <div
         className="md:w-1/2 relative group"
         onMouseEnter={() => setPaused(true)}
@@ -72,7 +72,7 @@ export default function Hero() {
       >
         <div className="absolute -inset-4 bg-bgn-green/10 blur-2xl rounded-full group-hover:bg-bgn-green/20 transition-all duration-700"></div>
         <div className="relative rounded-2xl overflow-hidden frame-border p-4">
-          {/* Tumpukan Gambar */}
+          {/* Gambar */}
           <div className="relative w-full" style={{ height: '420px' }}>
             {SLIDESHOW_IMAGES.map((src, i) => (
               <img
@@ -95,7 +95,7 @@ export default function Hero() {
             className="absolute left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(4px)' }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
           </button>
           <button
             onClick={next}
@@ -103,7 +103,7 @@ export default function Hero() {
             className="absolute right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(4px)' }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
           </button>
 
           {/* Indikator titik navigasi slide */}

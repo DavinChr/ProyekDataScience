@@ -1,3 +1,5 @@
+// Titik masuk utama aplikasi React (Entry Point) yang membungkus komponen App dengan Provider global
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";

@@ -1,10 +1,8 @@
-// hooks/useSasaran.js — Sasaran (Sekolah) mutation hooks
+
+// Hook untuk operasi mutasi CRUD data sasaran sekolah penerima manfaat (tambah, perbarui, hapus)
+
 import { useDataWarehouse } from '../context/DataWarehouse';
 
-/**
- * Provides Sasaran CRUD operations.
- * Returns: { addSekolah, updateSekolah, deleteSekolah }
- */
 export function useSasaran() {
   const { addSekolah, updateSekolah, deleteSekolah } = useDataWarehouse();
   return { addSekolah, updateSekolah, deleteSekolah };

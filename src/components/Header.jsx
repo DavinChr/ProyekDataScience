@@ -38,7 +38,7 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Pantau posisi scroll window untuk transisi navbar kaca (glassmorphism)
+  // scroll window untuk transisi navbar
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -77,7 +77,7 @@ export default function Header() {
           </button>
         </div>
 
-        {/* Bagian Tengah: Tautan Menu Desktop */}
+        {/* Bagian Tengah: Menu Desktop */}
         <nav className="hidden md:flex flex-none items-center justify-center gap-8 px-4">
           {NAV_ITEMS.map(({ id, label }) => (
             <button key={id} onClick={() => scrollTo(id)}
@@ -96,9 +96,9 @@ export default function Header() {
           ))}
         </nav>
 
-        {/* Bagian Kanan: Aksi Tema dan Status Login */}
+        {/* Bagian Kanan: Tema dan Status Login */}
         <div className="flex-1 flex items-center justify-end gap-3 min-w-0">
-          {/* Tombol alih tema gelap/terang */}
+          {/* Tombol dark mode light mode */}
           <button
             onClick={toggleTheme}
             className="w-9 h-9 rounded-full flex items-center justify-center transition-all"
@@ -114,7 +114,7 @@ export default function Header() {
 
           {isLoggedIn ? (
             <>
-              {/* Tautan pintasan ke Admin Dashboard */}
+              {/* ke Admin Dashboard */}
               <Link to="/admin"
                 className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
                 style={{
@@ -127,7 +127,7 @@ export default function Header() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                 </svg>
               </Link>
-              {/* Tombol keluar dari sistem */}
+              {/* Logout */}
               <button
                 onClick={handleLogout}
                 className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
@@ -151,7 +151,7 @@ export default function Header() {
             </>
           ) : null}
 
-          {/* Tombol menu mobile (hamburger) */}
+          {/* hamburger */}
           <button onClick={() => setMenuOpen(p => !p)}
             className="md:hidden w-9 h-9 rounded-full flex items-center justify-center"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -163,7 +163,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Tampilan menu navigasi mobile */}
+      {/* menu mobile */}
       {menuOpen && (
         <div className="md:hidden px-6 pt-2 pb-4 space-y-1 glass-card mx-4 mt-2 rounded-2xl">
           {NAV_ITEMS.map(({ id, label }) => (

@@ -11,7 +11,7 @@ import Papa from 'papaparse';
 
 // No longer importing CSV, data comes from API via DataWarehouse
 
-// ── fitBounds helper ──────────────────────────────────────────────────────────
+// fitBounds helper
 function computeBounds(sppgData, sekolahData) {
   const coords = [];
   sppgData.forEach(d => { if (!isNaN(d.lat) && !isNaN(d.lng)) coords.push([d.lng, d.lat]); });
@@ -25,41 +25,39 @@ function computeBounds(sppgData, sekolahData) {
   return [[minLng, minLat], [maxLng, maxLat]];
 }
 
-// ── Layer paint configs ─────────────────────────────────────────────────────
+// Layer paint configs
 const POINT_PAINT_NORMAL = {
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 7],
-  'circle-color':        ['match', ['get', 'category'], 'SPPG', '#D4AF37', '#60A5FA'],
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 7],
+  'circle-color': ['match', ['get', 'category'], 'SPPG', '#D4AF37', '#60A5FA'],
   'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 14, 2],
   'circle-stroke-color': ['match', ['get', 'category'], 'SPPG', '#7A5F10', '#1E40AF'],
-  'circle-opacity':      0.9,
+  'circle-opacity': 0.9,
 };
 const POINT_PAINT_DIM = {
   ...POINT_PAINT_NORMAL,
-  'circle-opacity':      0.1,
+  'circle-opacity': 0.1,
   'circle-stroke-width': 0,
 };
 const POINT_PAINT_RELATED = {
   ...POINT_PAINT_NORMAL,
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 3.5, 14, 8],
-  'circle-opacity':      1,
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 14, 8],
+  'circle-opacity': 1,
 };
 const SELECTED_PAINT = {
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 9],
-  'circle-color':        ['match', ['get', 'category'], 'SPPG', '#FDE68A', '#BAE6FD'],
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 9],
+  'circle-color': ['match', ['get', 'category'], 'SPPG', '#FDE68A', '#BAE6FD'],
   'circle-stroke-width': 2.5,
   'circle-stroke-color': '#FFFFFF',
-  'circle-opacity':      1,
+  'circle-opacity': 1,
 };
 
-/**
- * [POIN 1] LINE_PAINT: Garis distribusi SPPG → Sekolah.
- * Warna gradasi biru-hijau, panah animasi via dasharray.
- */
+// [POIN 1] LINE_PAINT: Garis distribusi SPPG → Sekolah.
+// Warna gradasi biru-hijau, panah animasi via dasharray.
 const LINE_PAINT = {
-  'line-color':      '#34D399',
-  'line-width':      2.2,
-  'line-opacity':    0.9,
-  'line-dasharray':  [4, 2],  // animasi simulated via dashoffset
+  'line-color': '#34D399',
+  'line-width': 2.2,
+  'line-opacity': 0.9,
+  'line-dasharray': [4, 2],  // animasi simulated via dashoffset
 };
 const FSVA_PAINT = {
   'fill-color': ['match', ['get', 'komposit'],
@@ -73,45 +71,43 @@ const CIRCLE_PAINT = {
 
 // Buruan SAE — hijau toska/daun (full opacity)
 const BURUAN_SAE_PAINT = {
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
-  'circle-color':        '#10b981',
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+  'circle-color': '#10b981',
   'circle-stroke-width': 2,
   'circle-stroke-color': '#065f46',
-  'circle-opacity':      0.9,
+  'circle-opacity': 0.9,
 };
 
-/**
- * [POIN 2] BURUAN_SAE_PAINT_DIM: dipakai saat ada entity lain yang dipilih di peta.
- * Buruan SAE tidak ter-relate dengan SPPG/Sekolah, jadi selalu dim saat ada selection.
- */
+// [POIN 2] BURUAN_SAE_PAINT_DIM: dipakai saat ada entity lain yang dipilih di peta.
+// Buruan SAE tidak ter-relate dengan SPPG/Sekolah, jadi selalu dim saat ada selection.
 const BURUAN_SAE_PAINT_DIM = {
   ...BURUAN_SAE_PAINT,
-  'circle-opacity':      0.1,
+  'circle-opacity': 0.1,
   'circle-stroke-width': 0,
 };
 
 const PASAR_PAINT = {
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
-  'circle-color':        '#f97316',
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+  'circle-color': '#f97316',
   'circle-stroke-width': 2,
   'circle-stroke-color': '#7c2d12',
-  'circle-opacity':      0.9,
+  'circle-opacity': 0.9,
 };
 
 const KOPERASI_PAINT = {
-  'circle-radius':       ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
-  'circle-color':        '#ef4444',
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+  'circle-color': '#ef4444',
   'circle-stroke-width': 2,
   'circle-stroke-color': '#7f1d1d',
-  'circle-opacity':      0.9,
+  'circle-opacity': 0.9,
 };
 
 const MAP_STYLES = {
-  dark:  'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
 };
 
-// ── Custom SVG Icons as Data URIs ─────────────────────────────────────────────
+// Custom SVG Icons as Data URIs
 // Basket/toko icon untuk Pasar (encoded in base64)
 const PASAR_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#f97316" stroke="#7c2d12" stroke-width="1.5">
   <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
@@ -127,8 +123,8 @@ export default function MapSection({ isAdmin = false }) {
     dataVersion, lastMutationEvent,
   } = useDataWarehouse();
 
-  const mapRef     = useRef(null);
-  const searchEl   = useRef(null);
+  const mapRef = useRef(null);
+  const searchEl = useRef(null);
   const wrapperRef = useRef(null);
 
   const [filters, setFilters] = useState({
@@ -137,7 +133,7 @@ export default function MapSection({ isAdmin = false }) {
   });
   const toggleFilter = (k) => setFilters(p => ({ ...p, [k]: !p[k] }));
 
-  const [query,   setQuery]   = useState('');
+  const [query, setQuery] = useState('');
   const [suggest, setSuggest] = useState([]);
   const [showSug, setShowSug] = useState(false);
 
@@ -163,8 +159,8 @@ export default function MapSection({ isAdmin = false }) {
     setQuery(label); setSuggest([]); setShowSug(false);
   }, []);
 
-  const [selectedId,  setSelectedId]  = useState(null);
-  const [relatedIds,  setRelatedIds]  = useState(new Set());
+  const [selectedId, setSelectedId] = useState(null);
+  const [relatedIds, setRelatedIds] = useState(new Set());
   const [distributionLines, setDistributionLines] = useState(null);
   const [expanded, setExpanded] = useState(false);
   const [hoverInfo, setHoverInfo] = useState(null);
@@ -186,29 +182,27 @@ export default function MapSection({ isAdmin = false }) {
     }
   }, [dataVersion, sppgData, sekolahData]);
 
-  /**
-   * [POIN 3 + 5] GeoJSON utama SPPG & Sekolah.
-   * Properti lengkap agar FloatingInfoPanel & hover tooltip mendapat data cukup.
-   * Guard: skip row dengan koordinat NaN/zero.
-   */
+  // GeoJSON utama SPPG & Sekolah.
+  // Properti lengkap agar FloatingInfoPanel & hover tooltip mendapat data cukup.
+  // Guard: skip row dengan koordinat NaN/zero.
   const pointGeoJSON = useMemo(() => {
     const features = [];
     if (filters.SPPG) sppgData.forEach(d => {
-      // [POIN 5] Guard koordinat invalid
+      // Guard koordinat invalid
       if (!d.lat || !d.lng || isNaN(d.lat) || isNaN(d.lng) || Math.abs(d.lat) < 0.001) return;
       features.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
         properties: {
-          id:        d.id,
-          name:      d.nama,
-          category:  'SPPG',
-          sub:       d.kecamatan  || '',
-          kelurahan: d.kelurahan  || '',
-          namaKa:    d.namaKa     || '',
-          alamat:    d.alamat     || '',
-          isActive:  d.isActive   ?? true,
-          imageUrl:  d.imageUrl   || '',
+          id: d.id,
+          name: d.nama,
+          category: 'SPPG',
+          sub: d.kecamatan || '',
+          kelurahan: d.kelurahan || '',
+          namaKa: d.namaKa || '',
+          alamat: d.alamat || '',
+          isActive: d.isActive ?? true,
+          imageUrl: d.imageUrl || '',
         },
       });
     });
@@ -218,27 +212,25 @@ export default function MapSection({ isAdmin = false }) {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
         properties: {
-          id:          d.id,
-          name:        d.nama,
-          category:    'Sekolah',
-          sub:         d.namaSPPG   || '',
-          kecamatan:   d.kecamatan  || '',
-          kelurahan:   d.kelurahan  || '',
+          id: d.id,
+          name: d.nama,
+          category: 'Sekolah',
+          sub: d.namaSPPG || '',
+          kecamatan: d.kecamatan || '',
+          kelurahan: d.kelurahan || '',
           jumlahSiswa: d.jumlahSiswa || 0,
-          alamat:      d.alamat     || '',
-          isActive:    d.isActive   ?? true,
-          imageUrl:    d.imageUrl   || '',
+          alamat: d.alamat || '',
+          isActive: d.isActive ?? true,
+          imageUrl: d.imageUrl || '',
         },
       });
     });
     return { type: 'FeatureCollection', features };
   }, [sppgData, sekolahData, filters.SPPG, filters.Sekolah]);
 
-  // ── Buruan SAE GeoJSON ────────────────────────────────────────────────
-  /**
-   * GeoJSON semua titik Buruan SAE (dipakai saat tidak ada selection aktif).
-   * Hanya berisi data valid (koordinat tidak NaN).
-   */
+  // Buruan SAE GeoJSON
+  // GeoJSON semua titik Buruan SAE (dipakai saat tidak ada selection aktif).
+  // Hanya berisi data valid (koordinat tidak NaN).
   const allBuruanFeatures = useMemo(() => {
     if (!filters.BuruanSae) return [];
     return buruanSaeData
@@ -247,34 +239,31 @@ export default function MapSection({ isAdmin = false }) {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
         properties: {
-          id:         d.id,
-          name:       d.nama,
-          category:   'Buruan SAE',
-          kecamatan:  d.kecamatan,
-          kelurahan:  d.kelurahan,
-          rw:         d.rw,
-          komoditas:  d.komoditas,
-          tahun:      d.tahun,
+          id: d.id,
+          name: d.nama,
+          category: 'Buruan SAE',
+          kecamatan: d.kecamatan,
+          kelurahan: d.kelurahan,
+          rw: d.rw,
+          komoditas: d.komoditas,
+          tahun: d.tahun,
           pendamping: d.pendamping,
-          penyuluh:   d.penyuluh,
+          penyuluh: d.penyuluh,
           keterangan: d.keterangan,
         },
       }));
   }, [filters.BuruanSae, buruanSaeData]);
 
-  /**
-   * [POIN 2 FIX] Split Buruan SAE menjadi DUA GeoJSON terpisah:
-   *   buruanSaeBrightGeoJSON — marker yang tetap terang
-   *   buruanSaeDimGeoJSON    — marker yang transparan
-   *
-   * Aturan:
-   *  - Tidak ada selection          → semua terang
-   *  - SPPG/Sekolah dipilih         → semua Buruan SAE dim
-   *  - Buruan SAE tertentu dipilih  → hanya itu yang terang, sisanya dim
-   */
+  // [POIN 2 FIX] Split Buruan SAE menjadi DUA GeoJSON terpisah:
+  //   buruanSaeBrightGeoJSON — marker yang tetap terang
+  //   buruanSaeDimGeoJSON    — marker yang transparan
+  // Aturan:
+  //   - Tidak ada selection          → semua terang
+  //   - SPPG/Sekolah dipilih         → semua Buruan SAE dim
+  //   - Buruan SAE tertentu dipilih  → hanya itu yang terang, sisanya dim
   const { buruanSaeBrightGeoJSON, buruanSaeDimGeoJSON } = useMemo(() => {
     const empty = { type: 'FeatureCollection', features: [] };
-    const all   = { type: 'FeatureCollection', features: allBuruanFeatures };
+    const all = { type: 'FeatureCollection', features: allBuruanFeatures };
 
     if (!selectedId) {
       // Tidak ada selection → tampilkan semua normal
@@ -285,10 +274,10 @@ export default function MapSection({ isAdmin = false }) {
       // Buruan SAE yang diklik → hanya marker itu terang, sisanya dim
       const selId = selectedId.replace('BuruanSAE:', '');
       const bright = allBuruanFeatures.filter(f => String(f.properties.id) === String(selId));
-      const dim    = allBuruanFeatures.filter(f => String(f.properties.id) !== String(selId));
+      const dim = allBuruanFeatures.filter(f => String(f.properties.id) !== String(selId));
       return {
         buruanSaeBrightGeoJSON: { type: 'FeatureCollection', features: bright },
-        buruanSaeDimGeoJSON:    { type: 'FeatureCollection', features: dim },
+        buruanSaeDimGeoJSON: { type: 'FeatureCollection', features: dim },
       };
     }
 
@@ -296,12 +285,12 @@ export default function MapSection({ isAdmin = false }) {
     return { buruanSaeBrightGeoJSON: empty, buruanSaeDimGeoJSON: all };
   }, [selectedId, allBuruanFeatures]);
 
-  // ── Selected / related / dimmed split ────────────────────────────────────
+  // Selected / related / dimmed split
   const { selectedGeoJSON, relatedGeoJSON, dimmedGeoJSON } = useMemo(() => {
     if (!selectedId) return {
       selectedGeoJSON: { type: 'FeatureCollection', features: [] },
-      relatedGeoJSON:  { type: 'FeatureCollection', features: [] },
-      dimmedGeoJSON:   { type: 'FeatureCollection', features: [] },
+      relatedGeoJSON: { type: 'FeatureCollection', features: [] },
+      dimmedGeoJSON: { type: 'FeatureCollection', features: [] },
     };
     const sel = [], rel = [], dim = [];
     pointGeoJSON.features.forEach(f => {
@@ -312,18 +301,20 @@ export default function MapSection({ isAdmin = false }) {
     });
     return {
       selectedGeoJSON: { type: 'FeatureCollection', features: sel },
-      relatedGeoJSON:  { type: 'FeatureCollection', features: rel },
-      dimmedGeoJSON:   { type: 'FeatureCollection', features: dim },
+      relatedGeoJSON: { type: 'FeatureCollection', features: rel },
+      dimmedGeoJSON: { type: 'FeatureCollection', features: dim },
     };
   }, [selectedId, relatedIds, pointGeoJSON]);
 
   const fsvaGeoJSON = useMemo(() => {
     if (!filters.FSVA || !fsvaData.length) return { type: 'FeatureCollection', features: [] };
-    return { type: 'FeatureCollection', features: fsvaData.map(d => {
-      if (!d._geojson) return null;
-      try { const f = JSON.parse(d._geojson); return f?.type === 'Feature' ? { ...f, properties: { ...f.properties, komposit: parseInt(d.Komposit || 0, 10) } } : null; }
-      catch { return null; }
-    }).filter(Boolean) };
+    return {
+      type: 'FeatureCollection', features: fsvaData.map(d => {
+        if (!d._geojson) return null;
+        try { const f = JSON.parse(d._geojson); return f?.type === 'Feature' ? { ...f, properties: { ...f.properties, komposit: parseInt(d.Komposit || 0, 10) } } : null; }
+        catch { return null; }
+      }).filter(Boolean)
+    };
   }, [fsvaData, filters.FSVA]);
 
   const pasarGeoJSON = useMemo(() => {
@@ -348,11 +339,9 @@ export default function MapSection({ isAdmin = false }) {
     };
   }, [koperasiData, filters.Koperasi]);
 
-  /**
-   * [POIN 1] handleClick — Perbaikan logika routing garis distribusi.
-   * Garis selalu berarah SPPG (start) → Sekolah (end) agar panah/arah benar.
-   * Validasi koordinat sebelum membuat LineString feature.
-   */
+  // [POIN 1] handleClick — Perbaikan logika routing garis distribusi.
+  // Garis selalu berarah SPPG (start) → Sekolah (end) agar panah/arah benar.
+  // Validasi koordinat sebelum membuat LineString feature.
   const handleClick = useCallback((e) => {
     const features = e.features;
     if (!features?.length) {
@@ -373,15 +362,15 @@ export default function MapSection({ isAdmin = false }) {
       setSelectedEntity({
         type: 'BuruanSAE',
         data: {
-          id:         prop.id,
-          nama:       prop.name,
-          kecamatan:  prop.kecamatan,
-          kelurahan:  prop.kelurahan,
-          rw:         prop.rw,
-          komoditas:  prop.komoditas,
-          tahun:      prop.tahun,
+          id: prop.id,
+          nama: prop.name,
+          kecamatan: prop.kecamatan,
+          kelurahan: prop.kelurahan,
+          rw: prop.rw,
+          komoditas: prop.komoditas,
+          tahun: prop.tahun,
           pendamping: prop.pendamping,
-          penyuluh:   prop.penyuluh,
+          penyuluh: prop.penyuluh,
           keterangan: prop.keterangan,
         },
         lineCount: 0,
@@ -416,7 +405,7 @@ export default function MapSection({ isAdmin = false }) {
     const key = `${prop.category}:${prop.id}`;
     setSelectedId(key);
 
-    const lines   = [];
+    const lines = [];
     const related = new Set();
 
     if (prop.category === 'Sekolah') {
@@ -424,7 +413,7 @@ export default function MapSection({ isAdmin = false }) {
       const rels = relationsData.filter(
         r => r.namaSekolah === prop.name
           && !isNaN(r.latSPPG) && !isNaN(r.lngSPPG)
-          && !isNaN(r.latSek)  && !isNaN(r.lngSek)
+          && !isNaN(r.latSek) && !isNaN(r.lngSek)
       );
       rels.forEach(r => {
         // [POIN 1] Garis: SPPG (start) → Sekolah (end)
@@ -434,7 +423,7 @@ export default function MapSection({ isAdmin = false }) {
             type: 'LineString',
             coordinates: [
               [r.lngSPPG, r.latSPPG],   // ← titik awal: SPPG
-              [r.lngSek,  r.latSek],    // ← titik akhir: Sekolah
+              [r.lngSek, r.latSek],    // ← titik akhir: Sekolah
             ],
           },
           properties: { namaSPPG: r.namaSPPG },
@@ -450,7 +439,7 @@ export default function MapSection({ isAdmin = false }) {
     } else if (prop.category === 'SPPG') {
       const rels = relationsData.filter(
         r => r.namaSPPG === prop.name
-          && !isNaN(r.latSek)  && !isNaN(r.lngSek)
+          && !isNaN(r.latSek) && !isNaN(r.lngSek)
           && !isNaN(r.latSPPG) && !isNaN(r.lngSPPG)
       );
       rels.forEach(r => {
@@ -461,7 +450,7 @@ export default function MapSection({ isAdmin = false }) {
             type: 'LineString',
             coordinates: [
               [r.lngSPPG, r.latSPPG],   // ← titik awal: SPPG
-              [r.lngSek,  r.latSek],    // ← titik akhir: Sekolah
+              [r.lngSek, r.latSek],    // ← titik akhir: Sekolah
             ],
           },
           properties: { namaSekolah: r.namaSekolah },
@@ -486,14 +475,14 @@ export default function MapSection({ isAdmin = false }) {
 
   const mapStyle = MAP_STYLES[theme] || MAP_STYLES.dark;
 
-  // ── Layer toggle items ─────────────────────────────────────────────────────
+  // Layer toggle items
   const LAYER_ITEMS = [
-    { key: 'SPPG',      label: 'Titik SPPG',    dot: '#D4AF37', emoji: '🏭' },
-    { key: 'Sekolah',   label: 'Sekolah',        dot: '#60A5FA', emoji: '🏫' },
-    { key: 'BuruanSae', label: 'Buruan SAE',     dot: '#10b981', emoji: '🌿' },
-    { key: 'Pasar',     label: 'Pasar',          dot: '#f97316', emoji: '🧺' },
-    { key: 'Koperasi',  label: 'Koperasi',       dot: '#ef4444', emoji: '🏢' },
-    { key: 'FSVA',      label: 'Pangan (FSVA)',  dot: '#22c55e', emoji: '🗺️' },
+    { key: 'SPPG', label: 'Titik SPPG', dot: '#D4AF37', emoji: '🏭' },
+    { key: 'Sekolah', label: 'Sekolah', dot: '#60A5FA', emoji: '🏫' },
+    { key: 'BuruanSae', label: 'Buruan SAE', dot: '#10b981', emoji: '🌿' },
+    { key: 'Pasar', label: 'Pasar', dot: '#f97316', emoji: '🧺' },
+    { key: 'Koperasi', label: 'Koperasi', dot: '#ef4444', emoji: '🏢' },
+    { key: 'FSVA', label: 'Pangan (FSVA)', dot: '#22c55e', emoji: '🗺️' },
   ];
 
   return (
@@ -521,10 +510,10 @@ export default function MapSection({ isAdmin = false }) {
           <Layer id="fsva-fill" type="fill" paint={FSVA_PAINT} />
         </Source>
         <Source id="pasar-src" type="geojson" data={pasarGeoJSON}>
-          <Layer id="pasar-layer" type="circle" paint={{...PASAR_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-width': selectedId ? 0 : 2}} />
+          <Layer id="pasar-layer" type="circle" paint={{ ...PASAR_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-width': selectedId ? 0 : 2 }} />
         </Source>
         <Source id="koperasi-src" type="geojson" data={koperasiGeoJSON}>
-          <Layer id="koperasi-layer" type="circle" paint={{...KOPERASI_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-width': selectedId ? 0 : 2}} />
+          <Layer id="koperasi-layer" type="circle" paint={{ ...KOPERASI_PAINT, 'circle-opacity': selectedId ? 0.1 : 0.9, 'circle-stroke-width': selectedId ? 0 : 2 }} />
         </Source>
 
         {/* [POIN 2 FIX] Buruan SAE split menjadi 2 layer:
@@ -568,9 +557,11 @@ export default function MapSection({ isAdmin = false }) {
             <div className="px-3 py-2 rounded-xl text-xs font-semibold shadow-xl"
               style={{ background: 'var(--popup-bg)', border: '1px solid var(--popup-border)', color: 'var(--text-primary)' }}>
               <p className="text-[9px] font-black uppercase tracking-wider mb-0.5"
-                style={{ color:
-                  hoverInfo.props.category === 'SPPG'      ? '#D4AF37' :
-                  hoverInfo.props.category === 'Buruan SAE'? '#10b981' : '#60A5FA' }}>
+                style={{
+                  color:
+                    hoverInfo.props.category === 'SPPG' ? '#D4AF37' :
+                      hoverInfo.props.category === 'Buruan SAE' ? '#10b981' : '#60A5FA'
+                }}>
                 {hoverInfo.props.category === 'Buruan SAE' ? '🌿 Buruan SAE' : hoverInfo.props.category}
               </p>
               <p className="max-w-[200px] leading-snug">{hoverInfo.props.name}</p>
@@ -603,12 +594,11 @@ export default function MapSection({ isAdmin = false }) {
                   className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors"
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                    r.type === 'SPPG'       ? 'bg-amber-500/20 text-amber-400' :
+                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${r.type === 'SPPG' ? 'bg-amber-500/20 text-amber-400' :
                     r.type === 'Buruan SAE' ? 'bg-emerald-500/20 text-emerald-400' :
-                    r.type === 'Pasar'      ? 'bg-orange-500/20 text-orange-400' :
-                    r.type === 'Koperasi'   ? 'bg-red-500/20 text-red-400' :
-                    'bg-blue-500/20 text-blue-400'}`}>{r.type}</span>
+                      r.type === 'Pasar' ? 'bg-orange-500/20 text-orange-400' :
+                        r.type === 'Koperasi' ? 'bg-red-500/20 text-red-400' :
+                          'bg-blue-500/20 text-blue-400'}`}>{r.type}</span>
                   <span className="text-sm truncate" style={{ color: 'var(--text-primary)' }}>{r.label}</span>
                 </button>
               </li>
@@ -663,8 +653,8 @@ export default function MapSection({ isAdmin = false }) {
         style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
         title={expanded ? 'Minimize' : 'Fullscreen'}>
         {expanded
-          ? <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
-          : <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/></svg>
+          ? <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          : <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" /></svg>
         }
       </button>
 
@@ -701,7 +691,7 @@ export default function MapSection({ isAdmin = false }) {
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             Reset Isolasi
           </button>

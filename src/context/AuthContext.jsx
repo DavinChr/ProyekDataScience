@@ -8,11 +8,11 @@ const AuthContext = createContext(null);
 
 // Matriks perizinan hak akses berdasarkan peran pengguna
 const ROLE_PERMISSIONS = {
-  'Admin':        { create: true,  read: true,  update: true,  delete: true,  export: true, import: true  },
-  'Super Admin':  { create: true,  read: true,  update: true,  delete: true,  export: true, import: true  },
-  'Editor':       { create: true,  read: true,  update: true,  delete: true,  export: true, import: true  },
-  'Kepala SPPG':  { create: false, read: true,  update: true,  delete: false, export: true, import: false },
-  'Guest':        { create: false, read: true,  update: false, delete: false, export: false, import: false },
+  'Admin': { create: true, read: true, update: true, delete: true, export: true, import: true },
+  'Super Admin': { create: true, read: true, update: true, delete: true, export: true, import: true },
+  'Editor': { create: true, read: true, update: true, delete: true, export: true, import: true },
+  'Kepala SPPG': { create: false, read: true, update: true, delete: false, export: true, import: false },
+  'Guest': { create: false, read: true, update: false, delete: false, export: false, import: false },
 };
 
 // Izin default untuk role yang tidak dikenali (hanya baca)
@@ -39,17 +39,17 @@ export function AuthProvider({ children }) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const expTime = payload.exp * 1000;
-        
+
         // Pemicu silent refresh jika token akan kadaluarsa dalam 10 detik
         if (Date.now() >= expTime - 10000) {
-          apiFetch('/auth/me').catch(() => {});
+          apiFetch('/auth/me').catch(() => { });
         }
-      } catch (e) {}
+      } catch (e) { }
     };
 
     // Cek berkala setiap 30 detik
     const interval = setInterval(checkSession, 30000);
-    
+
     // Cek saat tab browser kembali aktif
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') checkSession();
@@ -76,9 +76,9 @@ export function AuthProvider({ children }) {
   }, [permissions]);
 
   // Boolean penanda role pengguna
-  const isAdmin  = useMemo(() => ['Admin', 'Super Admin', 'Editor'].includes(user?.role), [user?.role]);
+  const isAdmin = useMemo(() => ['Admin', 'Super Admin', 'Editor'].includes(user?.role), [user?.role]);
   const isKepala = useMemo(() => user?.role === 'Kepala SPPG', [user?.role]);
-  const isGuest  = useMemo(() => !user || user?.role === 'Guest', [user]);
+  const isGuest = useMemo(() => !user || user?.role === 'Guest', [user]);
 
   // Menangani proses login dengan username dan password
   const login = useCallback(async (username, password) => {
@@ -131,9 +131,9 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       const { logoutApi } = await import('../api/auth.api');
-      await logoutApi().catch(() => {});
-    } catch (e) {}
-    
+      await logoutApi().catch(() => { });
+    } catch (e) { }
+
     localStorage.removeItem('mbg_user');
     localStorage.removeItem('mbg_token');
     setUser(null);
@@ -149,7 +149,7 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Hook kustom untuk menggunakan context autentikasi di seluruh komponen
+// Hook untuk menggunakan context autentikasi di seluruh komponen
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be inside <AuthProvider>');

@@ -3,63 +3,63 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 
-// ── Column definitions per sheet ─────────────────────────────────────────────
+// Column definitions per sheet
 
 const DISTRIBUSI_COLS = [
-  { key: 'sppg_nama',          label: 'Nama SPPG',       group: 'sppg',    width: 200 },
-  { key: 'sppg_nama_yayasan',  label: 'Nama Yayasan',    group: 'sppg',    width: 160 },
-  { key: 'sppg_alamat',        label: 'Alamat SPPG',     group: 'sppg',    width: 180 },
-  { key: 'sppg_latitude',      label: 'Lat SPPG',        group: 'sppg',    width: 100 },
-  { key: 'sppg_longitude',     label: 'Lng SPPG',        group: 'sppg',    width: 100 },
-  { key: 'sppg_email_kepala',  label: 'Email KA SPPG',   group: 'sppg',    width: 160 },
-  { key: 'sppg_nohp_kepala',   label: 'No HP KA SPPG',   group: 'sppg',    width: 120 },
-  { key: 'sppg_kecamatan',     label: 'Kecamatan SPPG',  group: 'sppg',    width: 120 },
-  { key: 'sppg_kelurahan',     label: 'Kelurahan SPPG',  group: 'sppg',    width: 140 },
-  { key: 'sasaran_nama',       label: 'Nama Sekolah',    group: 'sasaran', width: 200 },
-  { key: 'sasaran_alamat',     label: 'Alamat Sekolah',  group: 'sasaran', width: 180 },
-  { key: 'sasaran_latitude',   label: 'Lat Sekolah',     group: 'sasaran', width: 100 },
-  { key: 'sasaran_longitude',  label: 'Lng Sekolah',     group: 'sasaran', width: 100 },
-  { key: 'sasaran_kecamatan',  label: 'Kecamatan Sek.',  group: 'sasaran', width: 120 },
-  { key: 'sasaran_kelurahan',  label: 'Kelurahan Sek.',  group: 'sasaran', width: 140 },
-  { key: 'sasaran_jumlah_porsi', label: 'Jumlah Siswa',  group: 'sasaran', width: 100 },
-  { key: 'sppg_total_siswa',   label: 'Total Siswa',     group: 'sasaran', width: 100 },
+  { key: 'sppg_nama', label: 'Nama SPPG', group: 'sppg', width: 200 },
+  { key: 'sppg_nama_yayasan', label: 'Nama Yayasan', group: 'sppg', width: 160 },
+  { key: 'sppg_alamat', label: 'Alamat SPPG', group: 'sppg', width: 180 },
+  { key: 'sppg_latitude', label: 'Lat SPPG', group: 'sppg', width: 100 },
+  { key: 'sppg_longitude', label: 'Lng SPPG', group: 'sppg', width: 100 },
+  { key: 'sppg_email_kepala', label: 'Email KA SPPG', group: 'sppg', width: 160 },
+  { key: 'sppg_nohp_kepala', label: 'No HP KA SPPG', group: 'sppg', width: 120 },
+  { key: 'sppg_kecamatan', label: 'Kecamatan SPPG', group: 'sppg', width: 120 },
+  { key: 'sppg_kelurahan', label: 'Kelurahan SPPG', group: 'sppg', width: 140 },
+  { key: 'sasaran_nama', label: 'Nama Sekolah', group: 'sasaran', width: 200 },
+  { key: 'sasaran_alamat', label: 'Alamat Sekolah', group: 'sasaran', width: 180 },
+  { key: 'sasaran_latitude', label: 'Lat Sekolah', group: 'sasaran', width: 100 },
+  { key: 'sasaran_longitude', label: 'Lng Sekolah', group: 'sasaran', width: 100 },
+  { key: 'sasaran_kecamatan', label: 'Kecamatan Sek.', group: 'sasaran', width: 120 },
+  { key: 'sasaran_kelurahan', label: 'Kelurahan Sek.', group: 'sasaran', width: 140 },
+  { key: 'sasaran_jumlah_porsi', label: 'Jumlah Siswa', group: 'sasaran', width: 100 },
+  { key: 'sppg_total_siswa', label: 'Total Siswa', group: 'sasaran', width: 100 },
   { key: 'sasaran_tanggal_pemberian', label: 'Tgl Pemberian', group: 'sasaran', width: 120 },
-  { key: 'sasaran_isactive',   label: 'Status Aktif',    group: 'sasaran', width: 100 },
+  { key: 'sasaran_isactive', label: 'Status Aktif', group: 'sasaran', width: 100 },
 ];
 
 const BURUAN_COLS = [
-  { key: 'nama',      label: 'Nama Kelompok', group: 'master', width: 200 },
-  { key: 'alamat',    label: 'Alamat',        group: 'master', width: 200 },
-  { key: 'kelurahan', label: 'Kelurahan',     group: 'master', width: 140 },
-  { key: 'kecamatan', label: 'Kecamatan',     group: 'master', width: 140 },
-  { key: 'latitude',  label: 'Lat',           group: 'master', width: 100 },
-  { key: 'longitude', label: 'Lng',           group: 'master', width: 100 },
-  { key: 'jenis',     label: 'Jenis',         group: 'slave',  width: 150 },
-  { key: 'komoditi',  label: 'Komoditi',      group: 'slave',  width: 150 },
-  { key: 'total',     label: 'Total Dihasilkan', group: 'slave', width: 150 },
+  { key: 'nama', label: 'Nama Kelompok', group: 'master', width: 200 },
+  { key: 'alamat', label: 'Alamat', group: 'master', width: 200 },
+  { key: 'kelurahan', label: 'Kelurahan', group: 'master', width: 140 },
+  { key: 'kecamatan', label: 'Kecamatan', group: 'master', width: 140 },
+  { key: 'latitude', label: 'Lat', group: 'master', width: 100 },
+  { key: 'longitude', label: 'Lng', group: 'master', width: 100 },
+  { key: 'jenis', label: 'Jenis', group: 'slave', width: 150 },
+  { key: 'komoditi', label: 'Komoditi', group: 'slave', width: 150 },
+  { key: 'total', label: 'Total Dihasilkan', group: 'slave', width: 150 },
 ];
 
 const SIMPLE_COLS = [
-  { key: 'nama',      label: 'Nama',      group: 'main', width: 220 },
-  { key: 'alamat',    label: 'Alamat',    group: 'main', width: 200 },
+  { key: 'nama', label: 'Nama', group: 'main', width: 220 },
+  { key: 'alamat', label: 'Alamat', group: 'main', width: 200 },
   { key: 'kecamatan', label: 'Kecamatan', group: 'main', width: 150 },
   { key: 'kelurahan', label: 'Kelurahan', group: 'main', width: 150 },
-  { key: 'latitude',  label: 'Latitude',  group: 'main', width: 110 },
+  { key: 'latitude', label: 'Latitude', group: 'main', width: 110 },
   { key: 'longitude', label: 'Longitude', group: 'main', width: 110 },
 ];
 
 const TABS = [
-  { id: 'distribusi', label: 'Distribusi',  color: '#3B82F6', bgColor: 'rgba(59,130,246,0.12)' },
-  { id: 'buruanSae',  label: 'Buruan SAE',  color: '#10B981', bgColor: 'rgba(16,185,129,0.12)' },
-  { id: 'pasar',      label: 'Pasar',       color: '#F59E0B', bgColor: 'rgba(245,158,11,0.12)'  },
-  { id: 'koperasi',   label: 'Koperasi',    color: '#8B5CF6', bgColor: 'rgba(139,92,246,0.12)'  },
+  { id: 'distribusi', label: 'Distribusi', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.12)' },
+  { id: 'buruanSae', label: 'Buruan SAE', color: '#10B981', bgColor: 'rgba(16,185,129,0.12)' },
+  { id: 'pasar', label: 'Pasar', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.12)' },
+  { id: 'koperasi', label: 'Koperasi', color: '#8B5CF6', bgColor: 'rgba(139,92,246,0.12)' },
 ];
 
-// ── Editable cell component ───────────────────────────────────────────────────
+// Editable cell component
 
 function EditableCell({ value, onChange, colKey }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft]     = useState('');
+  const [draft, setDraft] = useState('');
 
   const startEdit = () => {
     setDraft(value === null || value === undefined ? '' : String(value));
@@ -98,7 +98,7 @@ function EditableCell({ value, onChange, colKey }) {
   }
 
   const displayVal = value === null || value === undefined ? '' : String(value);
-  const isEmpty    = displayVal === '';
+  const isEmpty = displayVal === '';
 
   // Untuk tanggal, bisa diformat sedikit
   let formatted = displayVal;
@@ -123,25 +123,25 @@ function EditableCell({ value, onChange, colKey }) {
   );
 }
 
-// ── Data table for a single tab ───────────────────────────────────────────────
+// Data table for a single tab
 
 const PAGE_SIZE = 50;
 
 function DataTable({ rows, cols, tabId, tabColor, onUpdateRow }) {
   const [page, setPage] = useState(0);
   const totalPages = Math.ceil(rows.length / PAGE_SIZE);
-  const pageRows   = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  const isDistrib   = tabId === 'distribusi';
-  const isBuruan    = tabId === 'buruanSae';
-  const sppgCols    = cols.filter(c => c.group === 'sppg');
+  const isDistrib = tabId === 'distribusi';
+  const isBuruan = tabId === 'buruanSae';
+  const sppgCols = cols.filter(c => c.group === 'sppg');
   const sasaranCols = cols.filter(c => c.group === 'sasaran');
-  const masterCols  = cols.filter(c => c.group === 'master');
-  const slaveCols   = cols.filter(c => c.group === 'slave');
+  const masterCols = cols.filter(c => c.group === 'master');
+  const slaveCols = cols.filter(c => c.group === 'slave');
 
   return (
     <div style={{ overflow: 'auto', maxHeight: '55vh' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, minWidth: cols.reduce((s,c) => s + (c.width||120), 0) }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, minWidth: cols.reduce((s, c) => s + (c.width || 120), 0) }}>
         <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
           {isDistrib && (
             <tr>
@@ -245,16 +245,16 @@ function paginBtnStyle(active, disabled) {
   };
 }
 
-// ── Main Modal Component ──────────────────────────────────────────────────────
+// Main Modal Component
 
 export default function ImportPreviewModal({ payload, warnings, onConfirm, onClose, importing }) {
   const [activeTab, setActiveTab] = useState('distribusi');
 
   const [data, setData] = useState(() => ({
-    distribusi : [...(payload.distribusi || []).map(r => ({ ...r }))],
-    buruanSae  : [...(payload.buruanSae  || []).map(r => ({ ...r }))],
-    pasar      : [...(payload.pasar      || []).map(r => ({ ...r }))],
-    koperasi   : [...(payload.koperasi   || []).map(r => ({ ...r }))],
+    distribusi: [...(payload.distribusi || []).map(r => ({ ...r }))],
+    buruanSae: [...(payload.buruanSae || []).map(r => ({ ...r }))],
+    pasar: [...(payload.pasar || []).map(r => ({ ...r }))],
+    koperasi: [...(payload.koperasi || []).map(r => ({ ...r }))],
   }));
 
   const handleUpdateRow = useCallback((tabId, rowIdx, colKey, val) => {
@@ -270,16 +270,16 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
   };
 
   const counts = useMemo(() => ({
-    distribusi : data.distribusi.length,
-    buruanSae  : data.buruanSae.length,
-    pasar      : data.pasar.length,
-    koperasi   : data.koperasi.length,
+    distribusi: data.distribusi.length,
+    buruanSae: data.buruanSae.length,
+    pasar: data.pasar.length,
+    koperasi: data.koperasi.length,
   }), [data]);
 
   const activeTabDef = TABS.find(t => t.id === activeTab);
   let cols = SIMPLE_COLS;
   if (activeTab === 'distribusi') cols = DISTRIBUSI_COLS;
-  if (activeTab === 'buruanSae')  cols = BURUAN_COLS;
+  if (activeTab === 'buruanSae') cols = BURUAN_COLS;
 
   const rows = data[activeTab];
 

@@ -7,12 +7,12 @@ import React, {
 } from 'react';
 import Papa from 'papaparse';
 
-// ── Domain-specific API files (apiClient.js is the shared base) ──────────────
+// Domain-specific API files (apiClient.js is the shared base)
 import { apiFetch } from '../api/apiClient';
 import { importExcel as importExcelApi, importExcelV2 as importExcelV2Api, exportExcel as exportExcelApi } from '../api/map.api';
 import { getKelurahan, getKecamatan } from '../api/dashboard.api';
 
-// ── Data analitik & GIS statis tetap dari CSV (belum ada tabel di DB) ─────────
+// Data analitik & GIS statis tetap dari CSV (belum ada tabel di DB)
 import metrikRaw from '../data/perbaikan_metrik.csv?raw';
 import outlierRaw from '../data/outlier_sekolah.csv?raw';
 import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
@@ -20,12 +20,9 @@ import fsvaRaw from '../data/fsva.csv?raw';
 import buruanRaw from '../data/buruan_sae.csv?raw';
 import { mergeBuruanSaeData } from '../utils/dataMerger';
 
-// ─────────────────────────────────────────────────────────────────────────────
 const DataWarehouseContext = createContext(null);
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Helpers
-// ─────────────────────────────────────────────────────────────────────────────
 const parseCSV = (raw) => {
   if (!raw) return [];
   try { return Papa.parse(raw, { header: true, skipEmptyLines: true }).data || []; }
@@ -47,17 +44,14 @@ function haversine(lat1, lon1, lat2, lon2) {
 }
 
 
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Provider
-// ─────────────────────────────────────────────────────────────────────────────
 export function DataWarehouseProvider({ children }) {
 
-  // ── Reactive data version (increments on every successful mutation) ─────
+  // Reactive data version (increments on every successful mutation)
   const [dataVersion, setDataVersion] = useState(0);
   const [lastMutationEvent, setLastMutationEvent] = useState(null);
 
-  // ── Toast notification queue ─────────────────────────────────────────────
+  // Toast notification queue
   const [toasts, setToasts] = useState([]);
   const toastIdRef = useRef(0);
 
@@ -71,7 +65,7 @@ export function DataWarehouseProvider({ children }) {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  // ── Theme ─────────────────────────────────────────────────────────────────
+  // Theme
   const [theme, setTheme] = useState(() =>
     localStorage.getItem('mbg-theme') || 'light'
   );
@@ -88,26 +82,27 @@ export function DataWarehouseProvider({ children }) {
     root.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
-  // ── Selected map entity (for FloatingInfoPanel) ───────────────────────────
+  // Selected map entity (for FloatingInfoPanel)
   const [selectedEntity, setSelectedEntity] = useState(null);
   const clearSelected = useCallback(() => setSelectedEntity(null), []);
 
-  // ── Loading & Error state ─────────────────────────────────────────────────
+  // Loading & Error state
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(null);
 
-  // ── Core data dari PostgreSQL ─────────────────────────────────────────────
+  // Core data dari PostgreSQL
   const [rawSPPG, setRawSPPG] = useState([]);
   const [rawSasaran, setRawSasaran] = useState([]);
   const [rawRelations, setRawRelations] = useState([]);
   const [rawPasar, setRawPasar] = useState([]);
   const [rawKoperasi, setRawKoperasi] = useState([]);
   const [rawBuruanSae, setRawBuruanSae] = useState([]);
-  // ── Referensi wilayah untuk autocomplete dropdown ─────────────────────────
+
+  // Referensi wilayah untuk autocomplete dropdown
   const [kelurahanList, setKelurahanList] = useState([]);
   const [kecamatanList, setKecamatanList] = useState([]);
 
-  // ── Fungsi fetch dari API ─────────────────────────────────────────────────
+  // Fungsi fetch dari API
   const fetchAll = useCallback(async (mutationEvent = null) => {
     setLoading(true);
     setDbError(null);
@@ -145,9 +140,7 @@ export function DataWarehouseProvider({ children }) {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 1. SPPG Data (dari PostgreSQL)
-  // ════════════════════════════════════════════════════════════════════════════
+  // SPPG Data (dari PostgreSQL)
   const sppgData = useMemo(() =>
     rawSPPG.map(s => ({
       id: s.id_sppg,
@@ -165,9 +158,7 @@ export function DataWarehouseProvider({ children }) {
     })),
     [rawSPPG]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 2. Sasaran/Sekolah Data (dari PostgreSQL)
-  // ════════════════════════════════════════════════════════════════════════════
+  // Sasaran/Sekolah Data (dari PostgreSQL)
   const sekolahData = useMemo(() =>
     rawSasaran.map(s => ({
       id: s.id_sasaran,
@@ -185,9 +176,7 @@ export function DataWarehouseProvider({ children }) {
     })),
     [rawSasaran]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 3. Relations Data (dari PostgreSQL)  – format mirip main_data.csv lama
-  // ════════════════════════════════════════════════════════════════════════════
+  // Relations Data (dari PostgreSQL)
   const relationsData = useMemo(() =>
     rawRelations.map((d, idx) => {
       const latSPPG = toFloat(d.latSPPG), lngSPPG = toFloat(d.lngSPPG);
@@ -213,9 +202,7 @@ export function DataWarehouseProvider({ children }) {
     }).filter(Boolean),
     [rawRelations]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 4. METRICS TABLE: metrikSPPG (Live DB driven + CSV enrichment)
-  // ════════════════════════════════════════════════════════════════════════════
+  // METRICS TABLE: metrikSPPG
   const metrikSPPG = useMemo(() => {
     const rawMetrics = parseCSV(metrikRaw);
 
@@ -274,9 +261,7 @@ export function DataWarehouseProvider({ children }) {
     });
   }, [sppgData, relationsData]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 5. OUTLIER TABLE (tetap dari CSV)
-  // ════════════════════════════════════════════════════════════════════════════
+  // OUTLIER TABLE
   const outlierData = useMemo(() =>
     parseCSV(outlierRaw).map((d) => ({
       namaSPPG: d['Nama SPPG'] || '',
@@ -290,9 +275,7 @@ export function DataWarehouseProvider({ children }) {
     })).filter(d => d.namaSPPG),
     []);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 6. Jarak Optimal TABLE (tetap dari CSV)
-  // ════════════════════════════════════════════════════════════════════════════
+  // Jarak Optimal TABLE
   const jarakOptimalData = useMemo(() =>
     parseCSV(jarakOptimalRaw).map((d) => ({
       namaSPPG: d['SPPG'] || '',
@@ -304,9 +287,7 @@ export function DataWarehouseProvider({ children }) {
     })).filter(d => d.namaSPPG),
     []);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 7. GIS Layers & Location Data
-  // ════════════════════════════════════════════════════════════════════════════
+  // GIS Layers & Location Data
   const pasarData = useMemo(() =>
     rawPasar.map(p => ({
       id: p.id_pasar, nama: p.nama, alamat: p.alamat || '',
@@ -327,9 +308,7 @@ export function DataWarehouseProvider({ children }) {
 
   const fsvaData = useMemo(() => parseCSV(fsvaRaw), []);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 8. Kapasitas / beban per SPPG (auto-calculated dari relationsData)
-  // ════════════════════════════════════════════════════════════════════════════
+  // Kapasitas / beban per SPPG
   const sppgBebanMap = useMemo(() => {
     const map = {};
     relationsData.filter(r => r.isActive).forEach(r => {
@@ -344,9 +323,7 @@ export function DataWarehouseProvider({ children }) {
     return kapasitas - beban;
   }, [sppgBebanMap]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 9. KPIs
-  // ════════════════════════════════════════════════════════════════════════════
+  // KPIs
   const kpis = useMemo(() => {
     const activeRels = relationsData.filter(r => r.isActive);
     const totalPorsi = activeRels.reduce((s, r) => s + r.jumlahSiswa, 0);
@@ -365,11 +342,9 @@ export function DataWarehouseProvider({ children }) {
     };
   }, [relationsData, sekolahData, sppgData, metrikSPPG, outlierData]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 10. Admin CRUD (via API → PostgreSQL)
-  // ════════════════════════════════════════════════════════════════════════════
+  // Admin CRUD (via API → PostgreSQL)
 
-  /** Tambah SPPG baru ke DB, lalu refresh data */
+  // Tambah SPPG baru ke DB, lalu refresh data
   const addSPPG = useCallback(async (entry) => {
     try {
       await apiFetch('/sppg', {
@@ -403,7 +378,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
-  /** Update SPPG yang sudah ada */
+  // Update SPPG yang sudah ada
   const updateSPPG = useCallback(async (id, patch) => {
     try {
       await apiFetch(`/sppg/${id}`, {
@@ -432,7 +407,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
-  /** Soft-delete SPPG */
+  // Soft-delete SPPG
   const deleteSPPG = useCallback(async (id) => {
     try {
       await apiFetch(`/sppg/${id}`, { method: 'DELETE' });
@@ -449,7 +424,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
-  /** Tambah Sasaran/Sekolah baru */
+  // Tambah Sasaran/Sekolah baru
   const addSekolah = useCallback(async (entry) => {
     try {
       // Cari id_sppg dari nama SPPG
@@ -490,7 +465,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, rawSPPG, addToast]);
 
-  /** Update Sasaran/Sekolah */
+  // Update Sasaran/Sekolah
   const updateSekolah = useCallback(async (id, patch) => {
     try {
       let id_sppg = undefined;
@@ -526,7 +501,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, rawSPPG, addToast]);
 
-  /** Soft-delete Sasaran/Sekolah */
+  // Soft-delete Sasaran/Sekolah
   const deleteSekolah = useCallback(async (id) => {
     try {
       await apiFetch(`/sasaran/${id}`, { method: 'DELETE' });
@@ -687,17 +662,8 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 11. Import Excel via API
-  // ════════════════════════════════════════════════════════════════════════════
-  /**
-   * Import via pipeline v2 (JSON payload).
-   * Menerima payload yang sudah di-parse oleh frontend (dari ImportPreviewModal),
-   * bukan File object mentah.
-   *
-   * @param {object} payload  { filename, templateVersion, distribusi[], buruanSae[], pasar[], koperasi[] }
-   * @returns {Promise<object>} Server result
-   */
+  // Import Excel via API
+  // Import via pipeline v2 (JSON payload)
   const importExcelToDb = useCallback(async (payload) => {
     try {
       const result = await importExcelV2Api(payload);
@@ -729,9 +695,7 @@ export function DataWarehouseProvider({ children }) {
     }
   }, [fetchAll, addToast]);
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // 12. Export — Server-side Professional XLSX (via ExcelJS)
-  // ════════════════════════════════════════════════════════════════════════════
+  // Export - Server-side Professional XLSX (via ExcelJS)
   const [exporting, setExporting] = useState(false);
 
   const exportToExcel = useCallback(async () => {
@@ -788,8 +752,6 @@ export function DataWarehouseProvider({ children }) {
     a.click(); URL.revokeObjectURL(url);
   }, [relationsData]);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ─────────────────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: '#071E49', color: 'white' }}>
