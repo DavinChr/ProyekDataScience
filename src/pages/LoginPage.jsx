@@ -5,7 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useDataWarehouse } from '../context/DataWarehouse';
 
-// ── Icons ──────────────────────────────────────────────────────────────────
+// Icons
 const ShieldIcon = () => (
   <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.2}

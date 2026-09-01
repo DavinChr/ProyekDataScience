@@ -8,7 +8,7 @@ import { apiFetch } from '../api/apiClient';
 
 const PAGE_SIZE = 20;
 
-// ── Status badge ─────────────────────────────────────────────────────────────
+// Status badge
 function StatusBadge({ active }) {
   return (
     <span
@@ -16,7 +16,7 @@ function StatusBadge({ active }) {
       style={
         active
           ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }
-          : { background: 'rgba(239,68,68,0.1)',  color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }
+          : { background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }
       }
     >
       <span
@@ -30,25 +30,25 @@ function StatusBadge({ active }) {
 
 function getDataIssues(row, type = 'sppg') {
   const issues = [];
-  const hasCoord  = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
+  const hasCoord = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
   const hasAlamat = row.alamat && String(row.alamat).trim().length > 2;
 
-  if (!hasCoord)  issues.push('Koordinat');
+  if (!hasCoord) issues.push('Koordinat');
   if (!hasAlamat) issues.push('Alamat');
 
   if (type === 'sppg') {
-    if (!row.namaKa   || String(row.namaKa  ).trim() === '') issues.push('Nama Kepala');
+    if (!row.namaKa || String(row.namaKa).trim() === '') issues.push('Nama Kepala');
     if (!row.kecamatan || String(row.kecamatan).trim() === '') issues.push('Kecamatan');
     if (!row.kelurahan || String(row.kelurahan).trim() === '') issues.push('Kelurahan');
   } else {
-    if (!row.namaSPPG  || String(row.namaSPPG ).trim() === '') issues.push('SPPG Pengirim');
+    if (!row.namaSPPG || String(row.namaSPPG).trim() === '') issues.push('SPPG Pengirim');
     if (!row.kecamatan || String(row.kecamatan).trim() === '') issues.push('Kecamatan');
     if (!row.kelurahan || String(row.kelurahan).trim() === '') issues.push('Kelurahan');
     if (!row.jumlahSiswa || row.jumlahSiswa <= 0) issues.push('Jml Siswa');
   }
 
   const maxFields = type === 'sppg' ? 5 : 6;
-  const score     = Math.round(((maxFields - issues.length) / maxFields) * 100);
+  const score = Math.round(((maxFields - issues.length) / maxFields) * 100);
   return { issues, isComplete: issues.length === 0, score };
 }
 
@@ -160,21 +160,19 @@ function Pagination({ page, total, onSet }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // TABEL STATUS SPPG
-// ══════════════════════════════════════════════════════════════════════════════
 function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
   const { user } = useAuth();
   const { refetch, addToast } = useDataWarehouse();
   const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
 
-  const [search, setSearch]           = useState('');
+  const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
-  const [filterKec, setFilterKec]     = useState('');
+  const [filterKec, setFilterKec] = useState('');
   const [filterKelengkapan, setFilterKelengkapan] = useState('');
-  const [sortKey, setSortKey]         = useState('nama');
-  const [sortDir, setSortDir]         = useState('asc');
-  const [page, setPage]               = useState(0);
+  const [sortKey, setSortKey] = useState('nama');
+  const [sortDir, setSortDir] = useState('asc');
+  const [page, setPage] = useState(0);
 
   // Bulk Delete selection
   const [selectedIds, setSelectedIds] = useState([]);
@@ -189,14 +187,14 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
   );
 
   const stats = useMemo(() => ({
-    total:     sppgData.length,
-    aktif:     sppgData.filter(s => s.isActive !== false).length,
-    hasCoord:  sppgData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
+    total: sppgData.length,
+    aktif: sppgData.filter(s => s.isActive !== false).length,
+    hasCoord: sppgData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
     kecamatan: new Set(sppgData.map(s => s.kecamatan).filter(Boolean)).size,
-    noKoord:   sppgData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
-    noAlamat:  sppgData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
-    noKepala:  sppgData.filter(s => !s.namaKa  || String(s.namaKa ).trim() === '').length,
-    lengkap:   sppgData.filter(s => getDataIssues(s, 'sppg').isComplete).length,
+    noKoord: sppgData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
+    noAlamat: sppgData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
+    noKepala: sppgData.filter(s => !s.namaKa || String(s.namaKa).trim() === '').length,
+    lengkap: sppgData.filter(s => getDataIssues(s, 'sppg').isComplete).length,
   }), [sppgData]);
 
   const handleSort = (key) => {
@@ -209,14 +207,14 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
     const q = search.toLowerCase();
     return sppgData.filter(s => {
       if (filterKec && s.kecamatan !== filterKec) return false;
-      if (filterStatus === 'aktif'       && s.isActive === false) return false;
+      if (filterStatus === 'aktif' && s.isActive === false) return false;
       if (filterStatus === 'tidak_aktif' && s.isActive !== false) return false;
       if (filterKelengkapan) {
         const { issues } = getDataIssues(s, 'sppg');
-        if (filterKelengkapan === 'lengkap'    && issues.length > 0) return false;
-        if (filterKelengkapan === 'no_koord'   && !issues.includes('Koordinat'))  return false;
-        if (filterKelengkapan === 'no_alamat'  && !issues.includes('Alamat'))     return false;
-        if (filterKelengkapan === 'no_kepala'  && !issues.includes('Nama Kepala')) return false;
+        if (filterKelengkapan === 'lengkap' && issues.length > 0) return false;
+        if (filterKelengkapan === 'no_koord' && !issues.includes('Koordinat')) return false;
+        if (filterKelengkapan === 'no_alamat' && !issues.includes('Alamat')) return false;
+        if (filterKelengkapan === 'no_kepala' && !issues.includes('Nama Kepala')) return false;
         if (filterKelengkapan === 'ada_masalah' && issues.length === 0) return false;
       }
       if (!q) return true;
@@ -249,8 +247,8 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
   }, [filtered, sortKey, sortDir, sppgBebanMap]);
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const pageData   = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const colProps   = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
+  const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const colProps = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
 
   // Checkbox handlers
   const handleSelectAll = (e) => {
@@ -295,10 +293,10 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Total SPPG',        value: stats.total,     icon: '🏭', color: accentColor },
-          { label: 'Data Lengkap',      value: stats.lengkap,   icon: '✅', color: '#22c55e'  },
-          { label: 'Tanpa Koordinat',   value: stats.noKoord,   icon: '📍', color: '#ef4444'  },
-          { label: 'Tanpa Alamat',      value: stats.noAlamat,  icon: '🏠', color: '#f59e0b'  },
+          { label: 'Total SPPG', value: stats.total, icon: '🏭', color: accentColor },
+          { label: 'Data Lengkap', value: stats.lengkap, icon: '✅', color: '#22c55e' },
+          { label: 'Tanpa Koordinat', value: stats.noKoord, icon: '📍', color: '#ef4444' },
+          { label: 'Tanpa Alamat', value: stats.noAlamat, icon: '🏠', color: '#f59e0b' },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="glass-card rounded-2xl p-4">
             <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
@@ -392,13 +390,13 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
                     />
                   </th>
                 )}
-                <SortTh label="No"              sortKey="id"       {...colProps} />
-                <SortTh label="Nama SPPG"       sortKey="nama"     {...colProps} />
-                <SortTh label="Kepala SPPG"     sortKey="namaKa"   {...colProps} />
-                <SortTh label="Kecamatan"       sortKey="kecamatan" {...colProps} />
-                <SortTh label="Kelurahan"       sortKey="kelurahan" {...colProps} />
-                <SortTh label="Status"          sortKey="isActive" {...colProps} />
-                <SortTh label="Beban Siswa"     sortKey="beban"    {...colProps} />
+                <SortTh label="No" sortKey="id"       {...colProps} />
+                <SortTh label="Nama SPPG" sortKey="nama"     {...colProps} />
+                <SortTh label="Kepala SPPG" sortKey="namaKa"   {...colProps} />
+                <SortTh label="Kecamatan" sortKey="kecamatan" {...colProps} />
+                <SortTh label="Kelurahan" sortKey="kelurahan" {...colProps} />
+                <SortTh label="Status" sortKey="isActive" {...colProps} />
+                <SortTh label="Beban Siswa" sortKey="beban"    {...colProps} />
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black whitespace-nowrap" style={{ color: accentColor }}>
                   Koordinat (Lat, Lng)
                 </th>
@@ -516,27 +514,25 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // TABEL STATUS SEKOLAH / SASARAN
-// ══════════════════════════════════════════════════════════════════════════════
 function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
   const { user } = useAuth();
   const { refetch, addToast } = useDataWarehouse();
   const canBulkDelete = user?.role === 'Admin' || user?.role === 'Super Admin';
 
-  const [search, setSearch]             = useState('');
-  const [filterSPPG, setFilterSPPG]     = useState('');
-  const [filterKec, setFilterKec]       = useState('');
-  const [filterStatus, setFilterStatus]   = useState('');
+  const [search, setSearch] = useState('');
+  const [filterSPPG, setFilterSPPG] = useState('');
+  const [filterKec, setFilterKec] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
   const [filterKelengkapan, setFilterKelengkapan] = useState('');
-  const [sortKey, setSortKey]           = useState('nama');
-  const [sortDir, setSortDir]           = useState('asc');
-  const [page, setPage]                 = useState(0);
+  const [sortKey, setSortKey] = useState('nama');
+  const [sortDir, setSortDir] = useState('asc');
+  const [page, setPage] = useState(0);
 
   // Bulk Delete selection
-  const [selectedIds, setSelectedIds]   = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [deleting, setDeleting]         = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const accentColor = '#60A5FA'; // Sekolah: biru
 
@@ -551,14 +547,14 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
   );
 
   const stats = useMemo(() => ({
-    total:    sekolahData.length,
-    aktif:    sekolahData.filter(s => s.isActive !== false).length,
+    total: sekolahData.length,
+    aktif: sekolahData.filter(s => s.isActive !== false).length,
     hasCoord: sekolahData.filter(s => !isNaN(s.lat) && !isNaN(s.lng) && Math.abs(s.lat) > 0.001).length,
-    noKoord:  sekolahData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
+    noKoord: sekolahData.filter(s => !s.lat || !s.lng || isNaN(s.lat) || Math.abs(s.lat) < 0.001).length,
     noAlamat: sekolahData.filter(s => !s.alamat || String(s.alamat).trim().length < 3).length,
-    noSiswa:  sekolahData.filter(s => !s.jumlahSiswa || s.jumlahSiswa <= 0).length,
-    noSPPG:   sekolahData.filter(s => !s.namaSPPG || String(s.namaSPPG).trim() === '').length,
-    lengkap:  sekolahData.filter(s => getDataIssues(s, 'sekolah').isComplete).length,
+    noSiswa: sekolahData.filter(s => !s.jumlahSiswa || s.jumlahSiswa <= 0).length,
+    noSPPG: sekolahData.filter(s => !s.namaSPPG || String(s.namaSPPG).trim() === '').length,
+    lengkap: sekolahData.filter(s => getDataIssues(s, 'sekolah').isComplete).length,
   }), [sekolahData]);
 
   const handleSort = (key) => {
@@ -571,16 +567,16 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
     const q = search.toLowerCase();
     return sekolahData.filter(s => {
       if (filterSPPG && s.namaSPPG !== filterSPPG) return false;
-      if (filterKec  && s.kecamatan !== filterKec)  return false;
-      if (filterStatus === 'aktif'       && s.isActive === false) return false;
+      if (filterKec && s.kecamatan !== filterKec) return false;
+      if (filterStatus === 'aktif' && s.isActive === false) return false;
       if (filterStatus === 'tidak_aktif' && s.isActive !== false) return false;
       if (filterKelengkapan) {
         const { issues } = getDataIssues(s, 'sekolah');
-        if (filterKelengkapan === 'lengkap'     && issues.length > 0) return false;
-        if (filterKelengkapan === 'no_koord'    && !issues.includes('Koordinat'))    return false;
-        if (filterKelengkapan === 'no_alamat'   && !issues.includes('Alamat'))       return false;
-        if (filterKelengkapan === 'no_siswa'    && !issues.includes('Jml Siswa'))    return false;
-        if (filterKelengkapan === 'no_sppg'     && !issues.includes('SPPG Pengirim')) return false;
+        if (filterKelengkapan === 'lengkap' && issues.length > 0) return false;
+        if (filterKelengkapan === 'no_koord' && !issues.includes('Koordinat')) return false;
+        if (filterKelengkapan === 'no_alamat' && !issues.includes('Alamat')) return false;
+        if (filterKelengkapan === 'no_siswa' && !issues.includes('Jml Siswa')) return false;
+        if (filterKelengkapan === 'no_sppg' && !issues.includes('SPPG Pengirim')) return false;
         if (filterKelengkapan === 'ada_masalah' && issues.length === 0) return false;
       }
       if (!q) return true;
@@ -613,8 +609,8 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
   }, [filtered, sortKey, sortDir]);
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const pageData   = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const colProps   = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
+  const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const colProps = { current: sortKey, dir: sortDir, onSort: handleSort, color: accentColor };
 
   // Checkbox handlers
   const handleSelectAll = (e) => {
@@ -659,10 +655,10 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Total Sekolah',    value: stats.total,    icon: '🏫', color: accentColor },
-          { label: 'Data Lengkap',     value: stats.lengkap,  icon: '✅', color: '#22c55e'  },
-          { label: 'Tanpa Koordinat',  value: stats.noKoord,  icon: '📍', color: '#ef4444'  },
-          { label: 'Tanpa Jml Siswa',  value: stats.noSiswa,  icon: '👨‍🎓', color: '#f59e0b'  },
+          { label: 'Total Sekolah', value: stats.total, icon: '🏫', color: accentColor },
+          { label: 'Data Lengkap', value: stats.lengkap, icon: '✅', color: '#22c55e' },
+          { label: 'Tanpa Koordinat', value: stats.noKoord, icon: '📍', color: '#ef4444' },
+          { label: 'Tanpa Jml Siswa', value: stats.noSiswa, icon: '👨‍🎓', color: '#f59e0b' },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="glass-card rounded-2xl p-4">
             <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
@@ -765,13 +761,13 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
                     />
                   </th>
                 )}
-                <SortTh label="No"           sortKey="id"          {...colProps} />
+                <SortTh label="No" sortKey="id"          {...colProps} />
                 <SortTh label="Nama Sekolah" sortKey="nama"        {...colProps} />
                 <SortTh label="SPPG Pengirim" sortKey="namaSPPG"   {...colProps} />
-                <SortTh label="Kecamatan"    sortKey="kecamatan"   {...colProps} />
-                <SortTh label="Kelurahan"    sortKey="kelurahan"   {...colProps} />
-                <SortTh label="Status"       sortKey="isActive"    {...colProps} />
-                <SortTh label="Jml Siswa"    sortKey="jumlahSiswa" {...colProps} />
+                <SortTh label="Kecamatan" sortKey="kecamatan"   {...colProps} />
+                <SortTh label="Kelurahan" sortKey="kelurahan"   {...colProps} />
+                <SortTh label="Status" sortKey="isActive"    {...colProps} />
+                <SortTh label="Jml Siswa" sortKey="jumlahSiswa" {...colProps} />
                 <th className="py-3 px-3 text-left text-[10px] uppercase tracking-wider font-black whitespace-nowrap" style={{ color: accentColor }}>
                   Koordinat (Lat, Lng)
                 </th>
@@ -892,9 +888,7 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT: StatusTablePage
-// ══════════════════════════════════════════════════════════════════════════════
 export default function StatusTablePage() {
   const { sppgData = [], sekolahData = [], sppgBebanMap = {} } = useDataWarehouse();
   const { user } = useAuth();
@@ -928,7 +922,7 @@ export default function StatusTablePage() {
           style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', color: '#F59E0B' }}>
           <svg className="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
           <div>
             <p className="font-bold text-xs">Mode Kepala SPPG — Tampilan Terbatas</p>
@@ -990,7 +984,7 @@ export default function StatusTablePage() {
       {/* Tab content */}
       {!(isKepala && visibleSPPGForTable.length === 0) && (
         activeTab === 'SPPG'
-          ? <SPPGStatusTable    sppgData={visibleSPPGForTable}       sppgBebanMap={sppgBebanMap} />
+          ? <SPPGStatusTable sppgData={visibleSPPGForTable} sppgBebanMap={sppgBebanMap} />
           : <SekolahStatusTable sekolahData={visibleSekolahForTable} sppgData={visibleSPPGForTable} />
       )}
     </div>

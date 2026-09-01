@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import { useDataWarehouse } from '../context/DataWarehouse';
 
-// ── Recharts tooltip style ─────────────────────────────────────────────────
+// Recharts tooltip style
 const TT = {
   contentStyle: {
     background: 'var(--bg-surface)',
@@ -23,7 +23,7 @@ const TT = {
   itemStyle: { color: 'var(--text-primary)' },
 };
 
-// ── Util ───────────────────────────────────────────────────────────────────
+// Util
 function Badge({ children, color }) {
   return (
     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black"
@@ -43,10 +43,8 @@ function SectionCard({ title, subtitle, children }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // TAB 1 — BLANK SPOT
 // Mengidentifikasi Kecamatan dengan banyak sekolah/porsi tapi sedikit SPPG.
-// ══════════════════════════════════════════════════════════════════════════════
 function BlankSpotTab({ relationsData, sppgData }) {
   // Hitung jumlah sekolah & porsi per kecamatan (dari relationsData = DB)
   const kecamatanSekolah = useMemo(() => {
@@ -174,10 +172,8 @@ function BlankSpotTab({ relationsData, sppgData }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // TAB 2 — OVERLOAD SPPG
 // Deteksi SPPG yang beban siswanya melebihi batas aman statistik (mean + 1.5σ).
-// ══════════════════════════════════════════════════════════════════════════════
 function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
   // Hitung statistik beban dari data DB
   const stats = useMemo(() => {
@@ -323,11 +319,9 @@ function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // TAB 3 — RUTE KRITIS
 // Menemukan rute pengantaran (SPPG→Sekolah) dengan jarak terjauh dari data DB.
 // Jarak dihitung real-time menggunakan formula Haversine (sama dengan backend).
-// ══════════════════════════════════════════════════════════════════════════════
 function RuteKritisTab({ relationsData, kpis }) {
   const [search, setSearch] = useState('');
 
@@ -486,9 +480,7 @@ function RuteKritisTab({ relationsData, kpis }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
-// ══════════════════════════════════════════════════════════════════════════════
 const TABS = [
   { id: 'blank', label: '🗺️ Blank Spot', desc: 'Kecamatan kekurangan SPPG' },
   { id: 'overload', label: '⚡ Overload SPPG', desc: 'Beban di atas batas aman' },

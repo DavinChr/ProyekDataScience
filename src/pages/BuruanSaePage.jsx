@@ -5,7 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { DAFTAR_KOMODITAS } from '../utils/komoditasList';
 
-// ── Status badge colors ────────────────────────────────────────────────────────
+//  Status badge colors
 function getStatusBadge(keterangan) {
   const k = (keterangan || '').toUpperCase().trim();
   if (k === 'LENGKAP') {
@@ -23,14 +23,14 @@ const PAGE_SIZE = 20;
 
 export default function BuruanSaePage() {
   const { buruanSaeData: buruanData } = useDataWarehouse();
-  const [search,          setSearch]          = useState('');
-  // ── [POIN 4] State pencarian komoditas terpisah ─────────────────────────────
+  const [search, setSearch] = useState('');
+  //State pencarian komoditas terpisah
   const [komoditasSearch, setKomoditasSearch] = useState('');
-  const [filterKec,       setFilterKec]       = useState('');
-  const [filterStatus,    setFilterStatus]    = useState('');
-  const [page,            setPage]            = useState(0);
-  const [sortKey,         setSortKey]         = useState('no');
-  const [sortDir,         setSortDir]         = useState('asc');
+  const [filterKec, setFilterKec] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [page, setPage] = useState(0);
+  const [sortKey, setSortKey] = useState('no');
+  const [sortDir, setSortDir] = useState('asc');
 
   // Unique kecamatan list
   const kecamatanList = useMemo(() =>
@@ -70,10 +70,10 @@ export default function BuruanSaePage() {
 
   // Stats
   const stats = useMemo(() => {
-    const totalKelompok   = buruanData.length;
-    const totalKecamatan  = new Set(buruanData.map(d => d.kecamatan).filter(Boolean)).size;
-    const lengkap         = buruanData.filter(d => d.keterangan?.toUpperCase() === 'LENGKAP').length;
-    const hasKoordinat    = buruanData.filter(d => d.lat && d.lng && !isNaN(d.lat) && !isNaN(d.lng) && Math.abs(d.lat) > 1).length;
+    const totalKelompok = buruanData.length;
+    const totalKecamatan = new Set(buruanData.map(d => d.kecamatan).filter(Boolean)).size;
+    const lengkap = buruanData.filter(d => d.keterangan?.toUpperCase() === 'LENGKAP').length;
+    const hasKoordinat = buruanData.filter(d => d.lat && d.lng && !isNaN(d.lat) && !isNaN(d.lng) && Math.abs(d.lat) > 1).length;
     return { totalKelompok, totalKecamatan, lengkap, hasKoordinat };
   }, [buruanData]);
 
@@ -83,16 +83,16 @@ export default function BuruanSaePage() {
    * kata kunci yang akan tampil.
    */
   const filtered = useMemo(() => {
-    const q  = search.toLowerCase();
+    const q = search.toLowerCase();
     const kq = komoditasSearch.toLowerCase();
     return buruanData.filter(d => {
       if (filterKec && d.kecamatan !== filterKec) return false;
       if (filterStatus) {
         const k = (d.keterangan || '').toUpperCase().trim();
-        if (filterStatus === 'LENGKAP'                && k !== 'LENGKAP') return false;
-        if (filterStatus === 'TITIK KOORDINAT BELUM'  && !k.includes('TITIK KOORDINAT')) return false;
-        if (filterStatus === 'KOMODITAS BELUM'        && !k.includes('KOMODITAS')) return false;
-        if (filterStatus === 'BELUM LENGKAP'          && !(k === 'BELUM LENGKAP' || k === '')) return false;
+        if (filterStatus === 'LENGKAP' && k !== 'LENGKAP') return false;
+        if (filterStatus === 'TITIK KOORDINAT BELUM' && !k.includes('TITIK KOORDINAT')) return false;
+        if (filterStatus === 'KOMODITAS BELUM' && !k.includes('KOMODITAS')) return false;
+        if (filterStatus === 'BELUM LENGKAP' && !(k === 'BELUM LENGKAP' || k === '')) return false;
       }
       // Filter komoditas khusus — lebih presisi
       if (kq && !(d.komoditas || '').toLowerCase().includes(kq)) return false;
@@ -133,13 +133,13 @@ export default function BuruanSaePage() {
 
   return (
     <div className="space-y-6">
-      {/* === Header Stats === */}
+      {/* Header Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Kelompok', value: stats.totalKelompok, color: '#22c55e',  icon: '🌿' },
-          { label: 'Kecamatan',      value: stats.totalKecamatan, color: '#60A5FA', icon: '📍' },
-          { label: 'Data Lengkap',   value: stats.lengkap,        color: '#34D399', icon: '✅' },
-          { label: 'Ada Koordinat',  value: stats.hasKoordinat,   color: '#F59E0B', icon: '🗺️' },
+          { label: 'Total Kelompok', value: stats.totalKelompok, color: '#22c55e', icon: '🌿' },
+          { label: 'Kecamatan', value: stats.totalKecamatan, color: '#60A5FA', icon: '📍' },
+          { label: 'Data Lengkap', value: stats.lengkap, color: '#34D399', icon: '✅' },
+          { label: 'Ada Koordinat', value: stats.hasKoordinat, color: '#F59E0B', icon: '🗺️' },
         ].map(({ label, value, color, icon }) => (
           <div key={label} className="glass-card rounded-2xl p-5">
             <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1.5"
@@ -151,7 +151,7 @@ export default function BuruanSaePage() {
         ))}
       </div>
 
-      {/* ── [POIN 4] KOMODITAS SEARCH — Dedicated search bar khusus komoditas ─── */}
+      {/* [POIN 4] KOMODITAS SEARCH — Dedicated search bar khusus komoditas */}
       <div className="glass-card rounded-2xl p-5"
         style={{ border: '1px solid rgba(34,197,94,0.25)' }}>
         <div className="flex items-center gap-2 mb-3">
@@ -172,7 +172,7 @@ export default function BuruanSaePage() {
           <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
             style={{ color: '#22c55e' }}>
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
           </svg>
           <input
             value={komoditasSearch}
@@ -225,7 +225,7 @@ export default function BuruanSaePage() {
         </div>
       </div>
 
-      {/* === Filters & Search Umum === */}
+      {/* Filters & Search Umum */}
       <div className="glass-card rounded-2xl p-5">
         <div className="flex flex-col md:flex-row gap-3 items-start md:items-center flex-wrap">
           {/* Search nama/lokasi */}
@@ -279,22 +279,22 @@ export default function BuruanSaePage() {
         </div>
       </div>
 
-      {/* === Tabel === */}
+      {/* Tabel */}
       <div className="glass-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: 'rgba(34,197,94,0.06)', borderBottom: '2px solid rgba(34,197,94,0.2)' }}>
                 {[
-                  { key: 'no',        label: 'No',        w: '50px'  },
+                  { key: 'no', label: 'No', w: '50px' },
                   { key: 'namaKelom', label: 'Nama Kelompok', w: '200px' },
                   { key: 'kecamatan', label: 'Kecamatan', w: '130px' },
                   { key: 'kelurahan', label: 'Kelurahan', w: '140px' },
-                  { key: 'rw',        label: 'RW',        w: '70px'  },
-                  { key: 'tahun',     label: 'Tahun',     w: '70px'  },
-                  { key: 'penyuluh',  label: 'Penyuluh',  w: '130px' },
+                  { key: 'rw', label: 'RW', w: '70px' },
+                  { key: 'tahun', label: 'Tahun', w: '70px' },
+                  { key: 'penyuluh', label: 'Penyuluh', w: '130px' },
                   { key: 'komoditas', label: 'Komoditas Utama', w: '220px' },
-                  { key: 'keterangan',label: 'Status',    w: '140px' },
+                  { key: 'keterangan', label: 'Status', w: '140px' },
                   { key: 'koordinat', label: 'Koordinat', w: '140px', noSort: true },
                 ].map(({ key, label, noSort }) => (
                   <th key={key}
@@ -365,18 +365,18 @@ export default function BuruanSaePage() {
                       {/* Tooltip Hover Modern untuk Komoditas */}
                       {d.komoditas && (
                         <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-2xl transition-all duration-300 pointer-events-none"
-                             style={{ 
-                               background: 'rgba(255, 255, 255, 0.95)', 
-                               backdropFilter: 'blur(8px)',
-                               border: '1px solid rgba(34,197,94,0.3)',
-                               boxShadow: '0 10px 25px -5px rgba(34,197,94,0.1), 0 8px 10px -6px rgba(34,197,94,0.1)'
-                             }}>
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(8px)',
+                            border: '1px solid rgba(34,197,94,0.3)',
+                            boxShadow: '0 10px 25px -5px rgba(34,197,94,0.1), 0 8px 10px -6px rgba(34,197,94,0.1)'
+                          }}>
                           {/* Segitiga Tooltip */}
                           <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-[6px] border-transparent"
-                               style={{ borderTopColor: 'rgba(34,197,94,0.3)' }}></div>
+                            style={{ borderTopColor: 'rgba(34,197,94,0.3)' }}></div>
                           <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[2px] border-[5px] border-transparent"
-                               style={{ borderTopColor: 'rgba(255,255,255,0.95)' }}></div>
-                               
+                            style={{ borderTopColor: 'rgba(255,255,255,0.95)' }}></div>
+
                           <p className="font-bold text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}>
                             <span>🌿</span> Komoditas Utama
                           </p>
@@ -386,7 +386,7 @@ export default function BuruanSaePage() {
                               if (!tk) return null;
                               return (
                                 <span key={idx} className="px-2 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
-                                      style={{ background: 'rgba(34,197,94,0.15)', color: '#14532d', border: '1px solid rgba(34,197,94,0.2)' }}>
+                                  style={{ background: 'rgba(34,197,94,0.15)', color: '#14532d', border: '1px solid rgba(34,197,94,0.2)' }}>
                                   {tk}
                                 </span>
                               );

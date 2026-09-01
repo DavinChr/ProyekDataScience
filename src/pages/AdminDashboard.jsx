@@ -17,7 +17,8 @@ import StatusTablePage from './StatusTablePage';
 import ImportPreviewModal from '../components/ImportPreviewModal';
 import { parseExcelFile } from '../utils/excelParser';
 import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
-// [POIN 5] Error boundary untuk menangkap crash di Map dan komponen lain
+
+// Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
 import ProfilePage from './ProfilePage';
 import AnalisisPage from './AnalisisPage';
@@ -37,7 +38,8 @@ function validateSPPG(form) {
   const lng = parseFloat(form.lng);
   if (form.lat && (isNaN(lat) || lat < -90 || lat > 90)) errors.lat = 'Latitude tidak valid (-90 s/d 90)';
   if (form.lng && (isNaN(lng) || lng < -180 || lng > 180)) errors.lng = 'Longitude tidak valid (-180 s/d 180)';
-  // Bandung bounding box warning (not blocking)
+
+  // Bounding box warning untuk Kota Bandung
   const warnings = {};
   if (!isNaN(lat) && !isNaN(lng)) {
     if (lat < -7.05 || lat > -6.80 || lng < 107.50 || lng > 107.75) {
@@ -68,8 +70,8 @@ function validateSekolah(form) {
 
 // Kecamatan Autocomplete Combobox
 function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Ketik nama kecamatan...' }) {
-  const [query, setQuery]     = useState(value || '');
-  const [open, setOpen]       = useState(false);
+  const [query, setQuery] = useState(value || '');
+  const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
   const filtered = useMemo(() => {
@@ -132,10 +134,10 @@ function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Keti
   );
 }
 
-// ── Kelurahan Autocomplete Combobox ─────────────────────────────────────────
+// Kelurahan Autocomplete Combobox
 function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, placeholder = 'Ketik nama kelurahan...' }) {
-  const [query, setQuery]     = useState(value || '');
-  const [open, setOpen]       = useState(false);
+  const [query, setQuery] = useState(value || '');
+  const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
   const filtered = useMemo(() => {
@@ -209,7 +211,7 @@ function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, pl
   );
 }
 
-// ── Add/Edit Modal with inline validation ───────────────────────────────────
+// Add/Edit Modal with inline validation
 function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, kecamatanList }) {
   const [form, setForm] = useState(initial || {
     nama: '', alamat: '', kelurahan: '', kecamatan: '', lat: '', lng: '',
@@ -278,7 +280,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               style={{ background: 'var(--bg-elevated)', border: `1px solid ${fieldErrors.nama ? '#ef4444' : 'var(--border-subtle)'}`, color: 'var(--text-primary)' }} />
             {fieldErrors.nama && <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.nama}</p>}
           </div>
-          
+
           {type === 'SPPG' && (
             <>
               <div className="col-span-2">
@@ -306,7 +308,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
           </div>
-          
+
           <div className="col-span-1">
             <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Kecamatan</label>
             <KecamatanCombobox value={form.kecamatan || ''} onChange={v => set('kecamatan', v)} kecamatanList={kecamatanList || []} />
@@ -357,10 +359,10 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
           <div className="mb-4">
             <div className="flex justify-between items-center mb-2">
               <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>Komoditi</label>
-              <button onClick={() => set('komoditi', [...(form.komoditi||[]), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
+              <button onClick={() => set('komoditi', [...(form.komoditi || []), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
             </div>
             <div className="space-y-2 max-h-40 overflow-y-auto">
-              {(form.komoditi||[]).map((kom, idx) => (
+              {(form.komoditi || []).map((kom, idx) => (
                 <div key={idx} className="flex gap-2">
                   <select value={kom.jenis} onChange={e => {
                     const newK = [...form.komoditi];
@@ -417,7 +419,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
   );
 }
 
-// ── KPI Card ───────────────────────────────────────────────────────────────
+// KPI Card
 const KCard = ({ label, value, desc, color = 'var(--accent-blue)' }) => (
   <div className="glass-card rounded-2xl p-5" title={desc}>
     <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--text-muted)' }}>{label}</p>
@@ -426,7 +428,7 @@ const KCard = ({ label, value, desc, color = 'var(--accent-blue)' }) => (
   </div>
 );
 
-// ── Role Badge ─────────────────────────────────────────────────────────────
+// Role Badge
 const RoleBadge = ({ role }) => {
   const colors = {
     'Admin': { bg: 'rgba(96,165,250,0.15)', text: '#60A5FA', border: 'rgba(96,165,250,0.4)' },
@@ -443,7 +445,7 @@ const RoleBadge = ({ role }) => {
   );
 };
 
-// ── Custom Tooltip untuk Beban Siswa ────────────────────────────────────────
+// Custom Tooltip untuk Beban Siswa
 const CustomBebanTooltip = ({ active, payload }) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
@@ -460,7 +462,7 @@ const CustomBebanTooltip = ({ active, payload }) => {
   return null;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
+// Main export  
 export default function AdminDashboard() {
   const {
     sppgData, sekolahData, relationsData, metrikSPPG, outlierData, kpis,
@@ -481,7 +483,7 @@ export default function AdminDashboard() {
     navigate('/');
   };
 
-  // ── Build nav based on role ───────────────────────────────────────────────
+  // Build nav based on role
   // Kepala SPPG: hanya dapat akses Dashboard, Peta, Status Data, Buruan SAE, dan Database (terbatas)
   const NAV = useMemo(() => {
     if (isKepala) {
@@ -501,7 +503,7 @@ export default function AdminDashboard() {
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState(null); // { payload, warnings }
 
-  // ── Import Log state ──────────────────────────────────────────────────────
+  // Import Log state
   const [showImportLog, setShowImportLog] = useState(false);
   const [importLogs, setImportLogs] = useState([]);
   const [importLogsLoading, setImportLogsLoading] = useState(false);
@@ -525,7 +527,7 @@ export default function AdminDashboard() {
     fetchImportLogs();
   }, [fetchImportLogs]);
 
-  // ── Backup & Restore state ────────────────────────────────────────────────
+  // Backup & Restore state
   const [showBackup, setShowBackup] = useState(false);
   const [snapshots, setSnapshots] = useState([]);
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
@@ -834,7 +836,7 @@ export default function AdminDashboard() {
       .sort((a, b) => b.macet - a.macet).slice(0, 15),
     [metrikSPPG]);
 
-  // ── Pagination component ──────────────────────────────────────────────────
+  // Pagination component
   const Pagination = ({ current, total, onSet, color = 'var(--accent-blue)' }) => {
     if (total <= 1) return null;
     return (
@@ -880,7 +882,7 @@ export default function AdminDashboard() {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                   <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} />
                   <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={125} />
-                  <Tooltip content={<CustomBebanTooltip />} cursor={{fill: 'rgba(255,255,255,0.05)'}} />
+                  <Tooltip content={<CustomBebanTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
                   <Bar dataKey="siswa" radius={[0, 6, 6, 0]}>
                     {bebanChart.map((_, i) => <Cell key={i} fill={`hsl(${40 + i * 5},80%,55%)`} />)}
                   </Bar>
@@ -950,7 +952,7 @@ export default function AdminDashboard() {
         </div>
       );
 
-      // [POIN 5] Peta Admin — wrap dengan ErrorBoundary + tinggi responsif
+      // Peta Admin — wrap dengan ErrorBoundary + tinggi responsif
       case 'Peta Admin': return (
         <div style={{ height: 'calc(100vh - 240px)', minHeight: '480px' }}
           className="rounded-2xl overflow-hidden">
@@ -1565,7 +1567,7 @@ export default function AdminDashboard() {
       </div>
 
       {modal && (
-      <EntityModal
+        <EntityModal
           type={modal.type}
           initial={modal.initial}
           sppgList={visibleSPPG}

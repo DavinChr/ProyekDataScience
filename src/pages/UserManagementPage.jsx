@@ -16,7 +16,7 @@ export default function UserManagementPage() {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'audit' | 'backup'
 
-  // ── USER MANAGEMENT STATE ──────────────────────────────────────────────────
+  // USER MANAGEMENT STATE
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [search, setSearch] = useState('');
@@ -31,24 +31,24 @@ export default function UserManagementPage() {
   const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'Admin' });
   const [creating, setCreating] = useState(false);
 
-  // ── AUDIT LOG STATE ────────────────────────────────────────────────────────
+  // AUDIT LOG STATE
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [auditActionFilter, setAuditActionFilter] = useState('');
   const [auditEntityFilter, setAuditEntityFilter] = useState('');
   const [selectedLogDetail, setSelectedLogDetail] = useState(null);
 
-  // ── BACKUP & RESTORE STATE ─────────────────────────────────────────────────
+  // BACKUP & RESTORE STATE
   const [snapshots, setSnapshots] = useState([]);
   const [loadingSnapshots, setLoadingSnapshots] = useState(false);
   const [creatingBackup, setCreatingBackup] = useState(false);
-  
+
   // Restore Modal State
   const [restoreModalSnapshot, setRestoreModalSnapshot] = useState(null);
   const [confirmInput, setConfirmInput] = useState('');
   const [restoring, setRestoring] = useState(false);
 
-  // ── FETCH DATA ─────────────────────────────────────────────────────────────
+  // FETCH DATA
   const fetchUsers = useCallback(async () => {
     setLoadingUsers(true);
     try {
@@ -94,7 +94,7 @@ export default function UserManagementPage() {
     else if (activeTab === 'backup') fetchSnapshots();
   }, [activeTab, fetchUsers, fetchAuditLogs, fetchSnapshots]);
 
-  // ── HANDLERS ───────────────────────────────────────────────────────────────
+  // HANDLERS
   const handleResetPassword = async (e) => {
     e.preventDefault();
     if (!resetModalUser || newPassword.length < 6) return;
@@ -210,7 +210,7 @@ export default function UserManagementPage() {
             Manajemen pengguna, audit log transparansi aktivitas, dan pemulihan snapshot database (PITR).
           </p>
         </div>
-        
+
         {activeTab === 'users' && (
           <button
             onClick={() => setCreateModal(true)}
@@ -265,7 +265,7 @@ export default function UserManagementPage() {
         ))}
       </div>
 
-      {/* ── TAB 1: USERS ────────────────────────────────────────────────────── */}
+      {/* TAB 1: USERS */}
       {activeTab === 'users' && (
         <div className="glass-card rounded-2xl p-6 overflow-auto">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -365,7 +365,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 2: AUDIT LOGS ────────────────────────────────────────────────── */}
+      {/* TAB 2: AUDIT LOGS */}
       {activeTab === 'audit' && (
         <div className="glass-card rounded-2xl p-6 overflow-auto">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -423,9 +423,9 @@ export default function UserManagementPage() {
                 {auditLogs.map(log => {
                   const actionColor =
                     log.action === 'CREATE' ? '#34D399' :
-                    log.action === 'UPDATE' ? '#60A5FA' :
-                    log.action === 'DELETE' ? '#EF4444' :
-                    log.action === 'BULK_DELETE' ? '#F59E0B' : '#A855F7';
+                      log.action === 'UPDATE' ? '#60A5FA' :
+                        log.action === 'DELETE' ? '#EF4444' :
+                          log.action === 'BULK_DELETE' ? '#F59E0B' : '#A855F7';
                   return (
                     <tr key={log.id_audit} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
                       <td className="py-3 px-3 text-[11px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
@@ -467,7 +467,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 3: BACKUP & RESTORE (PITR) ─────────────────────────────────── */}
+      {/* TAB 3: BACKUP & RESTORE */}
       {activeTab === 'backup' && (
         <div className="glass-card rounded-2xl p-6 overflow-auto">
           <div className="flex items-center justify-between mb-4">
@@ -526,7 +526,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── MODAL AUDIT LOG DETAIL ─────────────────────────────────────────── */}
+      {/* AUDIT LOG DETAIL */}
       {selectedLogDetail && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 border shadow-2xl overflow-hidden" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
@@ -557,7 +557,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── MODAL RESTORE VERIFIKASI (CAPTCHA WARNING) ────────────────────── */}
+      {/* RESTORE VERIFIKASI (WARNING) */}
       {restoreModalSnapshot && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/50 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
@@ -623,7 +623,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── MODAL RESET PASSWORD USER ───────────────────────────────────────── */}
+      {/* RESET PASSWORD USER */}
       {resetModalUser && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
@@ -668,7 +668,7 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      {/* ── MODAL TAMBAH USER BARU ──────────────────────────────────────────── */}
+      {/* TAMBAH USER BARU */}
       {createModal && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
