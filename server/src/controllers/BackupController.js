@@ -1,18 +1,10 @@
-// controllers/BackupController.js — Endpoint untuk Backup & Point-in-Time Restore
-// ─────────────────────────────────────────────────────────────────────────────
-// RBAC:
-//   POST /backup/create   → requireAdminOnly (Admin & Super Admin)
-//   GET  /backup/list     → requireAdminOnly (Admin & Super Admin)
-//   POST /backup/restore  → requireSuperAdminOnly (Super Admin SAJA)
-// ─────────────────────────────────────────────────────────────────────────────
-const { handle }      = require('../middleware/errorHandler');
-const BackupService   = require('../services/BackupService');
+// Handler endpoint backup dan restore snapshot data point-in-time
+// Fitur proteksi bencana: Snapshot dibuat oleh Admin/Super Admin, Restore khusus Super Admin
 
-/**
- * POST /api/backup/create
- * Membuat snapshot JSON dari seluruh data aktif saat ini.
- * RBAC: Admin & Super Admin
- */
+const { handle } = require('../middleware/errorHandler');
+const BackupService = require('../services/BackupService');
+
+// Membuat snapshot berkas JSON dari seluruh tabel data aktif saat ini
 const createSnapshot = handle(async (req, res) => {
   const result = await BackupService.createSnapshot(
     req.userId || null,
@@ -28,28 +20,14 @@ const createSnapshot = handle(async (req, res) => {
   });
 });
 
-/**
- * GET /api/backup/list
- * Menampilkan daftar semua snapshot yang tersedia.
- * RBAC: Admin & Super Admin
- */
+// Menampilkan daftar seluruh berkas snapshot backup yang tersedia di storage
 const listSnapshots = handle(async (req, res) => {
   const snapshots = BackupService.listSnapshots();
   res.json({ success: true, count: snapshots.length, snapshots });
 });
 
-/**
- * POST /api/backup/restore
- * Restore database ke snapshot tertentu.
- * OPERASI DESTRUKTIF — hanya Super Admin yang bisa memicu.
- *
- * Body: {
- *   snapshotId:    string  — nama file snapshot (misal: "backup_2025-01-01T12-00-00.json")
- *   confirmation:  string  — HARUS berisi teks persis "KONFIRMASI RESTORE"
- * }
- *
- * RBAC: Super Admin ONLY
- */
+// Memulihkan (restore) basis data kembali ke titik snapshot yang dipilih
+// Operasi bersifat destruktif: wajib menyertakan kata konfirmasi persis "KONFIRMASI RESTORE"
 const restoreSnapshot = handle(async (req, res) => {
   const { snapshotId, confirmation } = req.body;
 
@@ -59,7 +37,7 @@ const restoreSnapshot = handle(async (req, res) => {
   if (!confirmation) {
     return res.status(400).json({
       error: 'Konfirmasi wajib diisi. Ketik persis: "KONFIRMASI RESTORE"',
-      hint:  'Ini adalah operasi destruktif yang tidak dapat dibatalkan.',
+      hint:  'Ini adalah operasi destruktif yang akan menimpa data saat ini.',
     });
   }
 
@@ -71,11 +49,11 @@ const restoreSnapshot = handle(async (req, res) => {
   );
 
   res.json({
-    success:        true,
-    message:        `Database berhasil di-restore ke snapshot ${snapshotId}`,
-    restoredFrom:   result.restoredFrom,
+    success:         true,
+    message:         `Database berhasil di-restore ke snapshot ${snapshotId}`,
+    restoredFrom:    result.restoredFrom,
     emergencyBackup: result.emergencyBackup,
-    restored:       result.restored,
+    restored:        result.restored,
   });
 });
 

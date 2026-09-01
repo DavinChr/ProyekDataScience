@@ -1,21 +1,17 @@
-// controllers/SPPGController.js — Thin handler for SPPG endpoints
-// ─────────────────────────────────────────────────────────────────────────────
+// Handler endpoint pengelolaan data Satuan Pelayanan Pangan Gizi (SPPG)
+// Mendukung CRUD data SPPG, filter status aktif, dan penghapusan massal (bulk delete)
+
 const { handle } = require('../middleware/errorHandler');
 const { validateSPPGInput, validateCoordinatesOnly } = require('../validators/sppg.validator');
 const SPPGService = require('../services/SPPGService');
 
-/**
- * GET /api/sppg
- * Query params: ?aktif=true|false|all
- */
+// Mengambil seluruh data SPPG aktif atau semua (opsional via ?aktif=true|false|all)
 const getAll = handle(async (req, res) => {
   const rows = await SPPGService.getAll(req.query.aktif);
   res.json(rows);
 });
 
-/**
- * POST /api/sppg — RBAC: requires 'create' permission
- */
+// Menambahkan data SPPG baru (validasi input nama, alamat, koordinat, dan waktu operasional)
 const create = handle(async (req, res) => {
   const { nama, nama_kepala, alamat, latitude, longitude,
     id_kelurahan, waktu_masak, waktu_mulai_distribusi,
@@ -42,9 +38,7 @@ const create = handle(async (req, res) => {
   res.status(201).json(result.data);
 });
 
-/**
- * PUT /api/sppg/:id — RBAC: requires 'update' permission
- */
+// Memperbarui atribut data SPPG (didukung pengecekan wewenang role Kepala SPPG dan Admin)
 const update = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, nama_kepala, alamat, latitude, longitude,
@@ -72,9 +66,7 @@ const update = handle(async (req, res) => {
   res.json(result.data);
 });
 
-/**
- * DELETE /api/sppg/:id — RBAC: requires 'delete' permission (soft-delete)
- */
+// Menghapus lunak (soft-delete) satu data SPPG berdasarkan ID
 const remove = handle(async (req, res) => {
   const { id } = req.params;
   await SPPGService.deleteSPPG(id, {
@@ -84,11 +76,7 @@ const remove = handle(async (req, res) => {
   res.json({ success: true, id });
 });
 
-/**
- * DELETE /api/sppg/bulk
- * Body: { ids: [1, 2, 3, ...] }
- * RBAC: requireAdminOnly (Admin / Super Admin saja)
- */
+// Menghapus banyak data SPPG sekaligus (bulk delete) secara aman dalam batch
 const bulkDelete = handle(async (req, res) => {
   const { ids } = req.body;
   if (!Array.isArray(ids) || ids.length === 0) {

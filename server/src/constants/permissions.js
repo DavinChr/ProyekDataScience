@@ -1,9 +1,3 @@
-/**
- * @file permissions.js
- * @description Definisi matriks perizinan CRUD (Create, Read, Update, Delete)
- * berdasarkan level role pengguna di sistem.
- * @module ConstantsPermissions
- */
 
 /**
  * Matriks hak akses untuk setiap role.

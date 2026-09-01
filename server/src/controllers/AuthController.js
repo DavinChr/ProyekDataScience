@@ -1,11 +1,10 @@
-const { handle }    = require('../middleware/errorHandler');
-const { validateLoginInput } = require('../validators/auth.validator');
-const AuthService   = require('../services/AuthService');
+// Handler endpoint autentikasi pengguna (Login, Refresh Token, Ganti Password, Logout, dan Profil)
 
-/**
- * POST /api/auth/login
- * Body: { username, password }
- */
+const { handle } = require('../middleware/errorHandler');
+const { validateLoginInput } = require('../validators/auth.validator');
+const AuthService = require('../services/AuthService');
+
+// Proses login: validasi kredensial, buat JWT access token, dan kirim refresh token via HttpOnly Cookie
 const login = handle(async (req, res) => {
   const validationError = validateLoginInput(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -13,18 +12,19 @@ const login = handle(async (req, res) => {
   const result = await AuthService.login(req.body.username, req.body.password);
   
   if (result.error) {
+    // Jika login pertama kali, kirim status 403 agar frontend mengarahkan ke form buat password baru
     if (result.first_login) {
       return res.status(403).json(result);
     }
     return res.status(result.status).json({ error: result.error });
   }
 
-  // Set refresh token in httpOnly cookie
+  // Simpan refresh token di HttpOnly Cookie agar aman dari pencurian via serangan XSS
   res.cookie('refreshToken', result.refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    maxAge: 7 * 24 * 60 * 60 * 1000 // Berlaku 7 hari
   });
 
   res.json({
@@ -33,24 +33,19 @@ const login = handle(async (req, res) => {
   });
 });
 
-/**
- * POST /api/auth/change-password
- * Body: { userId, newPassword }
- */
+// Mengubah kata sandi pengguna (biasanya dipanggil pada alur login pertama atau reset kata sandi)
 const changePassword = handle(async (req, res) => {
   const { userId, newPassword } = req.body;
   if (!userId || !newPassword) return res.status(400).json({ error: 'Data tidak lengkap' });
   
   await AuthService.changePassword(userId, newPassword);
-  res.json({ success: true, message: 'Password berhasil diubah, silakan login.' });
+  res.json({ success: true, message: 'Password berhasil diubah, silakan login kembali.' });
 });
 
-/**
- * POST /api/auth/refresh
- */
+// Memperbarui Access Token yang kadaluarsa menggunakan Refresh Token yang tersimpan di cookie
 const refresh = handle(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken;
-  if (!refreshToken) return res.status(401).json({ error: 'Refresh token tidak ada' });
+  if (!refreshToken) return res.status(401).json({ error: 'Refresh token tidak ditemukan' });
 
   const result = await AuthService.refreshAccessToken(refreshToken);
   if (result.error) return res.status(result.status).json({ error: result.error });
@@ -58,9 +53,7 @@ const refresh = handle(async (req, res) => {
   res.json({ accessToken: result.accessToken });
 });
 
-/**
- * POST /api/auth/logout
- */
+// Logout pengguna: cabut jti token di daftar blacklist dan hapus cookie refresh token
 const logout = handle(async (req, res) => {
   if (req.tokenJti && req.tokenExp) {
     await AuthService.logout(req.tokenJti, req.tokenExp);
@@ -69,9 +62,7 @@ const logout = handle(async (req, res) => {
   res.json({ success: true, message: 'Berhasil logout' });
 });
 
-/**
- * GET /api/auth/me
- */
+// Mendapatkan data profil pengguna yang sedang login berdasarkan token aktif
 const me = handle(async (req, res) => {
   res.json({
     user: {

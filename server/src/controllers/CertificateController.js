@@ -1,15 +1,10 @@
-// controllers/CertificateController.js — SPPG certificate endpoint
-// ─────────────────────────────────────────────────────────────────────────────
-// /api/sppg/:id/sertifikat is a SPPG sub-resource, not a map feature.
-// Separated from LocationController for correct domain ownership.
-// ─────────────────────────────────────────────────────────────────────────────
-const { handle }      = require('../middleware/errorHandler');
+// Handler endpoint untuk data sertifikasi higienitas & halal pada unit SPPG
+// Endpoint: /api/sppg/:id/sertifikat
+
+const { handle } = require('../middleware/errorHandler');
 const LocationService = require('../services/LocationService');
 
-/**
- * GET /api/sppg/:id/sertifikat
- * Returns certifications attached to a specific SPPG.
- */
+// Mengambil daftar sertifikasi (misal Halal, Laik Higiene) yang dimiliki oleh SPPG tertentu
 const getSertifikat = handle(async (req, res) => {
   const { id } = req.params;
   const rows = await LocationService.getSertifikatBySPPG(id);

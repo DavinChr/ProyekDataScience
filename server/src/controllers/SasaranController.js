@@ -1,22 +1,18 @@
-// controllers/SasaranController.js — Thin handler for Sasaran endpoints
-// ─────────────────────────────────────────────────────────────────────────────
+// Handler endpoint pengelolaan data Sasaran Penerima Manfaat (Sekolah & Lembaga)
+// Mendukung CRUD sasaran penerima, filter per SPPG pemasok, dan penghapusan massal
+
 const { handle } = require('../middleware/errorHandler');
 const { validateSasaranInput, validateSasaranUpdateFields } = require('../validators/sasaran.validator');
 const SasaranService = require('../services/SasaranService');
 
-/**
- * GET /api/sasaran
- * Query params: ?aktif=true|false  ?id_sppg=<id>
- */
+// Mengambil seluruh data sasaran penerima (opsional filter status aktif dan id_sppg)
 const getAll = handle(async (req, res) => {
   const { aktif, id_sppg } = req.query;
   const rows = await SasaranService.getAll(aktif, id_sppg);
   res.json(rows);
 });
 
-/**
- * POST /api/sasaran — RBAC: requires 'create' permission
- */
+// Menambahkan data sasaran baru (nama sekolah, jumlah porsi siswa, relasi ke SPPG dan Kelurahan)
 const create = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, jumlahporsi,
     id_sppg, id_kelurahan, id_lokasi } = req.body;
@@ -41,9 +37,7 @@ const create = handle(async (req, res) => {
   res.status(201).json(result.data);
 });
 
-/**
- * PUT /api/sasaran/:id — RBAC: requires 'update' permission
- */
+// Memperbarui atribut data sasaran (nama, alamat, koordinat, jumlah porsi, atau relasi SPPG)
 const update = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, jumlahporsi,
@@ -64,9 +58,7 @@ const update = handle(async (req, res) => {
   res.json(result.data);
 });
 
-/**
- * DELETE /api/sasaran/:id — RBAC: requires 'delete' permission (soft-delete)
- */
+// Menghapus lunak (soft-delete) satu data sasaran sekolah berdasarkan ID
 const remove = handle(async (req, res) => {
   const { id } = req.params;
   await SasaranService.deleteSasaran(id, {
@@ -76,11 +68,7 @@ const remove = handle(async (req, res) => {
   res.json({ success: true, id });
 });
 
-/**
- * DELETE /api/sasaran/bulk
- * Body: { ids: [1, 2, 3, ...] }
- * RBAC: requireAdminOnly (Admin / Super Admin saja)
- */
+// Menghapus banyak data sasaran sekaligus (bulk delete) secara aman dalam batch
 const bulkDelete = handle(async (req, res) => {
   const { ids } = req.body;
   if (!Array.isArray(ids) || ids.length === 0) {

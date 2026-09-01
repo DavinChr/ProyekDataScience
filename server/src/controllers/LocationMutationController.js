@@ -1,23 +1,20 @@
-// controllers/LocationMutationController.js
-// CRUD endpoints untuk Koperasi, Pasar, dan Buruan SAE
-// POST = upsert berdasarkan nama+kelurahan (cegah duplikat)
-// PUT  = update by id
-// DELETE = soft-delete by id
-// ──────────────────────────────────────────────────────
+// Handler operasi CRUD (Create, Read, Update, Delete) untuk entitas Koperasi, Pasar, dan Buruan SAE
+// Mendukung upsert pintar (mencegah data ganda dengan validasi nama + kelurahan) dan soft-delete
+
 const { handle } = require('../middleware/errorHandler');
 const pool = require('../database/connection');
 
-// ── Helper ─────────────────────────────────────────────────────────────────────
+// Helper: konversi nilai koordinat lintang/bujur menjadi tipe floating point yang aman
 function parseCoord(v) {
   const n = parseFloat(v);
   return isNaN(n) ? null : n;
 }
 
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 // KOPERASI
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 
-/** POST /api/koperasi — upsert berdasarkan LOWER(TRIM(nama)) + id_kelurahan */
+// Menambah atau memperbarui (upsert) data Koperasi berdasarkan nama dan kelurahan
 exports.createKoperasi = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, id_kelurahan } = req.body;
   if (!nama) return res.status(400).json({ error: 'nama wajib diisi' });
@@ -38,7 +35,7 @@ exports.createKoperasi = handle(async (req, res) => {
   return res.status(row.is_insert ? 201 : 200).json(row);
 });
 
-/** PUT /api/koperasi/:id */
+// Memperbarui atribut data Koperasi berdasarkan ID
 exports.updateKoperasi = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, id_kelurahan, isactive } = req.body;
@@ -66,22 +63,24 @@ exports.updateKoperasi = handle(async (req, res) => {
   res.json(result.rows[0]);
 });
 
-/** DELETE /api/koperasi/:id — soft delete */
+// Menghapus lunak (soft-delete) data Koperasi
 exports.deleteKoperasi = handle(async (req, res) => {
   const { id } = req.params;
-  const result = await pool.query(
-    `UPDATE koperasi SET datedeleted = NOW(), isactive = FALSE WHERE id_koperasi = $1 AND datedeleted IS NULL RETURNING id_koperasi`,
-    [id]
-  );
+  const result = await pool.query(`
+    UPDATE koperasi SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_koperasi = $1 AND datedeleted IS NULL
+    RETURNING id_koperasi
+  `, [id]);
+
   if (!result.rows.length) return res.status(404).json({ error: 'Koperasi tidak ditemukan' });
-  res.json({ success: true, id: parseInt(id) });
+  res.json({ success: true, id_koperasi: parseInt(id) });
 });
 
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 // PASAR
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 
-/** POST /api/pasar — upsert berdasarkan LOWER(TRIM(nama)) + id_kelurahan */
+// Menambah atau memperbarui (upsert) data Pasar berdasarkan nama dan kelurahan
 exports.createPasar = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, id_kelurahan } = req.body;
   if (!nama) return res.status(400).json({ error: 'nama wajib diisi' });
@@ -102,7 +101,7 @@ exports.createPasar = handle(async (req, res) => {
   return res.status(row.is_insert ? 201 : 200).json(row);
 });
 
-/** PUT /api/pasar/:id */
+// Memperbarui data atribut Pasar berdasarkan ID
 exports.updatePasar = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, id_kelurahan, isactive } = req.body;
@@ -130,22 +129,24 @@ exports.updatePasar = handle(async (req, res) => {
   res.json(result.rows[0]);
 });
 
-/** DELETE /api/pasar/:id — soft delete */
+// Menghapus lunak (soft-delete) data Pasar
 exports.deletePasar = handle(async (req, res) => {
   const { id } = req.params;
-  const result = await pool.query(
-    `UPDATE pasar SET datedeleted = NOW(), isactive = FALSE WHERE id_pasar = $1 AND datedeleted IS NULL RETURNING id_pasar`,
-    [id]
-  );
+  const result = await pool.query(`
+    UPDATE pasar SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_pasar = $1 AND datedeleted IS NULL
+    RETURNING id_pasar
+  `, [id]);
+
   if (!result.rows.length) return res.status(404).json({ error: 'Pasar tidak ditemukan' });
-  res.json({ success: true, id: parseInt(id) });
+  res.json({ success: true, id_pasar: parseInt(id) });
 });
 
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 // BURUAN SAE
-// ══════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
 
-/** POST /api/buruan-sae — upsert berdasarkan LOWER(TRIM(nama)) + id_kelurahan */
+// Menambah atau memperbarui (upsert) titik Buruan SAE beserta daftar komoditi tanamannya
 exports.createBuruanSae = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, id_kelurahan, komoditi } = req.body;
   if (!nama) return res.status(400).json({ error: 'nama wajib diisi' });
@@ -153,6 +154,8 @@ exports.createBuruanSae = handle(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+
+    // 1. Simpan atau perbarui entitas induk Buruan SAE
     const result = await client.query(`
       INSERT INTO buruan_sae (nama, alamat, latitude, longitude, id_kelurahan, isactive, statuschangedat)
       VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
@@ -165,119 +168,71 @@ exports.createBuruanSae = handle(async (req, res) => {
       RETURNING *, (xmax = 0) AS is_insert
     `, [nama.trim(), alamat || null, parseCoord(latitude), parseCoord(longitude), id_kelurahan || null]);
 
-    const row = result.rows[0];
+    const buruan = result.rows[0];
 
-    // Sync Komoditi
-    if (Array.isArray(komoditi)) {
-      await client.query('DELETE FROM buruan_sae_bahan_baku WHERE id_buruan = $1', [row.id_buruan]);
-      for (const item of komoditi) {
-        if (!item.komoditi) continue;
-        const name = String(item.komoditi).trim();
-        let id_bahan;
-        const existing = await client.query('SELECT id_bahan FROM bahan_baku WHERE LOWER(nama) = LOWER($1) AND datedeleted IS NULL LIMIT 1', [name]);
-        if (existing.rows.length) {
-          id_bahan = existing.rows[0].id_bahan;
-        } else {
-          const inserted = await client.query('INSERT INTO bahan_baku (nama, jenis) VALUES ($1, $2) RETURNING id_bahan', [name, item.jenis || null]);
-          id_bahan = inserted.rows[0].id_bahan;
-        }
-        const rata2 = parseFloat(item.total) || null;
+    // 2. Simpan daftar komoditi pangan terkait jika disertakan
+    if (Array.isArray(komoditi) && komoditi.length > 0) {
+      for (const k of komoditi) {
+        if (!k.nama_komoditi) continue;
         await client.query(`
-          INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg)
-          VALUES ($1, $2, $3, TRUE)
-          ON CONFLICT (id_buruan, id_bahan) DO UPDATE SET rata2produksi = EXCLUDED.rata2produksi
-        `, [row.id_buruan, id_bahan, rata2]);
+          INSERT INTO buruan_sae_komoditi (id_buruan, nama_komoditi, jenis, volume, satuan)
+          VALUES ($1, $2, $3, $4, $5)
+          ON CONFLICT (id_buruan, LOWER(TRIM(nama_komoditi))) WHERE datedeleted IS NULL
+          DO UPDATE SET
+            jenis   = COALESCE(EXCLUDED.jenis, buruan_sae_komoditi.jenis),
+            volume  = COALESCE(EXCLUDED.volume, buruan_sae_komoditi.volume),
+            satuan  = COALESCE(EXCLUDED.satuan, buruan_sae_komoditi.satuan)
+        `, [buruan.id_buruan, k.nama_komoditi.trim(), k.jenis || null, parseFloat(k.volume) || null, k.satuan || null]);
       }
     }
 
     await client.query('COMMIT');
-    return res.status(row.is_insert ? 201 : 200).json(row);
-  } catch (err) {
+    return res.status(buruan.is_insert ? 201 : 200).json(buruan);
+  } catch (e) {
     await client.query('ROLLBACK');
-    throw err;
+    throw e;
   } finally {
     client.release();
   }
 });
 
-/** PUT /api/buruan-sae/:id */
+// Memperbarui data titik Buruan SAE berdasarkan ID
 exports.updateBuruanSae = handle(async (req, res) => {
   const { id } = req.params;
-  const numId = parseInt(id);
-  if (isNaN(numId)) return res.status(400).json({ error: 'ID tidak valid' });
+  const { nama, alamat, latitude, longitude, id_kelurahan, isactive } = req.body;
 
-  const { nama, alamat, latitude, longitude, id_kelurahan, isactive, komoditi } = req.body;
+  const result = await pool.query(`
+    UPDATE buruan_sae SET
+      nama            = COALESCE($1, nama),
+      alamat          = COALESCE($2, alamat),
+      latitude        = COALESCE($3, latitude),
+      longitude       = COALESCE($4, longitude),
+      id_kelurahan    = COALESCE($5, id_kelurahan),
+      isactive        = COALESCE($6, isactive),
+      statuschangedat = NOW()
+    WHERE id_buruan = $7 AND datedeleted IS NULL
+    RETURNING *
+  `, [
+    nama?.trim() || null, alamat || null,
+    parseCoord(latitude), parseCoord(longitude),
+    id_kelurahan || null,
+    isactive != null ? isactive : null,
+    id
+  ]);
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await client.query(`
-      UPDATE buruan_sae SET
-        nama            = COALESCE($1, nama),
-        alamat          = COALESCE($2, alamat),
-        latitude        = COALESCE($3, latitude),
-        longitude       = COALESCE($4, longitude),
-        id_kelurahan    = COALESCE($5, id_kelurahan),
-        isactive        = COALESCE($6, isactive),
-        statuschangedat = NOW()
-      WHERE id_buruan = $7 AND datedeleted IS NULL
-      RETURNING *
-    `, [
-      nama?.trim() || null, alamat || null,
-      parseCoord(latitude), parseCoord(longitude),
-      id_kelurahan || null,
-      isactive != null ? isactive : null,
-      numId
-    ]);
-
-    if (!result.rows.length) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
-    }
-
-    // Sync Komoditi
-    if (Array.isArray(komoditi)) {
-      await client.query('DELETE FROM buruan_sae_bahan_baku WHERE id_buruan = $1', [numId]);
-      for (const item of komoditi) {
-        if (!item.komoditi) continue;
-        const name = String(item.komoditi).trim();
-        let id_bahan;
-        const existing = await client.query('SELECT id_bahan FROM bahan_baku WHERE LOWER(nama) = LOWER($1) AND datedeleted IS NULL LIMIT 1', [name]);
-        if (existing.rows.length) {
-          id_bahan = existing.rows[0].id_bahan;
-        } else {
-          const inserted = await client.query('INSERT INTO bahan_baku (nama, jenis) VALUES ($1, $2) RETURNING id_bahan', [name, item.jenis || null]);
-          id_bahan = inserted.rows[0].id_bahan;
-        }
-        const rata2 = parseFloat(item.total) || null;
-        await client.query(`
-          INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg)
-          VALUES ($1, $2, $3, TRUE)
-          ON CONFLICT (id_buruan, id_bahan) DO UPDATE SET rata2produksi = EXCLUDED.rata2produksi
-        `, [numId, id_bahan, rata2]);
-      }
-    }
-
-    await client.query('COMMIT');
-    res.json(result.rows[0]);
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
+  if (!result.rows.length) return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
+  res.json(result.rows[0]);
 });
 
-/** DELETE /api/buruan-sae/:id — soft delete */
+// Menghapus lunak (soft-delete) data Buruan SAE
 exports.deleteBuruanSae = handle(async (req, res) => {
   const { id } = req.params;
-  const numId = parseInt(id);
-  if (isNaN(numId)) return res.status(400).json({ error: 'ID tidak valid' });
+  const result = await pool.query(`
+    UPDATE buruan_sae SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_buruan = $1 AND datedeleted IS NULL
+    RETURNING id_buruan
+  `, [id]);
 
-  const result = await pool.query(
-    `UPDATE buruan_sae SET datedeleted = NOW(), isactive = FALSE WHERE id_buruan = $1 AND datedeleted IS NULL RETURNING id_buruan`,
-    [numId]
-  );
   if (!result.rows.length) return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
-  res.json({ success: true, id: numId });
+  res.json({ success: true, id_buruan: parseInt(id) });
 });
