@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../api/apiClient';
 import MapSection from '../components/MapSection';
 import RBACGuard, { ReadOnlyBadge } from '../components/RBACGuard';
 import BuruanSaePage from './BuruanSaePage';
@@ -496,6 +497,96 @@ export default function AdminDashboard() {
 
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState(null); // { payload, warnings }
+
+  // ── Import Log state ──────────────────────────────────────────────────────
+  const [showImportLog, setShowImportLog] = useState(false);
+  const [importLogs, setImportLogs] = useState([]);
+  const [importLogsLoading, setImportLogsLoading] = useState(false);
+  const [importLogsError, setImportLogsError] = useState(null);
+
+  const fetchImportLogs = useCallback(async () => {
+    setImportLogsLoading(true);
+    setImportLogsError(null);
+    try {
+      const data = await apiFetch('/import/logs?limit=50');
+      setImportLogs(data.logs || []);
+    } catch (err) {
+      setImportLogsError(err.message || 'Gagal memuat log impor');
+    } finally {
+      setImportLogsLoading(false);
+    }
+  }, []);
+
+  const handleOpenImportLog = useCallback(() => {
+    setShowImportLog(true);
+    fetchImportLogs();
+  }, [fetchImportLogs]);
+
+  // ── Backup & Restore state ────────────────────────────────────────────────
+  const [showBackup, setShowBackup] = useState(false);
+  const [snapshots, setSnapshots] = useState([]);
+  const [snapshotsLoading, setSnapshotsLoading] = useState(false);
+  const [snapshotsError, setSnapshotsError] = useState(null);
+  const [backupCreating, setBackupCreating] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState(null); // snapshotId yang akan di-restore
+  const [restoreConfirmText, setRestoreConfirmText] = useState('');
+  const [restoring, setRestoring] = useState(false);
+
+  const fetchSnapshots = useCallback(async () => {
+    setSnapshotsLoading(true);
+    setSnapshotsError(null);
+    try {
+      const data = await apiFetch('/backup/list');
+      setSnapshots(data.snapshots || []);
+    } catch (err) {
+      setSnapshotsError(err.message || 'Gagal memuat daftar snapshot');
+    } finally {
+      setSnapshotsLoading(false);
+    }
+  }, []);
+
+  const handleOpenBackup = useCallback(() => {
+    setShowBackup(true);
+    setRestoreTarget(null);
+    setRestoreConfirmText('');
+    fetchSnapshots();
+  }, [fetchSnapshots]);
+
+  const handleCreateSnapshot = useCallback(async () => {
+    if (!confirm('Buat snapshot backup sekarang?')) return;
+    setBackupCreating(true);
+    try {
+      const result = await apiFetch('/backup/create', { method: 'POST' });
+      alert(`Snapshot berhasil dibuat: ${result.filename} (${result.sizeKb} KB)`);
+      fetchSnapshots();
+    } catch (err) {
+      alert('Gagal membuat snapshot: ' + (err.message || 'Error'));
+    } finally {
+      setBackupCreating(false);
+    }
+  }, [fetchSnapshots]);
+
+  const handleRestore = useCallback(async () => {
+    if (restoreConfirmText !== 'KONFIRMASI RESTORE') {
+      alert('Ketik persis: KONFIRMASI RESTORE');
+      return;
+    }
+    setRestoring(true);
+    try {
+      await apiFetch('/backup/restore', {
+        method: 'POST',
+        body: JSON.stringify({ snapshotId: restoreTarget, confirmation: restoreConfirmText }),
+      });
+      alert('Database berhasil dipulihkan! Halaman akan dimuat ulang.');
+      setShowBackup(false);
+      refetch();
+    } catch (err) {
+      alert('Gagal restore: ' + (err.message || 'Error'));
+    } finally {
+      setRestoring(false);
+      setRestoreConfirmText('');
+    }
+  }, [restoreTarget, restoreConfirmText, refetch]);
 
   const importData = useCallback(async (e) => {
     const file = e.target.files[0];
@@ -1095,6 +1186,30 @@ export default function AdminDashboard() {
                   <input type="file" accept=".xlsx, .xls" className="hidden" onChange={importData} disabled={importing} />
                 </label>
               </RBACGuard>
+
+              {/* Tombol Log Riwayat Impor — Admin & Super Admin */}
+              {(isAdmin || user?.role === 'Super Admin') && (
+                <button id="btn-import-log" onClick={handleOpenImportLog}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
+                  style={{ background: 'rgba(96,165,250,0.1)', border: '1px solid rgba(96,165,250,0.35)', color: '#60A5FA' }}>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Log Impor
+                </button>
+              )}
+
+              {/* Tombol Backup & Restore — Admin & Super Admin */}
+              {(isAdmin || user?.role === 'Super Admin') && (
+                <button id="btn-backup-restore" onClick={handleOpenBackup}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
+                  style={{ background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.4)', color: '#a78bfa' }}>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                  </svg>
+                  Backup & Restore
+                </button>
+              )}
             </div>
           </div>
 
@@ -1490,6 +1605,158 @@ export default function AdminDashboard() {
           onClose={() => setImportPreview(null)}
           onConfirm={handlePreviewConfirm}
         />
+      )}
+
+      {/* Modal Log Riwayat Impor */}
+      {showImportLog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <div className="rounded-2xl w-full max-w-3xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '80vh' }}>
+            <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Log Riwayat Impor Data</h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>50 impor terbaru yang tercatat sistem</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={fetchImportLogs} disabled={importLogsLoading}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'rgba(96,165,250,0.1)', color: '#60A5FA', opacity: importLogsLoading ? 0.5 : 1 }}>
+                  {importLogsLoading ? 'Memuat...' : 'Refresh'}
+                </button>
+                <button onClick={() => setShowImportLog(false)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Tutup</button>
+              </div>
+            </div>
+            <div className="overflow-y-auto p-6">
+              {importLogsError && (
+                <div className="px-4 py-3 rounded-xl text-sm mb-4" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  {importLogsError}
+                </div>
+              )}
+              {importLogsLoading && (
+                <p className="text-center text-sm py-8" style={{ color: 'var(--text-muted)' }}>Memuat log impor...</p>
+              )}
+              {!importLogsLoading && importLogs.length === 0 && (
+                <p className="text-center text-sm py-8" style={{ color: 'var(--text-muted)' }}>Belum ada riwayat impor</p>
+              )}
+              {!importLogsLoading && importLogs.length > 0 && (
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {['Waktu', 'File', 'Status', 'SPPG', 'Sekolah', 'Oleh'].map(h => (
+                        <th key={h} className="py-2 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: '#60A5FA' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {importLogs.map((log, i) => (
+                      <tr key={log.id_log || i} className="border-b hover:bg-white/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
+                          {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                        </td>
+                        <td className="py-2 px-3 max-w-[160px] truncate" style={{ color: 'var(--text-secondary)' }}>{log.filename || '—'}</td>
+                        <td className="py-2 px-3">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                            style={{ background: log.status === 'success' ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)', color: log.status === 'success' ? '#34d399' : '#ef4444' }}>
+                            {log.status === 'success' ? 'Berhasil' : 'Gagal'}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{log.sppg_inserted ?? '—'}</td>
+                        <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-green)' }}>{log.sekolah_inserted ?? '—'}</td>
+                        <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{log.username || 'Sistem'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Backup & Restore — Admin (Backup) dan Super Admin (Restore) */}
+      {showBackup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <div className="rounded-2xl w-full max-w-2xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
+            <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Backup & Restore Database</h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Kelola snapshot data point-in-time</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={handleCreateSnapshot} disabled={backupCreating}
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-white"
+                  style={{ background: backupCreating ? 'rgba(139,92,246,0.4)' : '#7c3aed', opacity: backupCreating ? 0.6 : 1 }}>
+                  {backupCreating ? 'Membuat...' : '+ Buat Snapshot'}
+                </button>
+                <button onClick={() => { setShowBackup(false); setRestoreTarget(null); setRestoreConfirmText(''); }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Tutup</button>
+              </div>
+            </div>
+            <div className="overflow-y-auto p-6 space-y-4">
+              {snapshotsError && (
+                <div className="px-4 py-3 rounded-xl text-sm" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  {snapshotsError}
+                </div>
+              )}
+              {snapshotsLoading && (
+                <p className="text-center text-sm py-6" style={{ color: 'var(--text-muted)' }}>Memuat daftar snapshot...</p>
+              )}
+              {!snapshotsLoading && snapshots.length === 0 && (
+                <p className="text-center text-sm py-6" style={{ color: 'var(--text-muted)' }}>Belum ada snapshot yang tersedia</p>
+              )}
+              {!snapshotsLoading && snapshots.map((snap) => (
+                <div key={snap.snapshotId || snap.filename} className="flex items-center justify-between px-4 py-3 rounded-xl"
+                  style={{ background: restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.1)' : 'var(--bg-elevated)', border: `1px solid ${restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.5)' : 'var(--border-subtle)'}` }}>
+                  <div>
+                    <p className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>{snap.filename || snap.snapshotId}</p>
+                    <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {snap.createdAt ? new Date(snap.createdAt).toLocaleString('id-ID') : ''}
+                      {snap.sizeKb ? ` · ${snap.sizeKb} KB` : ''}
+                    </p>
+                  </div>
+                  {user?.role === 'Super Admin' && (
+                    <button
+                      onClick={() => { setRestoreTarget(snap.snapshotId || snap.filename); setRestoreConfirmText(''); }}
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all"
+                      style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }}>
+                      Pilih untuk Restore
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              {/* Form konfirmasi restore — hanya muncul jika snapshot sudah dipilih */}
+              {restoreTarget && user?.role === 'Super Admin' && (
+                <div className="px-4 py-4 rounded-xl space-y-3" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.3)' }}>
+                  <p className="text-xs font-bold" style={{ color: '#ef4444' }}>Konfirmasi Restore ke: {restoreTarget}</p>
+                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Operasi ini akan menimpa seluruh data saat ini dengan data dari snapshot yang dipilih. Tindakan ini tidak dapat dibatalkan.
+                  </p>
+                  <input
+                    id="input-restore-confirm"
+                    value={restoreConfirmText}
+                    onChange={e => setRestoreConfirmText(e.target.value)}
+                    placeholder="Ketik: KONFIRMASI RESTORE"
+                    className="w-full px-3 py-2 rounded-lg text-xs focus:outline-none"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--text-primary)' }}
+                  />
+                  <div className="flex gap-2">
+                    <button onClick={handleRestore} disabled={restoring || restoreConfirmText !== 'KONFIRMASI RESTORE'}
+                      className="px-4 py-2 rounded-lg text-xs font-bold text-white transition-all"
+                      style={{ background: restoring || restoreConfirmText !== 'KONFIRMASI RESTORE' ? 'rgba(239,68,68,0.3)' : '#dc2626', cursor: restoring || restoreConfirmText !== 'KONFIRMASI RESTORE' ? 'not-allowed' : 'pointer' }}>
+                      {restoring ? 'Memulihkan...' : 'Jalankan Restore'}
+                    </button>
+                    <button onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
+                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Batal</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
