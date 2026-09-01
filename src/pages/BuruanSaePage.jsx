@@ -1,10 +1,5 @@
-/**
- * BuruanSaePage.jsx — Database & Visualisasi Buruan SAE
- * Menampilkan data Buruan SAE dari CSV dengan:
- *  • Tabel profesional dengan search, filter kecamatan, dan pagination
- *  • Statistik ringkasan (total kelompok, kecamatan, dll.)
- *  • Status badge (LENGKAP, BELUM LENGKAP, TITIK KOORDINAT BELUM, KOMODITAS BELUM)
- */
+// Halaman visualisasi data dan direktori kebun pangan mandiri Buruan SAE Kota Bandung
+// Menyajikan tabel daftar kelompok tani, filter kecamatan, pencarian komoditas panen, statistik status, serta penambahan data baru
 
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';

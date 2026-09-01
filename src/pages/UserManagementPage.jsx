@@ -1,3 +1,5 @@
+// Halaman manajemen akun pengguna, jejak audit (audit trail), dan manajemen backup data snapshot untuk Super Admin
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api/apiClient';

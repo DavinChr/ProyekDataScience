@@ -1,15 +1,5 @@
-/**
- * StatusTablePage.jsx — Tabel Status SPPG & Sekolah (dengan Fitur Bulk Delete)
- * ─────────────────────────────────────────────────────────────────────────────
- * Dua tabel status profesional yang menampilkan:
- *   SPPG Table   → Nama, Kepala, Kecamatan, Kelurahan, Koordinat, Status Operasional, Beban Siswa
- *   Sekolah Table→ Nama, SPPG Pengirim, Kecamatan, Siswa, Koordinat, Status Operasional
- *
- * Fitur: Search, Filter status, Sort column, Pagination, Badge berwarna,
- *        DAN BULK DELETE MASSAL untuk Admin / Super Admin.
- * Digunakan oleh: AdminDashboard (case 'Status Data')
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// Halaman tabel ringkasan status operasional unit SPPG dan Sekolah Sasaran
+// Dilengkapi dengan filter pencarian, pengurutan kolom, paginasi, indikator status, serta fitur penghapusan data massal (Bulk Delete)
 
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';

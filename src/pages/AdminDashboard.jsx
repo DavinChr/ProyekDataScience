@@ -1,3 +1,6 @@
+// Halaman utama Dasbor Administrator (AdminDashboard.jsx)
+// Mengintegrasikan manajemen database (CRUD SPPG, Sekolah, Pasar, Koperasi), grafik analitik, impor/ekspor Excel, log impor, serta snapshot database
+
 import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -25,7 +28,7 @@ const TT = {
   labelStyle: { color: 'var(--accent-blue)' }, itemStyle: { color: 'var(--text-primary)' },
 };
 
-// ── Validation Helpers ──────────────────────────────────────────────────────
+// Validation Helpers 
 function validateSPPG(form) {
   const errors = {};
   if (!form.nama?.trim()) errors.nama = 'Nama SPPG wajib diisi';
@@ -63,7 +66,7 @@ function validateSekolah(form) {
   return { errors, warnings, valid: Object.keys(errors).length === 0 };
 }
 
-// ── Kecamatan Autocomplete Combobox ─────────────────────────────────────────
+// Kecamatan Autocomplete Combobox
 function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Ketik nama kecamatan...' }) {
   const [query, setQuery]     = useState(value || '');
   const [open, setOpen]       = useState(false);
@@ -1760,4 +1763,4 @@ export default function AdminDashboard() {
       )}
     </div>
   );
-}
+}

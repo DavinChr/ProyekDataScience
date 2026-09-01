@@ -1,12 +1,8 @@
-/**
- * AnalisisPage.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * 3 Analisis Lanjutan yang 100% dihitung dari data DB (live, otomatis update):
- *
- *  Tab 1 – Blank Spot   : Kecamatan yang punya banyak sekolah tapi minim SPPG
- *  Tab 2 – Overload      : SPPG yang beban siswanya melebihi batas aman
- *  Tab 3 – Rute Kritis   : Pasangan SPPG→Sekolah dengan jarak terjauh (outlier rute)
- */
+// Halaman analitik spasial tingkat lanjut Program MBG Kota Bandung
+// Menghitung secara dinamis:
+// 1. Blank Spot (Kecamatan dengan rasio sekolah tinggi namun minim dapur SPPG)
+// 2. Overload Capacity (Peringatan dapur SPPG dengan beban porsi melebihi kapasitas)
+// 3. Rute Kritis (Jalur distribusi logistik outlier dengan jarak tempuh terjauh)
 
 import React, { useMemo, useState } from 'react';
 import {

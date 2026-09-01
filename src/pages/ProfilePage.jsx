@@ -1,3 +1,5 @@
+// Halaman profil pengguna yang menyajikan rincian akun serta formulir pergantian kata sandi
+
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
@@ -21,14 +23,15 @@ function FieldRow({ label, value }) {
 }
 
 export default function ProfilePage() {
-  const { user, changePassword } = useAuth();
+  const { user } = useAuth();
 
   const [oldPass, setOldPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState(null); // { type: 'success'|'error', msg: string }
+  const [status, setStatus] = useState(null);
 
+  // Menangani pengiriman formulir ganti kata sandi
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setStatus(null);
@@ -36,7 +39,6 @@ export default function ProfilePage() {
     if (newPass !== confirmPass) { setStatus({ type: 'error', msg: 'Konfirmasi password tidak cocok.' }); return; }
     setSaving(true);
     try {
-      // Panggil endpoint /api/auth/change-password yang sudah ada di backend
       const API_BASE = import.meta.env.VITE_API_URL || '/api';
       const res = await fetch(`${API_BASE}/auth/change-password`, {
         method: 'POST',
@@ -68,7 +70,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      {/* Profile Info Card */}
+      {/* Kartu Informasi Profil Akun */}
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-4 mb-6">
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black"
@@ -89,7 +91,7 @@ export default function ProfilePage() {
         {user?.sppgId && <FieldRow label="ID SPPG" value={user.sppgId} />}
       </div>
 
-      {/* Change Password Card */}
+      {/* Kartu Ubah Kata Sandi */}
       <div className="glass-card rounded-2xl p-6">
         <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>🔐 Ubah Password</h3>
         <p className="text-xs mb-5" style={{ color: 'var(--text-muted)' }}>

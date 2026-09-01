@@ -1,14 +1,18 @@
+// Halaman 404 (Not Found) jika rute URL yang diakses pengguna tidak terdaftar di sistem
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 
 export default function NotFound() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: 'var(--bg-app)' }}>
+      {/* Background ornamen blur */}
       <div className="absolute inset-0 z-0 overflow-hidden opacity-30 pointer-events-none">
         <div className="absolute -top-1/4 -right-1/4 w-[800px] h-[800px] rounded-full bg-blue-500/20 blur-[100px] mix-blend-screen" />
         <div className="absolute -bottom-1/4 -left-1/4 w-[600px] h-[600px] rounded-full bg-amber-500/20 blur-[100px] mix-blend-screen" />
       </div>
 
+      {/* Kartu pesan 404 */}
       <div className="relative z-10 glass-card max-w-md w-full p-10 rounded-[2rem] border" style={{ borderColor: 'var(--border-subtle)' }}>
         <h1 className="text-8xl font-black mb-4" style={{ 
           background: 'linear-gradient(to right, #60A5FA, #D4AF37)',
@@ -25,6 +29,7 @@ export default function NotFound() {
           Maaf, halaman yang Anda cari mungkin telah dihapus, namanya diubah, atau sementara tidak tersedia.
         </p>
 
+        {/* Tombol kembali ke beranda */}
         <Link 
           to="/"
           className="inline-flex items-center justify-center gap-2 w-full py-4 px-6 rounded-2xl font-bold text-sm transition-all hover:opacity-90"
