@@ -1,11 +1,9 @@
-// repositories/SPPGRepository.js — Database queries for SPPG domain
-// ─────────────────────────────────────────────────────────────────────────────
+// Query database untuk domain Satuan Pelayanan Pangan Gizi (SPPG)
+// Mengelola operasi pencarian, penambahan, pembaruan, soft-delete, dan batch upsert data SPPG
+
 const pool = require('../database/connection');
 
-/**
- * Fetch all SPPG rows with kelurahan & kecamatan joins.
- * @param {'true'|'false'|undefined} aktif  Filter by isactive
- */
+// Mengambil seluruh data SPPG aktif/semua dengan relasi nama kelurahan dan kecamatan
 async function findAll(aktif) {
   let whereClause = 's.datedeleted IS NULL';
   if (aktif === 'true') whereClause += ' AND s.isactive = TRUE';
@@ -40,10 +38,7 @@ async function findAll(aktif) {
   return result.rows;
 }
 
-/**
- * Check for a duplicate SPPG by name (case-insensitive, trimmed).
- * Returns the existing row or null.
- */
+// Memeriksa keberadaan nama SPPG ganda di database (case-insensitive)
 async function findDuplicateByName(nama) {
   const result = await pool.query(
     'SELECT id_sppg, nama FROM sppg WHERE LOWER(TRIM(nama)) = LOWER(TRIM($1)) AND datedeleted IS NULL',
@@ -52,9 +47,7 @@ async function findDuplicateByName(nama) {
   return result.rows[0] || null;
 }
 
-/**
- * Insert a new SPPG. Returns the created row.
- */
+// Menambahkan data unit SPPG baru ke database
 async function create({ userId, id_kelurahan, nama, nama_kepala, alamat, latitude, longitude,
   waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi,
   nama_yayasan, email_kepala, nohp_kepala }) {
@@ -70,9 +63,7 @@ async function create({ userId, id_kelurahan, nama, nama_kepala, alamat, latitud
   return result.rows[0];
 }
 
-/**
- * Update an existing SPPG by id. Returns updated row or null (not found).
- */
+// Memperbarui atribut data SPPG yang sudah ada berdasarkan id_sppg
 async function update(id, { nama, nama_kepala, alamat, latitude, longitude, id_kelurahan,
   waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, isactive,
   nama_yayasan, email_kepala, nohp_kepala }) {
@@ -102,9 +93,7 @@ async function update(id, { nama, nama_kepala, alamat, latitude, longitude, id_k
   return result.rows[0] || null;
 }
 
-/**
- * Soft-delete a SPPG by id.
- */
+// Menghapus lunak (soft-delete) data SPPG dengan menandai datedeleted dan isactive = false
 async function softDelete(id) {
   await pool.query(
     'UPDATE sppg SET datedeleted = NOW(), isactive = FALSE WHERE id_sppg = $1',
@@ -112,9 +101,7 @@ async function softDelete(id) {
   );
 }
 
-/**
- * Fetch all SPPG rows for export (with kelurahan & kecamatan).
- */
+// Mengambil seluruh data SPPG lengkap untuk kebutuhan ekspor Excel
 async function findAllForExport() {
   const result = await pool.query(`
     SELECT s.*, kel.nama AS kelurahan_nama, kec.nama AS kecamatan_nama
@@ -127,18 +114,7 @@ async function findAllForExport() {
   return result.rows;
 }
 
-/**
- * Batch upsert SPPG rows inside an existing transaction client.
- * Conflict key: LOWER(TRIM(nama)) WHERE datedeleted IS NULL
- *   (requires uidx_sppg_nama partial index from migration 002)
- *
- * TODO: Replace name-based conflict key with kode_sppg (external
- *       registration code) when that field becomes available in source data.
- *
- * @param {object}   client  pg PoolClient (inside BEGIN…COMMIT)
- * @param {object[]} rows    Array of { id_kelurahan, nama, nama_kepala, alamat, latitude, longitude }
- * @returns {Promise<{ inserted: number, updated: number }>}
- */
+// Batch upsert baris data SPPG di dalam transaksi (kunci konflik: LOWER(TRIM(nama)))
 async function upsertBatch(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
 
@@ -174,4 +150,3 @@ async function upsertBatch(client, rows) {
 }
 
 module.exports = { findAll, findDuplicateByName, create, update, softDelete, findAllForExport, upsertBatch };
-

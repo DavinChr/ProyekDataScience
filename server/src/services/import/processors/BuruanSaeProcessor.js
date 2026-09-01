@@ -1,17 +1,12 @@
+// Pemroses impor khusus untuk data sheet Buruan SAE
+// Mengelola upsert master kebun Buruan SAE dan relasi komoditi panen (tabel bahan_baku)
+
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 
-/**
- * Memproses sheet Buruan SAE:
- * 1. Ekstrak unik Kelompok (master)
- * 2. Upsert buruan_sae
- * 3. Ekstrak unik Komoditi (slave)
- * 4. Upsert bahan_baku
- * 5. Update relasi di buruan_sae_bahan_baku
- */
 exports.process = async (client, rows) => {
   if (!rows || rows.length === 0) return { inserted: 0, updated: 0, komoditi_inserted: 0 };
 
-  // 1. Group Kelompok
+  // 1. Kelompokkan baris berdasarkan nama kebun Buruan SAE unik
   const masterMap = new Map();
   rows.forEach(row => {
     if (!row.nama) return;
@@ -40,7 +35,7 @@ exports.process = async (client, rows) => {
   const masterArray = Array.from(masterMap.values());
 
   for (const master of masterArray) {
-    // 2. Upsert buruan_sae
+    // 2. Upsert entitas utama buruan_sae
     const resMaster = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ($1, $2, $3, $4, $5, TRUE)
@@ -63,10 +58,10 @@ exports.process = async (client, rows) => {
     if (resMaster.rows[0].is_insert) masterInserted++;
     else masterUpdated++;
 
-    // Clear existing relations to prevent duplicates
+    // Bersihkan relasi komoditi lama sebelum mengisi data baru
     await client.query('DELETE FROM buruan_sae_bahan_baku WHERE id_buruan = $1', [id_buruan]);
 
-    // 3 & 4. Process Komoditi & insert relations
+    // 3 & 4. Simpan komoditi ke bahan_baku dan tautkan ke kebun di buruan_sae_bahan_baku
     for (const komo of master.komoditiList) {
       if (!komo.nama) continue;
       

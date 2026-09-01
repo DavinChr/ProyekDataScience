@@ -1,8 +1,9 @@
-// repositories/LocationRepository.js — Queries for location/GIS reference tables
-// ─────────────────────────────────────────────────────────────────────────────
+// Query database untuk data referensi geografis, GIS, pasar, koperasi, kebun buruan sae, dan relasi distribusi
+// Mengelola data lookup kecamatan/kelurahan, metrik KPI agregat, serta batch upsert master lokasi
+
 const pool = require('../database/connection');
 
-/** Fetch all kecamatan (excluding soft-deleted), ordered by name. */
+// Mengambil seluruh data Kecamatan di Kota Bandung yang aktif
 async function findAllKecamatan() {
   const result = await pool.query(
     'SELECT id_kecamatan, nama FROM kecamatan WHERE datedeleted IS NULL ORDER BY nama'
@@ -10,7 +11,7 @@ async function findAllKecamatan() {
   return result.rows;
 }
 
-/** Fetch all kelurahan with kecamatan join (excluding soft-deleted). */
+// Mengambil seluruh data Kelurahan beserta relasi nama Kecamatannya
 async function findAllKelurahan() {
   const result = await pool.query(`
     SELECT k.id_kelurahan, k.nama, k.id_kecamatan, kec.nama AS kecamatan_nama
@@ -21,7 +22,7 @@ async function findAllKelurahan() {
   return result.rows;
 }
 
-/** Fetch all pasar with kelurahan & kecamatan joins (excluding soft-deleted). */
+// Mengambil seluruh data Pasar aktif beserta nama kelurahan dan kecamatannya
 async function findAllPasar() {
   const result = await pool.query(`
     SELECT
@@ -37,7 +38,7 @@ async function findAllPasar() {
   return result.rows;
 }
 
-/** Fetch all buruan_sae with kelurahan & kecamatan joins and materials. */
+// Mengambil seluruh titik kebun Buruan SAE beserta daftar komoditi/bahan baku panennya
 async function findAllBuruanSae() {
   const result = await pool.query(`
     SELECT
@@ -68,7 +69,7 @@ async function findAllBuruanSae() {
   return result.rows;
 }
 
-/** Fetch all koperasi with kelurahan & kecamatan joins (excluding soft-deleted). */
+// Mengambil seluruh data Koperasi pangan aktif
 async function findAllKoperasi() {
   const result = await pool.query(`
     SELECT
@@ -84,7 +85,7 @@ async function findAllKoperasi() {
   return result.rows;
 }
 
-/** Fetch certificates for a specific SPPG. */
+// Mengambil daftar sertifikat yang dimiliki oleh unit SPPG tertentu
 async function findSertifikatBySPPGId(id) {
   const result = await pool.query(`
     SELECT s.id_sertif, s.nama
@@ -95,7 +96,7 @@ async function findSertifikatBySPPGId(id) {
   return result.rows;
 }
 
-/** Fetch aggregated KPI stats. */
+// Mengambil ringkasan metrik KPI statistik agregat untuk dashboard utama
 async function fetchStats() {
   const [sppgCount, sasaranCount, porsiTotal, kecamatanCount] = await Promise.all([
     pool.query("SELECT COUNT(*) FROM sppg WHERE isactive = TRUE AND datedeleted IS NULL"),
@@ -114,7 +115,7 @@ async function fetchStats() {
   };
 }
 
-/** Fetch SPPG-Sasaran flat relations for map & analytics. */
+// Mengambil seluruh relasi SPPG ke Sekolah untuk visualisasi garis di peta dan analitik jarak
 async function findAllRelations() {
   const result = await pool.query(`
     SELECT
@@ -146,7 +147,7 @@ async function findAllRelations() {
   return result.rows;
 }
 
-/** Fetch relations for export (includes inactive). */
+// Mengambil seluruh data relasi SPPG-Sekolah lengkap untuk ekspor berkas Excel
 async function findRelationsForExport() {
   const result = await pool.query(`
     SELECT
@@ -166,15 +167,7 @@ async function findRelationsForExport() {
   return result.rows;
 }
 
-/**
- * Batch upsert Pasar rows inside an existing transaction client.
- * Conflict key: (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
- *   (requires uidx_pasar_nama_kel partial index from migration 002)
- *
- * @param {object}   client
- * @param {object[]} rows   Array of { nama, alamat, latitude, longitude, id_kelurahan }
- * @returns {Promise<{ inserted: number, updated: number }>}
- */
+// Batch upsert data Pasar di dalam transaksi client
 async function upsertPasar(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
@@ -203,15 +196,7 @@ async function upsertPasar(client, rows) {
   return { inserted, updated };
 }
 
-/**
- * Batch upsert Buruan SAE rows inside an existing transaction client.
- * Conflict key: (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
- *   (requires uidx_buruan_nama_kel partial index from migration 002)
- *
- * @param {object}   client
- * @param {object[]} rows   Array of { nama, alamat, latitude, longitude, id_kelurahan }
- * @returns {Promise<{ inserted: number, updated: number }>}
- */
+// Batch upsert data kebun Buruan SAE di dalam transaksi client
 async function upsertBuruanSae(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
@@ -240,15 +225,7 @@ async function upsertBuruanSae(client, rows) {
   return { inserted, updated };
 }
 
-/**
- * Batch upsert Koperasi rows inside an existing transaction client.
- * Conflict key: (LOWER(TRIM(nama)), id_kelurahan) WHERE datedeleted IS NULL
- *   (requires uidx_koperasi_nama_kel partial index from migration 002)
- *
- * @param {object}   client
- * @param {object[]} rows   Array of { nama, alamat, latitude, longitude, id_kelurahan }
- * @returns {Promise<{ inserted: number, updated: number }>}
- */
+// Batch upsert data Koperasi di dalam transaksi client
 async function upsertKoperasi(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
@@ -291,4 +268,3 @@ module.exports = {
   upsertBuruanSae,
   upsertKoperasi,
 };
-

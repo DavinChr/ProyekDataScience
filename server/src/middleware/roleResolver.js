@@ -1,4 +1,4 @@
-// Middleware opsional untuk mendeteksi dan menyematkan role pengguna ke req.userRole tanpa memblokir request
+// Middleware untuk mendeteksi dan menyematkan role pengguna ke req.userRole tanpa memblokir request
 
 const { resolveUserRole } = require('../config/permissions');
 

@@ -1,27 +1,15 @@
-// services/import/processors/SasaranProcessor.js
-// ─────────────────────────────────────────────────────────────────────────────
-// Processes the Sekolah/Sasaran sheet from a validated workbook.
-// Pre-fetches SPPG name → id map once, then batch-upserts in chunks.
-// ─────────────────────────────────────────────────────────────────────────────
-const SasaranRepo  = require('../../../repositories/SasaranRepository');
+// Pemroses impor untuk data sheet Sekolah/Sasaran (lookup cache SPPG & kelurahan, lalu batch upsert)
+
+const SasaranRepo = require('../../../repositories/SasaranRepository');
 const { CHUNK_SIZE } = require('../../../config/import');
 
-/** Required column headers in the Sekolah sheet */
 const REQUIRED_HEADERS = ['Nama Sekolah', 'SPPG Pengirim', 'Alamat', 'Jumlah Siswa', 'Latitude', 'Longitude'];
 
-/**
- * Process the Sekolah/Sasaran sheet rows.
- *
- * @param {object}   client
- * @param {object[]} rows
- * @param {string}   sheetName
- * @returns {Promise<{ inserted, updated, skipped, errored, errors[] }>}
- */
 async function process(client, rows, sheetName = 'Sekolah') {
   const result = { inserted: 0, updated: 0, skipped: 0, errored: 0, errors: [] };
   if (!rows.length) return result;
 
-  // ── Header validation ────────────────────────────────────────────────────
+  // 1. Validasi header kolom wajib
   const firstRow = rows[0];
   for (const h of REQUIRED_HEADERS) {
     if (!(h in firstRow)) {
@@ -32,11 +20,11 @@ async function process(client, rows, sheetName = 'Sekolah') {
     }
   }
 
-  // ── Pre-fetch caches (one DB call each) ──────────────────────────────────
+  // 2. Cache SPPG dan Kelurahan
   const sppgCache = await buildSPPGCache(client);
   const kelCache  = await buildKelurahanCache(client);
 
-  // ── Process in chunks ────────────────────────────────────────────────────
+  // 3. Proses dalam batch chunk
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
     const chunk = rows.slice(i, i + CHUNK_SIZE);
     const mapped = [];
@@ -80,7 +68,6 @@ async function process(client, rows, sheetName = 'Sekolah') {
   return result;
 }
 
-/** Build Map<lowerSPPGName, id_sppg> */
 async function buildSPPGCache(client) {
   const res = await client.query(
     'SELECT id_sppg, LOWER(TRIM(nama)) AS key FROM sppg WHERE datedeleted IS NULL'
@@ -90,7 +77,6 @@ async function buildSPPGCache(client) {
   return map;
 }
 
-/** Build Map<lowerKelurahanName, id_kelurahan> */
 async function buildKelurahanCache(client) {
   const res = await client.query(
     'SELECT id_kelurahan, LOWER(TRIM(nama)) AS key FROM kelurahan WHERE datedeleted IS NULL'

@@ -1,23 +1,15 @@
-// services/import/processors/PasarProcessor.js
-// ─────────────────────────────────────────────────────────────────────────────
+// Pemroses impor untuk data sheet Pasar (validasi header, lookup kelurahan, dan batch upsert)
+
 const LocationRepo = require('../../../repositories/LocationRepository');
 const { CHUNK_SIZE } = require('../../../config/import');
 
 const REQUIRED_HEADERS = ['Nama Pasar', 'Kelurahan', 'Alamat', 'Latitude', 'Longitude'];
 
-/**
- * Process the Pasar sheet rows.
- *
- * @param {object}   client
- * @param {object[]} rows
- * @param {string}   sheetName
- * @returns {Promise<{ inserted, updated, skipped, errored, errors[] }>}
- */
 async function process(client, rows, sheetName = 'Pasar') {
   const result = { inserted: 0, updated: 0, skipped: 0, errored: 0, errors: [] };
   if (!rows.length) return result;
 
-  // ── Header validation ────────────────────────────────────────────────────
+  // 1. Validasi header kolom wajib
   const firstRow = rows[0];
   for (const h of REQUIRED_HEADERS) {
     if (!(h in firstRow)) {
@@ -28,10 +20,10 @@ async function process(client, rows, sheetName = 'Pasar') {
     }
   }
 
-  // ── Kelurahan cache ──────────────────────────────────────────────────────
+  // 2. Cache kelurahan
   const kelCache = await buildKelurahanCache(client);
 
-  // ── Process in chunks ────────────────────────────────────────────────────
+  // 3. Proses dalam batch chunk
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
     const chunk = rows.slice(i, i + CHUNK_SIZE);
     const mapped = [];

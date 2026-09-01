@@ -1,22 +1,16 @@
-// services/import/ImportTemplateService.js — Template .xlsx generator (v3)
-// ─────────────────────────────────────────────────────────────────────────────
-// Template v3 menggunakan 4 sheet utama:
-//   1. Distribusi — SPPG + Sasaran (Sekolah) flattened one-to-many
-//   2. Buruan_Sae — Lokasi Buruan SAE + multiple komoditi
-//   3. Pasar      — Lokasi Pasar
-//   4. Koperasi   — Lokasi Koperasi
-// + Metadata sheet (hidden) untuk versi-check
-// ─────────────────────────────────────────────────────────────────────────────
+// Generator berkas template Excel (.xlsx) resmi (Versi 3.0) untuk diunduh pengguna
+// Menghasilkan 4 sheet input (Distribusi, Buruan_Sae, Pasar, Koperasi) + 1 sheet Metadata tersembunyi
+
 const ExcelJS = require('exceljs');
 
 const TEMPLATE_VERSION = '3.0';
 
-// ── Style constants ──────────────────────────────────────────────────────────
-const HDR_SPPG   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; // Dark blue
-const HDR_SASAN  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } }; // Dark green
+// ── Konstanta Gaya & Warna Header ───────────────────────────────────────────
+const HDR_SPPG   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; // Biru tua untuk SPPG
+const HDR_SASAN  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } }; // Hijau tua untuk Sasaran
 const HDR_GEN    = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; 
-const HDR_BS_M   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; // Buruan SAE Master
-const HDR_BS_S   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } }; // Buruan SAE Komoditi (Slave)
+const HDR_BS_M   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; // Biru untuk Master Buruan SAE
+const HDR_BS_S   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } }; // Hijau untuk Komoditi Buruan SAE
 const HDR_FONT   = { bold: true, size: 10, color: { argb: 'FFFFFFFF' }, name: 'Calibri' };
 const EX_FILL    = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
 const EX_FILL_G  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } }; 
@@ -30,7 +24,6 @@ const THIN_BORDER = {
   left: { style: 'thin' }, right: { style: 'thin' },
 };
 
-// ── Helper: style a single header cell ──────────────────────────────────────
 function styleHeaderCell(cell, fill) {
   cell.fill      = fill;
   cell.font      = HDR_FONT;
@@ -38,7 +31,6 @@ function styleHeaderCell(cell, fill) {
   cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
 }
 
-// ── Helper: style example data row cells ─────────────────────────────────────
 function styleDataCell(cell, fill) {
   cell.fill      = fill;
   cell.font      = EX_FONT;
@@ -46,8 +38,9 @@ function styleDataCell(cell, fill) {
   cell.alignment = { vertical: 'middle', wrapText: true };
 }
 
-// ── Sheet builders ───────────────────────────────────────────────────────────
+// ── Pembangun Masing-masing Sheet ───────────────────────────────────────────
 
+// Sheet tersembunyi untuk pengecekan versi template secara otomatis
 function buildMetadataSheet(wb) {
   const ws = wb.addWorksheet('Metadata');
   ws.state = 'hidden';
@@ -74,6 +67,7 @@ function buildMetadataSheet(wb) {
   });
 }
 
+// Sheet 1: Format Relasi Distribusi (SPPG di kolom biru & Sasaran di kolom hijau)
 function buildDistribusiSheet(wb) {
   const ws = wb.addWorksheet('Distribusi');
 
@@ -96,7 +90,7 @@ function buildDistribusiSheet(wb) {
     { label: 'Kecamatan_Sekolah',  key: 'sasaran_kecamatan',  group: 'sasaran' },
     { label: 'Kelurahan_Sekolah',  key: 'sasaran_kelurahan',  group: 'sasaran' },
     { label: 'Jumlah_Siswa',       key: 'sasaran_jumlah_porsi', group: 'sasaran' },
-    { label: 'Total_Siswa',        key: 'sppg_total_siswa',   group: 'sasaran' }, // computed visually
+    { label: 'Total_Siswa',        key: 'sppg_total_siswa',   group: 'sasaran' },
     { label: 'Tanggal Pemberian',  key: 'sasaran_tanggal_pemberian', group: 'sasaran' },
     { label: 'Status_Aktif',       key: 'sasaran_isactive',   group: 'sasaran' },
   ];
@@ -141,7 +135,6 @@ function buildDistribusiSheet(wb) {
     });
   });
 
-  // Merge SPPG columns for rows 3-4 (Antapani example showing merge usage)
   for (let c = 1; c <= 10; c++) {
     ws.mergeCells(3, c, 4, c);
     ws.getCell(3, c).alignment = { vertical: 'middle', wrapText: true };
@@ -150,6 +143,7 @@ function buildDistribusiSheet(wb) {
   ws.views = [{ state: 'frozen', ySplit: 2 }];
 }
 
+// Sheet 2: Format Data Buruan SAE (Kebun Master & Komoditi Slave)
 function buildBuruanSaeSheet(wb) {
   const ws = wb.addWorksheet('Buruan_Sae');
 
@@ -199,7 +193,6 @@ function buildBuruanSaeSheet(wb) {
     for (let c = 1; c <= headers.length; c++) styleDataCell(row.getCell(c), headers[c-1].group === 'master' ? EX_FILL : EX_FILL_G);
   });
 
-  // Merge Master columns for rows 3-4
   for (let c = 1; c <= 7; c++) {
     ws.mergeCells(3, c, 4, c);
     ws.getCell(3, c).alignment = { vertical: 'middle', wrapText: true };
@@ -208,6 +201,7 @@ function buildBuruanSaeSheet(wb) {
   ws.views = [{ state: 'frozen', ySplit: 2 }];
 }
 
+// Sheet 3 & 4: Format Data Sederhana (Pasar dan Koperasi)
 function buildSimpleSheet(wb, sheetName) {
   const ws = wb.addWorksheet(sheetName);
   const headers = [
@@ -238,6 +232,7 @@ function buildSimpleSheet(wb, sheetName) {
   ws.views = [{ state: 'frozen', ySplit: 1 }];
 }
 
+// Fungsi utama penghasil buffer template Excel
 async function generateTemplate() {
   const wb = new ExcelJS.Workbook();
   wb.creator  = 'MBG Bandung Dashboard';

@@ -1,30 +1,10 @@
-// repositories/ImportLogRepository.js — CRUD for the import_logs audit table
-// ─────────────────────────────────────────────────────────────────────────────
-// Run `npm run migrate` before using this repository to ensure the
-// import_logs table exists (migration 001_create_import_logs.sql).
-// ─────────────────────────────────────────────────────────────────────────────
+// Query database untuk pencatatan dan pelaporan riwayat impor berkas Excel (import_logs)
+// Menyimpan jumlah baris sukses, gagal, durasi pemrosesan, dan status impor
+
 const pool = require('../database/connection');
 const { LOG_RETENTION_DAYS } = require('../config/import');
 
-/**
- * Write a single import run record to import_logs.
- *
- * @param {object} log
- * @param {number|null}  log.id_user
- * @param {string}       log.filename
- * @param {string}       log.entity_type  — 'sppg'|'sekolah'|'pasar'|'buruan_sae'|'unknown'
- * @param {string|null}  log.template_ver
- * @param {number}       log.rows_inserted
- * @param {number}       log.rows_updated
- * @param {number}       log.rows_skipped
- * @param {number}       log.rows_errored
- * @param {string}       log.status        — 'success'|'partial'|'failed'|'warning'
- * @param {string|null}  log.error_detail
- * @param {number|null}  log.duration_ms
- * @param {number|null}  log.file_size
- * @param {string|null}  log.ip_address
- * @returns {Promise<object>}  The created row
- */
+// Mencatat hasil jalannya satu proses impor berkas ke tabel import_logs
 async function createLog({
   id_user      = null,
   filename,
@@ -55,11 +35,7 @@ async function createLog({
   return res.rows[0];
 }
 
-/**
- * Fetch the most recent import log entries.
- * @param {number} limit  Max rows to return (default 50)
- * @returns {Promise<object[]>}
- */
+// Mengambil daftar log riwayat impor terbaru
 async function findRecentLogs(limit = 50) {
   const res = await pool.query(`
     SELECT
@@ -73,11 +49,7 @@ async function findRecentLogs(limit = 50) {
   return res.rows;
 }
 
-/**
- * Fetch a single import log by its primary key.
- * @param {number} id  id_log
- * @returns {Promise<object|null>}
- */
+// Mengambil detail satu entri log impor berdasarkan primary key (id_log)
 async function findById(id) {
   const res = await pool.query(`
     SELECT
@@ -90,12 +62,7 @@ async function findById(id) {
   return res.rows[0] || null;
 }
 
-/**
- * Delete import log rows older than LOG_RETENTION_DAYS.
- * Intended for scheduled maintenance (cron / manual admin call).
- * @param {number} days  Override retention days (defaults to config value)
- * @returns {Promise<number>}  Number of rows deleted
- */
+// Membersihkan log impor lama yang sudah melewati batas retensi hari
 async function deleteOldLogs(days = LOG_RETENTION_DAYS) {
   const res = await pool.query(`
     DELETE FROM import_logs
@@ -105,10 +72,7 @@ async function deleteOldLogs(days = LOG_RETENTION_DAYS) {
   return res.rowCount;
 }
 
-/**
- * Aggregate statistics for the dashboard.
- * @returns {Promise<object>}
- */
+// Menghitung statistik ringkasan impor untuk tampilan dashboard admin
 async function statistics() {
   const res = await pool.query(`
     SELECT

@@ -1,26 +1,9 @@
-// repositories/AuditLogRepository.js — CRUD untuk tabel audit_logs
-// Menyimpan riwayat semua operasi mutasi data (Create/Update/Delete/Bulk/Import/Restore)
-// Dapat diakses oleh Admin & Super Admin untuk monitoring transparansi sistem.
-// ─────────────────────────────────────────────────────────────────────────────
+// Query database untuk pencatatan dan pelaporan riwayat aktivitas (Audit Logs)
+// Mencatat seluruh mutasi data (CREATE, UPDATE, DELETE, BULK_DELETE, IMPORT, RESTORE)
+
 const pool = require('../database/connection');
 
-/**
- * Catat satu entri audit log ke database.
- *
- * @param {object} log
- * @param {number|null}  log.id_user       - ID user yang melakukan aksi
- * @param {string|null}  log.username      - Snapshot username (fallback jika user dihapus)
- * @param {string}       log.action        - 'CREATE'|'UPDATE'|'DELETE'|'BULK_DELETE'|'IMPORT'|'RESTORE'
- * @param {string}       log.entity_type   - 'sppg'|'sasaran'|'koperasi'|'pasar'|'buruan_sae'|'backup'
- * @param {number|null}  log.entity_id     - PK entitas terdampak (null untuk BULK/IMPORT)
- * @param {string|null}  log.entity_name   - Snapshot nama entitas
- * @param {string|null}  log.ip_address    - IP request
- * @param {object|null}  log.old_values    - Data sebelum diubah (null untuk CREATE)
- * @param {object|null}  log.new_values    - Data setelah diubah (null untuk DELETE)
- * @param {string|null}  log.note          - Catatan tambahan
- * @param {object|null}  log.client        - pg PoolClient (jika dalam transaksi aktif)
- * @returns {Promise<object>}
- */
+// Mencatat satu baris aktivitas audit ke database (tidak melempar error agar operasi utama tidak gagal)
 async function createLog({
   id_user     = null,
   username    = null,
@@ -56,24 +39,12 @@ async function createLog({
     ]);
     return res.rows[0];
   } catch (err) {
-    // Log error ke console tapi JANGAN lempar ulang (audit log tidak boleh crash operasi utama)
     console.error('[AuditLog] Gagal mencatat audit log:', err.message);
     return null;
   }
 }
 
-/**
- * Ambil log audit terbaru dengan filter opsional.
- *
- * @param {object} opts
- * @param {number}  opts.limit       - Jumlah maksimum baris (default 100, max 1000)
- * @param {string}  opts.entity_type - Filter per tipe entitas
- * @param {string}  opts.action      - Filter per jenis aksi
- * @param {number}  opts.id_user     - Filter per user
- * @param {string}  opts.from        - ISO date string (tanggal mulai)
- * @param {string}  opts.to          - ISO date string (tanggal akhir)
- * @returns {Promise<object[]>}
- */
+// Mengambil daftar log aktivitas terbaru dengan berbagai pilihan filter (entitas, aksi, tanggal, user)
 async function findRecent({ limit = 100, entity_type, action, id_user, from, to } = {}) {
   const conditions = [];
   const params = [];
@@ -102,13 +73,7 @@ async function findRecent({ limit = 100, entity_type, action, id_user, from, to 
   return res.rows;
 }
 
-/**
- * Ambil riwayat seluruh aksi pada satu entitas spesifik.
- *
- * @param {string} entity_type - Tipe entitas
- * @param {number} entity_id   - ID entitas
- * @returns {Promise<object[]>}
- */
+// Mengambil riwayat perubahan khusus pada satu objek entitas (misal histori SPPG #12)
 async function findByEntity(entity_type, entity_id) {
   const res = await pool.query(`
     SELECT
@@ -122,9 +87,7 @@ async function findByEntity(entity_type, entity_id) {
   return res.rows;
 }
 
-/**
- * Statistik ringkasan audit log untuk dashboard admin.
- */
+// Mengambil ringkasan statistik audit untuk kartu metrik di dashboard admin
 async function statistics() {
   const res = await pool.query(`
     SELECT

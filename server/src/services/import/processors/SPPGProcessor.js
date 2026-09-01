@@ -1,28 +1,15 @@
-// services/import/processors/SPPGProcessor.js
-// ─────────────────────────────────────────────────────────────────────────────
-// Processes the SPPG sheet from a validated workbook.
-// Resolves kelurahan IDs once via cache, then batch-upserts in CHUNK_SIZE.
-// ─────────────────────────────────────────────────────────────────────────────
-const SPPGRepo     = require('../../../repositories/SPPGRepository');
-const pool         = require('../../../database/connection');
+// Pemroses impor untuk data sheet SPPG (validasi header, lookup kelurahan, dan batch upsert ke tabel sppg)
+
+const SPPGRepo = require('../../../repositories/SPPGRepository');
 const { CHUNK_SIZE } = require('../../../config/import');
 
-/** Required column headers in the SPPG sheet */
 const REQUIRED_HEADERS = ['Nama SPPG', 'Alamat', 'Latitude', 'Longitude'];
 
-/**
- * Process the SPPG sheet rows — validate headers, resolve kelurahan, batch upsert.
- *
- * @param {object}   client       pg PoolClient (inside an active transaction)
- * @param {object[]} rows         Rows from sheetToJson()
- * @param {string}   sheetName    For error messages
- * @returns {Promise<{ inserted, updated, skipped, errored, errors[] }>}
- */
 async function process(client, rows, sheetName = 'SPPG') {
   const result = { inserted: 0, updated: 0, skipped: 0, errored: 0, errors: [] };
   if (!rows.length) return result;
 
-  // ── Header validation ───────────────────────────────────────────────────
+  // 1. Validasi header kolom wajib
   const firstRow = rows[0];
   for (const h of REQUIRED_HEADERS) {
     if (!(h in firstRow)) {
@@ -33,16 +20,16 @@ async function process(client, rows, sheetName = 'SPPG') {
     }
   }
 
-  // ── Kelurahan name → id cache (one DB call, not per-row) ────────────────
+  // 2. Cache kelurahan
   const kelCache = await buildKelurahanCache(client);
 
-  // ── Process in chunks ────────────────────────────────────────────────────
+  // 3. Proses dalam batch chunk
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
     const chunk = rows.slice(i, i + CHUNK_SIZE);
     const mapped = [];
 
     for (let ri = 0; ri < chunk.length; ri++) {
-      const rowNum = i + ri + 2; // +2: 1-indexed + header row
+      const rowNum = i + ri + 2;
       const raw = chunk[ri];
       const nama = String(raw['Nama SPPG'] || '').trim();
 
@@ -77,7 +64,6 @@ async function process(client, rows, sheetName = 'SPPG') {
   return result;
 }
 
-/** Build a Map<lowerName, id_kelurahan> from all active kelurahan rows */
 async function buildKelurahanCache(client) {
   const res = await client.query(
     'SELECT id_kelurahan, LOWER(TRIM(nama)) AS key FROM kelurahan WHERE datedeleted IS NULL'

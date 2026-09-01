@@ -1,12 +1,9 @@
-// repositories/SasaranRepository.js — Database queries for Sasaran domain
-// ─────────────────────────────────────────────────────────────────────────────
+// Query database untuk domain Sasaran Penerima Manfaat (Sekolah & Lembaga)
+// Mengelola data sekolah penerima, jumlah porsi siswa, relasi ke SPPG, dan batch upsert
+
 const pool = require('../database/connection');
 
-/**
- * Fetch all Sasaran rows with SPPG, kelurahan & kecamatan joins.
- * @param {'true'|'false'|undefined} aktif
- * @param {string|undefined} id_sppg  Filter by SPPG id
- */
+// Mengambil seluruh data sasaran dengan join ke tabel sppg, kelurahan, dan kecamatan
 async function findAll(aktif, id_sppg) {
   let whereClause = 'sa.datedeleted IS NULL';
   if (aktif === 'true') whereClause += ' AND sa.isactive = TRUE';
@@ -41,10 +38,7 @@ async function findAll(aktif, id_sppg) {
   return result.rows;
 }
 
-/**
- * Check for a duplicate Sasaran (composite key: nama + id_sppg).
- * Returns the existing row or null.
- */
+// Memeriksa keberadaan data sekolah ganda pada SPPG yang sama (composite key: nama + id_sppg)
 async function findDuplicate(nama, id_sppg) {
   const dupQuery = id_sppg
     ? 'SELECT id_sasaran, nama FROM sasaran WHERE LOWER(TRIM(nama)) = LOWER(TRIM($1)) AND id_sppg = $2 AND datedeleted IS NULL'
@@ -54,9 +48,7 @@ async function findDuplicate(nama, id_sppg) {
   return result.rows[0] || null;
 }
 
-/**
- * Insert a new Sasaran. Returns the created row.
- */
+// Menambahkan data sasaran sekolah baru
 async function create({ id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, tanggal_pemberian, isactive }) {
   const isActiveVal = isactive !== undefined ? isactive : true;
   const result = await pool.query(`
@@ -67,9 +59,7 @@ async function create({ id_sppg, id_kelurahan, id_lokasi, nama, alamat, latitude
   return result.rows[0];
 }
 
-/**
- * Update an existing Sasaran by id. Returns updated row or null (not found).
- */
+// Memperbarui atribut data sasaran sekolah berdasarkan id_sasaran
 async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, tanggal_pemberian, isactive }) {
   const result = await pool.query(`
     UPDATE sasaran SET
@@ -90,9 +80,7 @@ async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_s
   return result.rows[0] || null;
 }
 
-/**
- * Soft-delete a Sasaran by id.
- */
+// Menghapus lunak (soft-delete) data sasaran sekolah
 async function softDelete(id) {
   await pool.query(
     'UPDATE sasaran SET datedeleted = NOW(), isactive = FALSE WHERE id_sasaran = $1',
@@ -100,9 +88,7 @@ async function softDelete(id) {
   );
 }
 
-/**
- * Fetch all Sasaran rows for export (with SPPG, kelurahan, kecamatan).
- */
+// Mengambil seluruh data sasaran sekolah lengkap untuk ekspor Excel
 async function findAllForExport() {
   const result = await pool.query(`
     SELECT sa.*, sp.nama AS sppg_nama, kel.nama AS kelurahan_nama, kec.nama AS kecamatan_nama
@@ -116,18 +102,7 @@ async function findAllForExport() {
   return result.rows;
 }
 
-/**
- * Batch upsert Sasaran rows inside an existing transaction client.
- * Conflict key: (LOWER(TRIM(nama)), id_sppg) WHERE datedeleted IS NULL
- *   (requires uidx_sasaran_nama_sppg partial index from migration 002)
- *
- * TODO: Replace name-based conflict key with NPSN (National School ID /
- *       Nomor Pokok Sekolah Nasional) when school data includes it.
- *
- * @param {object}   client  pg PoolClient (inside BEGIN…COMMIT)
- * @param {object[]} rows    Array of { id_sppg, id_kelurahan, nama, alamat, latitude, longitude, jumlahporsi }
- * @returns {Promise<{ inserted: number, updated: number }>}
- */
+// Batch upsert baris data sasaran sekolah di dalam transaksi (kunci konflik: LOWER(TRIM(nama)) + id_sppg)
 async function upsertBatch(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
 
@@ -164,4 +139,3 @@ async function upsertBatch(client, rows) {
 }
 
 module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch };
-

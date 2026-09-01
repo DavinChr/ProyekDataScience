@@ -1,3 +1,8 @@
+// Pemroses impor untuk data sheet Distribusi
+// 1. Mengekstrak SPPG unik dan melakukan upsert ke tabel sppg
+// 2. Mengambil id_sppg yang dihasilkan database
+// 3. Memasangkan id_sppg tersebut ke data Sasaran (Sekolah) lalu upsert ke tabel sasaran
+
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 
 function parseBoolean(val) {
@@ -15,18 +20,10 @@ function parseDate(val) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/**
- * Memproses sheet Distribusi:
- * 1. Ekstrak data unik SPPG (Dapur)
- * 2. Upsert SPPG
- * 3. Ambil id_sppg yang di-generate DB
- * 4. Pasangkan id_sppg ke data Sasaran (Sekolah)
- * 5. Upsert Sasaran
- */
 exports.process = async (client, rows) => {
   if (!rows || rows.length === 0) return { sppg: { inserted: 0, updated: 0 }, sasaran: { inserted: 0, updated: 0 } };
 
-  // 1. Ekstrak SPPG unik (grouped by nama)
+  // 1. Ekstrak SPPG unik (dikelompokkan berdasarkan nama SPPG)
   const sppgMap = new Map();
   rows.forEach(row => {
     if (!row.sppg_nama) return;
@@ -35,7 +32,7 @@ exports.process = async (client, rows) => {
       sppgMap.set(key, {
         nama: row.sppg_nama,
         nama_yayasan: row.sppg_nama_yayasan,
-        nama_kepala: row.sppg_nama_kepala, // might be undefined in V3, fallback below
+        nama_kepala: row.sppg_nama_kepala,
         alamat: row.sppg_alamat,
         latitude: row.sppg_latitude,
         longitude: row.sppg_longitude,
@@ -49,8 +46,8 @@ exports.process = async (client, rows) => {
   const uniqueSPPG = Array.from(sppgMap.values());
   let sppgInserted = 0, sppgUpdated = 0;
   
-  // 2. Upsert SPPG dan simpan id_sppg
-  const sppgIdMap = new Map(); // key: nama_lower -> value: id_sppg
+  // 2. Upsert SPPG dan simpan pemetaan id_sppg
+  const sppgIdMap = new Map();
   
   for (const sppg of uniqueSPPG) {
     const res = await client.query(`
@@ -85,7 +82,7 @@ exports.process = async (client, rows) => {
     else sppgUpdated++;
   }
 
-  // 3 & 4. Siapkan data Sasaran dengan merujuk ke id_sppg
+  // 3 & 4. Siapkan data Sasaran dengan menyematkan id_sppg dari dapur pemasoknya
   const sasaranRows = [];
   rows.forEach(row => {
     if (!row.sasaran_nama || !row.sppg_nama) return;
@@ -107,7 +104,7 @@ exports.process = async (client, rows) => {
     }
   });
 
-  // 5. Upsert Sasaran
+  // 5. Upsert data Sasaran Sekolah
   let sasaranInserted = 0, sasaranUpdated = 0;
   for (const sasaran of sasaranRows) {
     const res = await client.query(`

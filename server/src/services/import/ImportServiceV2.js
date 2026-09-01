@@ -1,3 +1,6 @@
+// Layanan orkestrasi impor data massal V2 berbasis payload JSON (Distribusi, Buruan SAE, Pasar, Koperasi)
+// Seluruh proses dieksekusi dalam satu transaksi atomik (BEGIN - COMMIT / ROLLBACK)
+
 const pool = require('../../database/connection');
 const DistribusiProcessor = require('./processors/DistribusiProcessor');
 const KoperasiProcessor = require('./processors/KoperasiProcessor');
@@ -5,9 +8,7 @@ const BuruanSaeProcessor = require('./processors/BuruanSaeProcessor');
 const { upsertPasar } = require('../../repositories/LocationRepository');
 const kelurahanHelper = require('../../utils/kelurahanHelper');
 
-/**
- * Mencatat log import ke tabel import_logs.
- */
+// Mencatat ringkasan eksekusi impor ke tabel import_logs
 async function logImport(client, id_user, payload, status, resultData, errorMsg = null) {
   try {
     let inserted = 0, updated = 0;
@@ -31,14 +32,11 @@ async function logImport(client, id_user, payload, status, resultData, errorMsg 
       errorMsg ? errorMsg : (resultData ? JSON.stringify(resultData) : null)
     ]);
   } catch (err) {
-    console.error('[ImportServiceV2] Failed to write import log:', err);
+    console.error('[ImportServiceV2] Gagal menulis import log:', err);
   }
 }
 
-/**
- * Memproses payload import V2 dalam 1 transaksi database.
- * Jika ada error pada tipe data atau null constraint, proses dibatalkan (ROLLBACK).
- */
+// Memproses payload data impor V2 dalam 1 transaksi database
 exports.processImport = async (payload, adminId) => {
   const client = await pool.connect();
   let result = {
@@ -49,28 +47,28 @@ exports.processImport = async (payload, adminId) => {
   };
 
   try {
-    // 1. Persiapkan mapping kelurahan di memory agar lebih cepat
+    // 1. Refresh cache pemetaan nama kelurahan ke id_kelurahan di memori
     await kelurahanHelper.refreshCache(client);
 
     await client.query('BEGIN');
 
-    // 2. Proses sheet Distribusi
+    // 2. Proses data sheet Distribusi (SPPG & Sasaran)
     if (payload.distribusi && payload.distribusi.length > 0) {
       result.distribusi = await DistribusiProcessor.process(client, payload.distribusi);
     }
 
-    // 3. Proses sheet Buruan_Sae
+    // 3. Proses data sheet Buruan SAE
     if (payload.buruanSae && payload.buruanSae.length > 0) {
       result.buruanSae = await BuruanSaeProcessor.process(client, payload.buruanSae);
     }
 
-    // 4. Proses sheet Pasar
+    // 4. Proses data sheet Pasar
     if (payload.pasar && payload.pasar.length > 0) {
       const rows = kelurahanHelper.mapRows(payload.pasar, 'kelurahan');
       result.pasar = await upsertPasar(client, rows);
     }
 
-    // 5. Proses sheet Koperasi
+    // 5. Proses data sheet Koperasi
     if (payload.koperasi && payload.koperasi.length > 0) {
       result.koperasi = await KoperasiProcessor.process(client, payload.koperasi);
     }
