@@ -1,24 +1,10 @@
-/**
- * excelExporter.js — Professional XLSX Export Engine (ExcelJS)
- * ─────────────────────────────────────────────────────────────────────────────
- * Generates fully styled .xlsx workbook with:
- *   • Sheet 1: SPPG — All SPPG data with kecamatan, kelurahan, coordinates
- *   • Sheet 2: Sekolah — All sasaran data with SPPG assignments
- *   • Sheet 3: Relasi Distribusi — Full relational join with distance
- *
- * Design Tokens:
- *   • Header: Bold, Font 11, Fill #1E3A8A, Font Color #FFFFFF, Row Height 26
- *   • Data: Font 10, Text Wrap, Right-align numbers, Left-align text
- *   • Column Width: auto-fit based on max string length + 3 chars padding
- *   • Grid Lines: showGridLines = true
- *   • Summary Row: Double-underline, Bold, Sums
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// Generator berkas Excel (.xlsx) 3 sheet (SPPG, Sekolah, Relasi Distribusi) menggunakan ExcelJS
+// Mengatur styling tabel, perataan teks/angka, pewarnaan header, garis batas, dan baris total otomatis
 
 const ExcelJS = require('exceljs');
 const XLSX = require('xlsx');
 
-// ── Wrapper functions for reading Excel (import) ────────────────────────────
+// Pembaca buffer Excel dasar
 function readExcelBuffer(buffer) {
   return XLSX.read(buffer, { type: 'buffer' });
 }
@@ -27,7 +13,7 @@ function sheetToJson(ws, defval = null) {
   return XLSX.utils.sheet_to_json(ws, { defval });
 }
 
-// ── Haversine distance (km) ─────────────────────────────────────────────────
+// Menghitung jarak garis lurus (haversine) dalam satuan kilometer antara dua titik koordinat
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -38,7 +24,9 @@ function haversine(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// ── Style Constants ─────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// KONFIGURASI TEMA DAN STYLING SHEET
+// ─────────────────────────────────────────────────────────────────────────────
 const HEADER_FILL = {
   type: 'pattern',
   pattern: 'solid',
@@ -91,7 +79,7 @@ const SUMMARY_FILL = {
   fgColor: { argb: 'FFEEF2FF' },
 };
 
-// ── Column type-based alignment ─────────────────────────────────────────────
+// Menentukan perataan teks (kiri untuk teks, kanan untuk angka, tengah untuk id/tanggal)
 function getAlignment(type) {
   switch (type) {
     case 'number':  return { horizontal: 'right', vertical: 'middle', wrapText: true };
@@ -101,7 +89,7 @@ function getAlignment(type) {
   }
 }
 
-// ── Auto-fit column widths ──────────────────────────────────────────────────
+// Menyesuaikan lebar kolom secara otomatis berdasarkan isi sel terpanjang
 function autoFitColumns(ws, columns) {
   columns.forEach((col, idx) => {
     const colNum = idx + 1;
@@ -113,16 +101,15 @@ function autoFitColumns(ws, columns) {
       if (val.length > maxLen) maxLen = val.length;
     });
 
-    ws.getColumn(colNum).width = maxLen + 3; // safety padding
+    ws.getColumn(colNum).width = maxLen + 3;
   });
 }
 
-// ── Apply styling to a worksheet ────────────────────────────────────────────
+// Menerapkan styling visual (font, warna header, border sel, dan perataan) ke worksheet
 function styleSheet(ws, columns) {
-  // Force grid lines
   ws.views = [{ showGridLines: true }];
 
-  // Header row styling
+  // Styling baris header
   const headerRow = ws.getRow(1);
   headerRow.height = 26;
   headerRow.eachCell((cell) => {
@@ -132,7 +119,7 @@ function styleSheet(ws, columns) {
     cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
   });
 
-  // Data rows styling
+  // Styling baris data
   for (let r = 2; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     row.eachCell({ includeEmpty: true }, (cell, colNum) => {
@@ -143,18 +130,16 @@ function styleSheet(ws, columns) {
     });
   }
 
-  // Auto-fit column widths
   autoFitColumns(ws, columns);
 }
 
-// ── Add summary/total row ───────────────────────────────────────────────────
+// Menambahkan baris ringkasan/total otomatis di bagian bawah tabel
 function addSummaryRow(ws, columns, label = 'TOTAL') {
   const sumRow = {};
   columns.forEach((col, idx) => {
     if (idx === 0) {
       sumRow[col.key] = label;
     } else if (col.type === 'number') {
-      // Calculate sum from data rows
       let total = 0;
       for (let r = 2; r <= ws.rowCount; r++) {
         const val = ws.getRow(r).getCell(idx + 1).value;
@@ -176,9 +161,9 @@ function addSummaryRow(ws, columns, label = 'TOTAL') {
   });
 }
 
-// ═════════════════════════════════════════════════════════════════════════════
-// Main export function
-// ═════════════════════════════════════════════════════════════════════════════
+// ─────────────────────────────────────────────────────────────────────────────
+// FUNGSI UTAMA GENERASI EXCEL WORKBOOK
+// ─────────────────────────────────────────────────────────────────────────────
 async function generateExcel({ sppgData, sasaranData, relationsData }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'MBG Bandung Dashboard';
@@ -186,7 +171,7 @@ async function generateExcel({ sppgData, sasaranData, relationsData }) {
   wb.modified = new Date();
   wb.properties.date1904 = false;
 
-  // ── Sheet 1: SPPG ──────────────────────────────────────────────────────
+  // 1. Sheet 1: Data SPPG
   const sppgCols = [
     { header: 'No',              key: 'no',          type: 'id' },
     { header: 'Nama SPPG',      key: 'nama',        type: 'text' },
@@ -220,7 +205,7 @@ async function generateExcel({ sppgData, sasaranData, relationsData }) {
 
   styleSheet(wsSppg, sppgCols);
 
-  // ── Sheet 2: Sekolah ───────────────────────────────────────────────────
+  // 2. Sheet 2: Data Sekolah Sasaran
   const sekCols = [
     { header: 'No',              key: 'no',           type: 'id' },
     { header: 'Nama Sekolah',   key: 'nama',         type: 'text' },
@@ -255,7 +240,7 @@ async function generateExcel({ sppgData, sasaranData, relationsData }) {
   styleSheet(wsSek, sekCols);
   addSummaryRow(wsSek, sekCols, 'TOTAL');
 
-  // ── Sheet 3: Relasi Distribusi ─────────────────────────────────────────
+  // 3. Sheet 3: Data Relasi Distribusi (SPPG ke Sekolah)
   const relCols = [
     { header: 'No',                key: 'no',            type: 'id' },
     { header: 'Nama SPPG',        key: 'namaSPPG',      type: 'text' },
@@ -298,7 +283,7 @@ async function generateExcel({ sppgData, sasaranData, relationsData }) {
   styleSheet(wsRel, relCols);
   addSummaryRow(wsRel, relCols, 'TOTAL');
 
-  // ── Generate buffer ────────────────────────────────────────────────────
+  // Tulis workbook menjadi buffer biner
   const buffer = await wb.xlsx.writeBuffer();
   return buffer;
 }

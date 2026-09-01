@@ -1,16 +1,12 @@
-// lib/upload/multer.js — Multer file upload configuration
-// ─────────────────────────────────────────────────────────────────────────────
-// Enforces MIME type and file-size limits before the file reaches any handler.
-// ─────────────────────────────────────────────────────────────────────────────
+// Konfigurasi middleware Multer untuk penanganan upload berkas Excel (.xlsx)
+// Menyimpan berkas di memori sementara (RAM) dan memvalidasi ukuran serta tipe MIME
+
 const multer = require('multer');
 const { MAX_FILE_SIZE_MB } = require('../../config/import');
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/**
- * Multer instance — in-memory storage, OOXML MIME enforcement, 10 MB cap.
- * File is available as req.file.buffer downstream.
- */
+// Instance Multer: penyimpanan RAM (memoryStorage), batas ukuran maks, dan filter hanya .xlsx
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE_MB * 1024 * 1024 },
@@ -26,4 +22,3 @@ const upload = multer({
 });
 
 module.exports = { upload };
-

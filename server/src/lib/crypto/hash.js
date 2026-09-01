@@ -1,4 +1,4 @@
-// Utility pembuatan fingerprint hash SHA-256 untuk checksum atau token lookup
+// Utility pembuatan hash SHA-256 untuk checksum atau token lookup
 
 const crypto = require('crypto');
 

@@ -1,9 +1,5 @@
-// lib/excel/writer.js — Excel workbook writing utilities
-// ─────────────────────────────────────────────────────────────────────────────
-// Thin adapter re-exporting generateExcel from the existing excel.js engine.
-// Keeps the export pipeline behind a stable import path, allowing the
-// underlying implementation to evolve without touching callers.
-// ─────────────────────────────────────────────────────────────────────────────
+// Re-export fungsi generator workbook Excel agar modul pemanggil memiliki jalur impor yang stabil
+
 const { generateExcel } = require('./excel');
 
 module.exports = { generateExcel };

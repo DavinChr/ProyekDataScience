@@ -1,30 +1,19 @@
-/**
- * @file errorHandler.js
- * @description Wrapper fungsi asinkron (async wrapper) untuk controller rute Express.
- * Berfungsi menangkap exception yang dilempar di dalam controller dan menerjemahkannya ke status HTTP yang sesuai.
- * @module MiddlewareErrorHandler
- */
+// Wrapper fungsi asinkron (async wrapper) untuk menangkap error pada controller rute Express
+// Mencegah penulisan try-catch berulang dan memetakan exception domain ke status HTTP yang sesuai
 
 const NotFoundError = require('../exceptions/NotFoundError');
 const ValidationError = require('../exceptions/ValidationError');
 const ForbiddenError = require('../exceptions/ForbiddenError');
 const UnauthorizedError = require('../exceptions/UnauthorizedError');
 
-/**
- * Membungkus fungsi handler controller asinkron dalam blok try-catch.
- * Menghindari penulisan try-catch berulang pada setiap method controller (prinsip DRY).
- *
- * @function handle
- * @param {Function} fn - Handler fungsi controller Express (req, res, next).
- * @returns {Function} Express middleware wrapper function.
- */
+// Membungkus handler controller dalam blok try-catch
 const handle = (fn) => async (req, res, next) => {
   try {
     await fn(req, res, next);
   } catch (err) {
     console.error('[API ERROR]', err.message || err);
 
-    // Pemetaan exception domain ke status code HTTP standar
+    // Pemetaan custom exception ke status kode HTTP
     if (err instanceof ValidationError) {
       return res.status(400).json({ error: err.message, detail: err.detail });
     }
@@ -38,7 +27,7 @@ const handle = (fn) => async (req, res, next) => {
       return res.status(404).json({ error: err.message });
     }
 
-    // Default status 500 jika error tidak tergolong custom domain exception
+    // Default status 500 untuk error internal yang tidak terduga
     res.status(500).json({ error: 'Terjadi kesalahan pada server' });
   }
 };
