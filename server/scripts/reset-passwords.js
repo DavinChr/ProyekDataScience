@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// scripts/reset-passwords.js
-// ─────────────────────────────────────────────────────────────────────────────
-// Usage:
-//   npm run reset-passwords
-//
-// Mereset password dummy accounts menjadi "changepass123" (bcrypt).
-// Mengatur is_first_login = true untuk dummy, dan false untuk admin.
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * @file reset-passwords.js
+ * @description Skrip utilitas untuk mereset seluruh kata sandi pengguna di database
+ * menjadi password pengujian terstandar ('changepass123') dengan hashing bcrypt.
+ * Mengatur flag `is_first_login` menjadi true untuk akun operasional dan false untuk akun administrator.
+ * @module ScriptsResetPasswords
+ */
 
 require('dotenv').config();
 const { Pool } = require('pg');
@@ -25,29 +24,43 @@ const poolConfig = process.env.DATABASE_URL ? {
 
 const pool = new Pool(poolConfig);
 
+/**
+ * Menjalankan proses reset password massal.
+ *
+ * Mengapa logika `isFirstLogin` dibedakan antara admin dan staf biasa?
+ * Akun admin dipersiapkan untuk pengujian langsung tanpa terhambat paksaan ganti password (is_first_login = false),
+ * sedangkan staf operasional/dummy diwajibkan mengganti password saat login pertama kali (is_first_login = true)
+ * guna memvalidasi alur onboarding pengguna baru.
+ *
+ * @async
+ * @function run
+ * @returns {Promise<void>}
+ */
 async function run() {
   const client = await pool.connect();
-  console.log('\n🔄  MBG Bandung — Password Reset Script');
-  console.log('─'.repeat(50));
+  console.log('MBG Bandung — Reset Password Pengguna Dimulai');
 
   try {
     const rawPassword = 'changepass123';
-    console.log(`⏳ Generating bcrypt hash for "${rawPassword}"...`);
+    console.log(`Membuat hash bcrypt untuk kata sandi default...`);
     const hashedPassword = await bcrypt.hash(rawPassword, 12);
     
     await client.query('BEGIN');
 
-    // Ambil semua user
-    const res = await client.query('SELECT id_user, username, id_role FROM users');
+    // Mengambil seluruh data user aktif di sistem
+    const res = await client.query('SELECT id_user, username, id_role FROM users WHERE datedeleted IS NULL');
     const users = res.rows;
-    console.log(`📋 Found ${users.length} users in database.`);
+    console.log(`Ditemukan ${users.length} pengguna aktif pada basis data.`);
 
     let resetCount = 0;
     
     for (const user of users) {
-      // Asumsi role admin memiliki id_role = 1 atau username mengandung 'admin'
-      const isDummy = ['admin', 'superadmin', 'kepala', 'editor', 'guest'].includes(user.username.toLowerCase());
-      const isFirstLogin = !isAdmin && !isDummy;
+      const usernameLower = (user.username || '').toLowerCase();
+      // Mengidentifikasi apakah pengguna berstatus administrator berdasarkan username atau id_role (1 = Super Admin, 2 = Admin)
+      const isAdmin = usernameLower.includes('admin') || user.id_role === 1 || user.id_role === 2;
+      
+      // Jika bukan admin, wajibkan ganti password saat login pertama
+      const isFirstLogin = !isAdmin;
 
       await client.query(
         'UPDATE users SET password = $1, is_first_login = $2 WHERE id_user = $3',
@@ -55,14 +68,14 @@ async function run() {
       );
       
       resetCount++;
-      console.log(`  ↳ User ${user.username} (Admin: ${isAdmin}) -> is_first_login: ${isFirstLogin}`);
+      console.log(`User ${user.username} diperbarui (Admin: ${isAdmin}, is_first_login: ${isFirstLogin})`);
     }
 
     await client.query('COMMIT');
-    console.log(`\n✅  Successfully reset passwords for ${resetCount} users.\n`);
+    console.log(`Berhasil mereset kata sandi untuk ${resetCount} pengguna.`);
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('\n❌  Reset failed:', err.message);
+    console.error('Proses reset kata sandi gagal:', err.message);
   } finally {
     client.release();
     await pool.end();

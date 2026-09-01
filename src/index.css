@@ -1,83 +1,68 @@
-/*
-  index.css — Sistem Desain CSS Global MBG Bandung
-  Mengelola variabel tema (Design Tokens), Glassmorphism, animasi keyframes,
-  kustomisasi popup peta MapLibre, scrollbar, dan optimasi kontras aksesibilitas Dark Mode (WCAG).
-*/
-
+/* Import Google Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap');
 
-/* Injeksi layer bawaan, komponen, dan utilitas dari Tailwind CSS */
+/* Import Tailwind CSS */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/*
-  Design Tokens — Variabel Warna dan Latar Belakang
-  Mode Terang (Light Mode): Tema bersih putih-biru yang terinspirasi dari identitas visual Badan Gizi Nasional (BGN).
-*/
+/* Light Mode*/
 :root {
-  /* Lapisan Latar Belakang (Surface & Background) */
-  --bg-base:        #F4F8FB;
-  --bg-surface:     #FFFFFF;
-  --bg-elevated:    #EAF0F7;
-  --bg-card:        rgba(255, 255, 255, 0.75);
-  --bg-glass:       rgba(255, 255, 255, 0.60);
+  /* Surface & Background */
+  --bg-base: #F4F8FB;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EAF0F7;
+  --bg-card: rgba(255, 255, 255, 0.75);
+  --bg-glass: rgba(255, 255, 255, 0.60);
   --bg-glass-hover: rgba(255, 255, 255, 0.80);
 
-  /* Garis Batas Elemen (Border) */
-  --border-subtle:  rgba(7, 30, 73, 0.08);
+  --border-subtle: rgba(7, 30, 73, 0.08);
 
-  /* Tipografi dan Hierarki Teks */
-  --text-primary:   #071E49;
+  --text-primary: #071E49;
   --text-secondary: #3A506B;
-  --text-muted:     #7A8FA6;
+  --text-muted: #7A8FA6;
 
-  /* Warna Aksen Brand BGN */
-  --gold:           #D1B06C;
-  --accent-blue:    #071E49;
-  --accent-green:   #92D05D;
-  --accent-pastel:  #B5E0EA;
+  /* Warna Aksen BGN */
+  --gold: #D1B06C;
+  --accent-blue: #071E49;
+  --accent-green: #92D05D;
+  --accent-pastel: #B5E0EA;
 
-  /* Popover dan Tooltip Peta Geografis */
-  --popup-bg:       rgba(255, 255, 255, 0.96);
-  --popup-border:   rgba(7, 30, 73, 0.15);
+  /* Pop Up */
+  --popup-bg: rgba(255, 255, 255, 0.96);
+  --popup-border: rgba(7, 30, 73, 0.15);
 }
 
-/*
-  Design Tokens — Mode Gelap (Dark Mode)
-  Menggunakan palet Deep Navy (#050D1A / #091526) untuk kenyamanan visual saat malam hari.
-*/
+/* Dark Mode*/
 html.dark {
-  /* Lapisan Latar Belakang Gelap */
-  --bg-base:        #050D1A;
-  --bg-surface:     #091526;
-  --bg-elevated:    #0E1D33;
-  --bg-card:        rgba(9, 21, 38, 0.75);
-  --bg-glass:       rgba(9, 21, 38, 0.55);
+  /* Background */
+  --bg-base: #050D1A;
+  --bg-surface: #091526;
+  --bg-elevated: #0E1D33;
+  --bg-card: rgba(9, 21, 38, 0.75);
+  --bg-glass: rgba(9, 21, 38, 0.55);
   --bg-glass-hover: rgba(9, 21, 38, 0.75);
 
-  /* Garis Batas Elemen Mode Gelap */
-  --border-subtle:  rgba(255, 255, 255, 0.07);
+  --border-subtle: rgba(255, 255, 255, 0.07);
 
-  /* Tipografi Mode Gelap Berkontras Tinggi */
-  --text-primary:   #E4EAF2;
+  --text-primary: #E4EAF2;
   --text-secondary: #8A9BB5;
-  --text-muted:     #637EA0;
+  --text-muted: #637EA0;
 
-  /* Penyesuaian Aksen Mode Gelap */
-  --gold:           #D1B06C;
-  --accent-blue:    #1A3A5C;
-  --accent-green:   #92D05D;
-  --accent-pastel:  #6BA9B8;
+  /* Warna Aksen */
+  --gold: #D1B06C;
+  --accent-blue: #1A3A5C;
+  --accent-green: #92D05D;
+  --accent-pastel: #6BA9B8;
 
-  /* Popover Peta Mode Gelap */
-  --popup-bg:       rgba(9, 21, 38, 0.97);
-  --popup-border:   rgba(255, 255, 255, 0.15);
+  /* Pop Up */
+  --popup-bg: rgba(9, 21, 38, 0.97);
+  --popup-border: rgba(255, 255, 255, 0.15);
 }
 
-/* Pengaturan Global Dokumen */
-html { 
-  scroll-behavior: smooth; 
+/* Global Document Settings */
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -87,7 +72,7 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Pola latar belakang grid halus pada Mode Terang */
+/* Light mode */
 :root body {
   background-image:
     radial-gradient(ellipse 80% 60% at 20% 10%, rgba(7, 30, 73, 0.04) 0%, transparent 60%),
@@ -97,15 +82,12 @@ body {
   background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
-/* Nonaktifkan pola grid pada Mode Gelap untuk tampilan solid minimalis */
+/* Dark mode */
 html.dark body {
   background-image: none;
 }
 
-/*
-  Komponen Kartu Glassmorphism (.glass-card)
-  Menerapkan blur latar belakang, saturasi warna, dan border semi-transparan.
-*/
+/* Glassmorphism Cards */
 .glass-card {
   background: var(--bg-glass);
   backdrop-filter: blur(14px) saturate(160%);
@@ -120,10 +102,7 @@ html.dark body {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
-/*
-  Panel Melayang (.floating-panel)
-  Digunakan pada drawer informasi detail SPPG dan filter peta dengan efek bayangan mendalam.
-*/
+/* Floating panel */
 .floating-panel {
   background: var(--bg-glass);
   backdrop-filter: blur(20px) saturate(180%);
@@ -133,77 +112,103 @@ html.dark body {
   transition: background 0.3s ease, border 0.3s ease, transform 0.35s cubic-bezier(.22, .68, 0, 1.2), opacity 0.25s ease;
 }
 
-/* Keyframe Animasi Transisi Masuk Panel */
+/* Keyframe Animation */
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(32px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes slideInUp {
-  from { opacity: 0; transform: translateY(32px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-32px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-.panel-enter { 
-  animation: slideInLeft 0.35s cubic-bezier(.22, .68, 0, 1.2) forwards; 
+.panel-enter {
+  animation: slideInLeft 0.35s cubic-bezier(.22, .68, 0, 1.2) forwards;
 }
 
-/* Penimpaan (Override) Gaya Popup MapLibre GL */
+/* Override MapLibre Popup */
 .custom-popup .maplibregl-popup-content {
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
 }
 
-.custom-popup .maplibregl-popup-tip { 
-  display: none; 
+.custom-popup .maplibregl-popup-tip {
+  display: none;
 }
 
-/* Kustomisasi Batang Gulir (Custom Scrollbar) Ramping */
-::-webkit-scrollbar { 
-  width: 4px; 
-  height: 4px; 
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-::-webkit-scrollbar-track { 
-  background: transparent; 
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-::-webkit-scrollbar-thumb { 
-  background: var(--text-muted); 
-  border-radius: 99px; 
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 99px;
 }
 
-/* Animasi Penghitung Angka Metrik Statistik */
 @keyframes countUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.count-enter { 
-  animation: countUp 0.6s ease forwards; 
+.count-enter {
+  animation: countUp 0.6s ease forwards;
 }
 
-/* Header Transparan Kaca */
 .glass-header {
   background: var(--bg-glass);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
-/* Lingkaran Gradien Latar Belakang Dekoratif (Background Glow Orb) */
+/* Background Glow Orb */
 .bg-orb {
-  position: fixed; 
-  width: 600px; 
-  height: 600px; 
+  position: fixed;
+  width: 600px;
+  height: 600px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(7, 30, 73, 0.04) 0%, transparent 70%);
-  pointer-events: none; 
+  pointer-events: none;
   z-index: 0;
   transition: background 0.3s ease;
 }
@@ -212,10 +217,11 @@ html.dark .bg-orb {
   background: radial-gradient(circle, rgba(146, 208, 93, 0.04) 0%, transparent 70%);
 }
 
-/* Lingkaran Gradien Halaman Login */
+/* Orb Login (muter muter) */
 .login-orb-1 {
   background: radial-gradient(circle, rgba(7, 30, 73, 0.15) 0%, transparent 70%);
 }
+
 html.dark .login-orb-1 {
   background: radial-gradient(circle, rgba(107, 169, 184, 0.15) 0%, transparent 70%);
 }
@@ -223,6 +229,7 @@ html.dark .login-orb-1 {
 .login-orb-2 {
   background: radial-gradient(circle, rgba(96, 165, 250, 0.12) 0%, transparent 70%);
 }
+
 html.dark .login-orb-2 {
   background: radial-gradient(circle, rgba(26, 58, 92, 0.3) 0%, transparent 70%);
 }
@@ -230,15 +237,17 @@ html.dark .login-orb-2 {
 .login-orb-3 {
   background: radial-gradient(circle, rgba(146, 208, 93, 0.2) 0%, transparent 60%);
 }
+
 html.dark .login-orb-3 {
   background: radial-gradient(circle, rgba(146, 208, 93, 0.1) 0%, transparent 60%);
 }
 
-/* Tautan Navigasi Utilitas */
+/* Navigation Link */
 .footer-link {
   color: var(--text-muted);
   transition: color 0.2s ease;
 }
+
 .footer-link:hover {
   color: var(--accent-blue);
 }
@@ -247,16 +256,14 @@ html.dark .login-orb-3 {
   color: var(--text-muted);
   transition: color 0.2s ease;
 }
+
 .lihat-data-link:hover {
   color: var(--accent-blue);
 }
 
-/*
-  Optimalisasi Aksesibilitas Kontras Mode Gelap (WCAG AA/AAA)
-  Memastikan keterbacaan teks tombol, badge status, dan form input pada tema gelap.
-*/
+/* Contrast Optimization Dark Mode (WCAG AA/AAA) */
 
-/* Tombol Aksi Utama (Primary Blue Accent) */
+/* Primary Blue Accent Button */
 html.dark .btn-primary,
 html.dark button[style*="var(--accent-blue)"] {
   background: #3b82f6 !important;
@@ -264,85 +271,111 @@ html.dark button[style*="var(--accent-blue)"] {
   border-color: #2563eb !important;
 }
 
-/* Tombol Sekunder Elevasi */
 html.dark button[style*="var(--bg-elevated)"] {
   background: #1a2d4a !important;
   color: #e4eaf2 !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
-/* Tombol Bahaya / Hapus (Danger Actions) */
-html.dark .text-red-400 { color: #f87171 !important; }
-html.dark .border-red-500\/30 { border-color: rgba(248, 113, 113, 0.5) !important; }
-html.dark .hover\:bg-red-500:hover { background-color: #dc2626 !important; color: #ffffff !important; }
+/* Danger Actions (Red) */
+html.dark .text-red-400 {
+  color: #f87171 !important;
+}
 
-/* Tombol Status Sukses / Aksen Hijau */
-html.dark .bg-green-500\/10 { background-color: rgba(34, 197, 94, 0.15) !important; }
-html.dark .text-green-600   { color: #4ade80 !important; }
-html.dark .hover\:bg-green-500:hover { background-color: #16a34a !important; color: #ffffff !important; }
+html.dark .border-red-500\/30 {
+  border-color: rgba(248, 113, 113, 0.5) !important;
+}
 
-/* Tombol Info / Aksen Biru */
-html.dark .bg-blue-500\/10  { background-color: rgba(96, 165, 250, 0.15) !important; }
-html.dark .text-blue-500    { color: #93c5fd !important; }
-html.dark .hover\:bg-blue-500:hover { background-color: #2563eb !important; color: #ffffff !important; }
+html.dark .hover\:bg-red-500:hover {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
 
-/* Tombol Navigasi Sidebar Saat Aktif */
+/* Success Button (Green) */
+html.dark .bg-green-500\/10 {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+}
+
+html.dark .text-green-600 {
+  color: #4ade80 !important;
+}
+
+html.dark .hover\:bg-green-500:hover {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+}
+
+/* Info Button (Blue) */
+html.dark .bg-blue-500\/10 {
+  background-color: rgba(96, 165, 250, 0.15) !important;
+}
+
+html.dark .text-blue-500 {
+  color: #93c5fd !important;
+}
+
+html.dark .hover\:bg-blue-500:hover {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+/* Sidebar Navigation (Active) */
 html.dark .sidebar-nav-active {
   background: rgba(59, 130, 246, 0.2) !important;
   color: #93c5fd !important;
   border-color: rgba(59, 130, 246, 0.4) !important;
 }
 
-/* Kartu Kaca pada Mode Gelap */
+/* Glass Card Dark Mode */
 html.dark .glass-card {
   border-color: rgba(255, 255, 255, 0.08) !important;
   background: rgba(9, 21, 38, 0.70) !important;
 }
 
-/* Elemen Input dan Select Form pada Mode Gelap */
-html.dark input, html.dark select {
+html.dark input,
+html.dark select {
   color-scheme: dark;
 }
 
-/* Efek Hover Baris Tabel pada Mode Gelap */
+/* Table Row Hover Effect (Dark Mode) */
 html.dark .hover\:bg-black\/5:hover {
   background-color: rgba(255, 255, 255, 0.04) !important;
 }
 
-/* Tombol Nonaktif (Disabled State) */
+/* Disabled Button (Dark Mode) */
 html.dark button:disabled {
   opacity: 0.35 !important;
   cursor: not-allowed !important;
 }
 
-/* Tombol Paginasi Tabel pada Mode Gelap */
+/* Pagination Button (Dark Mode) */
 html.dark .pagination-btn {
   background: #0e1d33 !important;
   color: #8a9bb5 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
+
 html.dark .pagination-btn-active {
   color: #ffffff !important;
 }
 
-/* Tombol Ekspor dan Impor Bergaris Batas */
+/* Export Import Button (Dark Mode) */
 html.dark button[style*="var(--border-subtle)"] {
   background: #0e1d33 !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   color: #c9d6e6 !important;
 }
 
-/* Badge Role Pengguna pada Mode Gelap */
-html.dark .role-badge { 
-  font-weight: 900; 
-  letter-spacing: 0.05em; 
+/* Badge Role Pengguna (Dark Mode) */
+html.dark .role-badge {
+  font-weight: 900;
+  letter-spacing: 0.05em;
 }
 
-/* Titik Indikator Legenda Layer Peta Buruan SAE */
-.buruan-dot { 
-  background: #10b981; 
-  width: 10px; 
-  height: 10px; 
-  border-radius: 50%; 
-  display: inline-block; 
+.buruan-dot {
+  background: #10b981;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
 }

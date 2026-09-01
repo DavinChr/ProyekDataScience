@@ -1,35 +1,19 @@
 <!doctype html>
-<!--
-  Dokumen HTML Utama Aplikasi MBG Bandung
-  Menyediakan kerangka dasar (mount point React), konfigurasi meta tag untuk SEO dan responsivitas perangkat,
-  prapemuatan font Google (Poppins & Playfair Display), serta integrasi Tailwind CSS.
--->
 <html lang="id">
 
 <head>
-  <!-- Karakter encoding UTF-8 untuk mendukung seluruh representasi teks internasional -->
   <meta charset="UTF-8" />
-  
-  <!-- Viewport responsif untuk menyesuaikan skala antarmuka dengan lebar layar perangkat mobile -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  
-  <!-- Judul halaman dan favicon institusi DKPP -->
   <title>MBG Bandung - Monitoring Program Makanan Bergizi Gratis</title>
   <link rel="icon" type="image/png" href="/images/DKPP.png" />
-  
-  <!-- Prapemuatan DNS dan koneksi TLS ke Google Fonts CDN guna mempercepat First Contentful Paint (FCP) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-  
-  <!-- Script runtime Tailwind CSS untuk utilitas styling inline -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+    rel="stylesheet">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    /**
-     * Konfigurasi ekstensi tema Tailwind CSS
-     * Mendefinisikan palet warna brand MBG Bandung (Navy, Emas, Abu-abu, Hijau BGN)
-     * dan menetapkan keluarga font Poppins sebagai font bawaan.
-     */
     tailwind.config = {
       theme: {
         extend: {
@@ -47,12 +31,10 @@
     }
   </script>
   <style>
-    /* Mengaktifkan transisi scroll yang halus saat navigasi anchor link */
     html {
       scroll-behavior: smooth;
     }
 
-    /* Mencegah pergeseran horizontal (horizontal overflow) pada layout halaman */
     body {
       background-color: #071E49;
       margin: 0;
@@ -60,14 +42,12 @@
       font-family: 'Poppins', sans-serif;
     }
 
-    /* Efek Glassmorphism untuk elemen header dengan saturasi dan blur latar belakang */
     .glass-header {
       background-color: rgba(7, 30, 73, 0.3) !important;
       -webkit-backdrop-filter: blur(40px) saturate(180%) !important;
       backdrop-filter: blur(40px) saturate(180%) !important;
     }
 
-    /* Ornamen tekstur latar belakang statis dengan posisi fixed agar tidak mempengaruhi dimensi reflow body */
     .ornament-bg {
       position: fixed;
       bottom: -50px;
@@ -84,10 +64,8 @@
 </head>
 
 <body>
-  <!-- Container utama tempat aplikasi React (Virtual DOM) dimount -->
   <div id="root"></div>
-  
-  <!-- Entry point JavaScript client-side bundle Vite/React -->
+
   <script type="module" src="/src/main.jsx"></script>
 </body>
 
