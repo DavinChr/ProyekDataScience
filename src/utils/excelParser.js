@@ -1,7 +1,6 @@
-/**
- * utils/excelParser.js — Frontend Excel parser untuk import pipeline v3
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// Parser berkas Excel di sisi frontend untuk alur impor data massal V3
+// Membaca buffer file menggunakan SheetJS (xlsx), mengekstrak sel ter-merge, memetakan header kolom, dan menghitung total siswa
+
 import * as XLSX from 'xlsx';
 
 const SHEET_NAMES = {
@@ -12,8 +11,7 @@ const SHEET_NAMES = {
   metadata   : 'Metadata',
 };
 
-// ── Step 1: FileReader helper ─────────────────────────────────────────────────
-
+// Membaca file masukan menjadi ArrayBuffer secara asinkron
 function readFileAsArrayBuffer(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -23,8 +21,7 @@ function readFileAsArrayBuffer(file) {
   });
 }
 
-// ── Step 2: Merged cell utilities ────────────────────────────────────────────
-
+// Membangun peta indeks koordinat sel turunan yang merujuk ke sel master kiri-atas
 function buildMergeLookup(ws) {
   const lookup = new Map();
   const merges = ws['!merges'] || [];
@@ -41,6 +38,7 @@ function buildMergeLookup(ws) {
   return lookup;
 }
 
+// Mengambil nilai sel dengan fallback ke sel master jika sel berada dalam rentang merged cells
 function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
   let targetR = rowIdx;
   let targetC = colIdx;
@@ -58,8 +56,7 @@ function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
   return cell.v !== undefined ? cell.v : defVal;
 }
 
-// ── Step 3: Sheet parser ─────────────────────────────────────────────────────
-
+// Mengonversi worksheet ke array objek dengan propagasi nilai sel gabungan ke seluruh baris turunannya
 function sheetToJsonWithMerges(ws) {
   if (!ws || !ws['!ref']) return [];
 
@@ -90,13 +87,13 @@ function sheetToJsonWithMerges(ws) {
   return rows;
 }
 
+// Mengonversi worksheet ke array objek standar tanpa resolusi merged cell
 function sheetToJsonSimple(ws) {
   if (!ws || !ws['!ref']) return [];
   return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
 }
 
-// ── Step 4: Metadata reader ──────────────────────────────────────────────────
-
+// Membaca versi template dari sheet Metadata
 function readMetadata(workbook) {
   const ws = workbook.Sheets[SHEET_NAMES.metadata];
   if (!ws) return { version: null };
@@ -112,8 +109,7 @@ function readMetadata(workbook) {
   return { version: meta['version'] || null };
 }
 
-// ── Step 5: Safe reader per sheet ────────────────────────────────────────────
-
+// Membaca data sheet secara aman dan mengabaikan baris panduan / header panah (← →)
 function readSheetSafe(workbook, sheetName, withMerges = false) {
   const ws = workbook.Sheets[sheetName];
   if (!ws) {
@@ -123,21 +119,18 @@ function readSheetSafe(workbook, sheetName, withMerges = false) {
 
   const rows = withMerges ? sheetToJsonWithMerges(ws) : sheetToJsonSimple(ws);
 
-  // Filter info rows (which usually contain arrows like ← →)
   return rows.filter(row => {
     for (const key in row) {
       if (typeof row[key] === 'string' && (row[key].includes('←') || row[key].includes('→'))) {
         return false;
       }
     }
-    // ensure row has at least one real value (ignore 'No' column)
     const hasRealValue = Object.keys(row).some(k => k.toLowerCase() !== 'no' && row[k] !== null && row[k] !== '');
     return hasRealValue;
   });
 }
 
-// ── Step 6: Mapping headers ──────────────────────────────────────────────────
-
+// ── Kamus Padanan Kolom Header Excel ke Field Database ────────────────────────
 const DISTRIBUSI_MAP = {
   'Nama SPPG': 'sppg_nama',
   'Nama Yayasan': 'sppg_nama_yayasan',
@@ -195,8 +188,7 @@ function mapKeys(rows, mapDef) {
   });
 }
 
-// ── Main exported function ────────────────────────────────────────────────────
-
+// Fungsi utama parsing berkas Excel yang diunggah pengguna di frontend
 export async function parseExcelFile(file) {
   const warnings = [];
 
@@ -219,17 +211,16 @@ export async function parseExcelFile(file) {
   }
 
   let distribusi = readSheetSafe(workbook, SHEET_NAMES.distribusi, true);
-  let buruanSae  = readSheetSafe(workbook, SHEET_NAMES.buruanSae,  true); // Merge support
+  let buruanSae  = readSheetSafe(workbook, SHEET_NAMES.buruanSae,  true);
   let pasar      = readSheetSafe(workbook, SHEET_NAMES.pasar,       false);
   let koperasi   = readSheetSafe(workbook, SHEET_NAMES.koperasi,    false);
 
-  // Map keys
   distribusi = mapKeys(distribusi, DISTRIBUSI_MAP);
   buruanSae  = mapKeys(buruanSae, BURUAN_MAP);
   pasar      = mapKeys(pasar, SIMPLE_MAP);
   koperasi   = mapKeys(koperasi, SIMPLE_MAP);
 
-  // Compute Total_Siswa per SPPG
+  // Hitung akumulasi Total_Siswa per unit SPPG
   const sppgTotalMap = {};
   distribusi.forEach(row => {
     const sppgName = String(row.sppg_nama || '').trim();

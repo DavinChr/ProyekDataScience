@@ -1,5 +1,5 @@
-// services/LocationService.js — Business logic for location/GIS reference data
-// ─────────────────────────────────────────────────────────────────────────────
+// Layanan bisnis untuk penyediaan data referensi master geografis dan GIS
+
 const LocationRepo = require('../repositories/LocationRepository');
 
 async function getKecamatan()          { return LocationRepo.findAllKecamatan(); }

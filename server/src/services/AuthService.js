@@ -1,20 +1,12 @@
-// services/AuthService.js — Business logic for authentication
-// ─────────────────────────────────────────────────────────────────────────────
+// Logika bisnis untuk autentikasi pengguna, penerbitan token JWT, logout, dan inisialisasi data seed
+
 const { compare, hash } = require('../lib/crypto/bcrypt');
 const { sha256 } = require('../lib/crypto/hash');
 const pool    = require('../database/connection');
 const AuthRepo = require('../repositories/AuthRepository');
-
 const { signAccessToken, signRefreshToken } = require('../lib/crypto/jwt');
 
-/**
- * Verify a plaintext password against a stored hash.
- * Supports both SHA-256 (legacy, from import_to_db.py) and bcrypt.
- *
- * @param {string} plaintext  User-supplied password
- * @param {string} stored     Stored hash (sha256 hex or bcrypt hash)
- * @returns {Promise<boolean>}
- */
+// Memverifikasi kecocokan password teks mentah dengan hash yang tersimpan (mendukung legacy SHA-256 dan Bcrypt)
 async function verifyPassword(plaintext, stored) {
   const sha256Hash = sha256(plaintext);
   if (stored === sha256Hash) return true;
@@ -25,10 +17,7 @@ async function verifyPassword(plaintext, stored) {
   }
 }
 
-/**
- * Login a user.
- * @returns {{ accessToken?: string, refreshToken?: string, user?: object, error?: string, status?: number, first_login?: boolean }}
- */
+// Menangani proses login pengguna dan penerbitan pasangan token JWT
 async function login(username, password) {
   const row = await AuthRepo.findUserByUsername(username);
   if (!row) return { error: 'Username atau password salah', status: 401 };
@@ -44,8 +33,7 @@ async function login(username, password) {
     role:     row.role_nama,
   };
 
-  // ALL accounts with is_first_login = true must change their password.
-  // Dummy/seed accounts have this flag explicitly set to FALSE in seedDevelopmentData().
+  // Wajibkan ubah kata sandi jika akun masih berstatus login pertama kali
   if (row.is_first_login) {
     return {
       error: 'Anda harus mengganti password saat pertama kali login',
@@ -65,22 +53,17 @@ async function login(username, password) {
   };
 }
 
-/**
- * Change password for first login
- */
+// Mengganti kata sandi pengguna (menggunakan salt bcrypt round 12)
 async function changePassword(userId, newPassword) {
   const hashedPw = await hash(newPassword, 12);
   await AuthRepo.updatePassword(userId, hashedPw);
   return { success: true };
 }
 
-/**
- * Refresh access token
- */
+// Memperbarui Access Token menggunakan Refresh Token yang valid
 async function refreshAccessToken(refreshToken) {
   try {
     const decoded = require('../lib/crypto/jwt').verifyRefreshToken(refreshToken);
-    // Kita harus fetch user lagi untuk memastikan role terupdate dan akun masih aktif
     const client = await pool.connect();
     let row;
     try {
@@ -104,28 +87,20 @@ async function refreshAccessToken(refreshToken) {
   }
 }
 
-/**
- * Logout (blacklist JTI)
- */
+// Memproses logout pengguna dengan memasukkan jti token ke daftar blacklist
 async function logout(jti, expTimestamp) {
-  // expTimestamp is in seconds (from JWT payload)
   const expiresAt = new Date(expTimestamp * 1000);
   await AuthRepo.blacklistToken(jti, expiresAt);
   return { success: true };
 }
 
-/**
- * Seed development roles and users.
- * Idempotent: existing users get their role + password reset.
- *
- * @returns {{ success: boolean, roles: object, users: array }}
- */
+// Menginisialisasi data role master dan pengguna default untuk keperluan development
 async function seedDevelopmentData() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    // ── Ensure roles exist ──────────────────────────────────────────────────
+    // 1. Pastikan role master tersedia
     const roleNames = ['Admin', 'Super Admin', 'Editor', 'Kepala SPPG', 'Guest'];
     const roleIds = {};
 
@@ -139,7 +114,7 @@ async function seedDevelopmentData() {
       }
     }
 
-    // ── Ensure dummy users exist ────────────────────────────────────────────
+    // 2. Pastikan akun default tersedia
     const dummyUsers = [
       { username: 'admin',      email: 'admin@mbg.local',      password: 'changepass123', role: 'Admin' },
       { username: 'superadmin', email: 'superadmin@mbg.local',  password: 'changepass123', role: 'Super Admin' },
@@ -153,7 +128,6 @@ async function seedDevelopmentData() {
       const hashedPw = sha256(du.password);
       const exists = await AuthRepo.findUserByUsernameLight(client, du.username);
       if (exists) {
-        // Reset role, password, AND is_first_login = FALSE for dummy accounts
         await client.query(
           'UPDATE users SET id_role = $1, password = $2, is_first_login = FALSE WHERE id_user = $3',
           [roleIds[du.role], hashedPw, exists.id_user]
@@ -165,7 +139,7 @@ async function seedDevelopmentData() {
           username: du.username,
           email: du.email,
           hashedPw,
-          isFirstLogin: false, // dummy accounts never need first-login flow
+          isFirstLogin: false,
         });
         results.push({ username: du.username, status: 'created', role: du.role, password: du.password });
       }

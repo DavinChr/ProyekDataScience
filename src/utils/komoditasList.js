@@ -1,3 +1,5 @@
+// Daftar kategori dan komoditas panen kebun Buruan SAE Kota Bandung
+
 export const JENIS_KOMODITAS = [
   'Pertanian',
   'Perikanan',
@@ -35,4 +37,4 @@ export const DAFTAR_KOMODITAS = [
   "OKRA", "TERONG PUTIH", "UBI UNGU", "IKAN PATIN", "SIRIH CINA", "DAUN JERUK", 
   "BUNGA PEPAYA", "DAUN PANDAN", "KYURI", "MAREME", "NANAS", "ZUKINI", "KERSEN", 
   "BUNGA LAVENDER", "CABAI TANJUNG HIJAU", "LEUNCA", "TIN"
-].map(k => k.trim()).filter((v, i, a) => a.indexOf(v) === i).sort(); // clean up and sort
+].map(k => k.trim()).filter((v, i, a) => a.indexOf(v) === i).sort();

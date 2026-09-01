@@ -1,12 +1,6 @@
-// services/BackupService.js — Point-in-Time Restore (PITR) via JSON snapshot
-// ─────────────────────────────────────────────────────────────────────────────
-// Karena keterbatasan hosting (Railway/Cloudflare Pages), PITR diimplementasikan
-// sebagai backup file JSON yang disimpan di server/storage/backups/.
-// Restore akan menghapus data aktif dan me-re-insert dari snapshot.
-//
-// PENTING: Restore adalah operasi DESTRUKTIF. Hanya Super Admin yang bisa
-// memicunya, dan harus melalui konfirmasi teks "KONFIRMASI RESTORE".
-// ─────────────────────────────────────────────────────────────────────────────
+// Layanan backup dan restore data basis data (Point-in-Time Restore via Snapshot JSON)
+// Menyimpan snapshot JSON dari seluruh entitas aktif ke storage dan menyediakan mekanisme restore dengan audit trail
+
 const fs   = require('fs');
 const path = require('path');
 const pool = require('../database/connection');
@@ -14,12 +8,12 @@ const AuditLog = require('../repositories/AuditLogRepository');
 
 const BACKUP_DIR = path.join(__dirname, '../../storage/backups');
 
-// Pastikan direktori backup ada
+// Pastikan direktori penyimpanan snapshot backup tersedia
 if (!fs.existsSync(BACKUP_DIR)) {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
 }
 
-// Entitas yang di-backup dan di-restore
+// Daftar entitas data yang disertakan dalam snapshot backup
 const ENTITIES = [
   { name: 'sppg',       query: 'SELECT * FROM sppg WHERE datedeleted IS NULL ORDER BY id_sppg' },
   { name: 'sasaran',    query: 'SELECT * FROM sasaran WHERE datedeleted IS NULL ORDER BY id_sasaran' },
@@ -28,12 +22,7 @@ const ENTITIES = [
   { name: 'buruan_sae', query: 'SELECT * FROM buruan_sae WHERE datedeleted IS NULL ORDER BY id_buruan' },
 ];
 
-/**
- * Buat snapshot JSON dari seluruh data aktif di database.
- * @param {number|null} triggeredBy  - userId yang memicu backup
- * @param {string|null} ip_address
- * @returns {{ snapshotId: string, filename: string, size: number, counts: object }}
- */
+// Membuat snapshot JSON dari seluruh data aktif di database
 async function createSnapshot(triggeredBy = null, ip_address = null) {
   const timestamp  = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filename   = `backup_${timestamp}.json`;
@@ -59,10 +48,10 @@ async function createSnapshot(triggeredBy = null, ip_address = null) {
   fs.writeFileSync(filepath, JSON.stringify(snapshot, null, 2), 'utf8');
   const size = fs.statSync(filepath).size;
 
-  // Audit log
+  // Catat log aktivitas backup ke tabel audit_logs
   await AuditLog.createLog({
     id_user: triggeredBy,
-    action: 'IMPORT', // reuse IMPORT kategori untuk BACKUP
+    action: 'IMPORT',
     entity_type: 'backup',
     ip_address,
     note: `Snapshot dibuat: ${filename} (${(size / 1024).toFixed(1)} KB), records: ${JSON.stringify(counts)}`,
@@ -71,10 +60,7 @@ async function createSnapshot(triggeredBy = null, ip_address = null) {
   return { snapshotId: filename, filename, size, counts };
 }
 
-/**
- * Daftar semua snapshot yang tersedia di folder backup.
- * @returns {Array<{ snapshotId, filename, size, createdAt, metadata }>}
- */
+// Mengambil daftar seluruh berkas snapshot yang tersedia di folder penyimpanan
 function listSnapshots() {
   if (!fs.existsSync(BACKUP_DIR)) return [];
 
@@ -84,7 +70,6 @@ function listSnapshots() {
       const filepath = path.join(BACKUP_DIR, filename);
       const stat     = fs.statSync(filepath);
 
-      // Coba baca metadata dari file
       let metadata = {};
       try {
         const content  = JSON.parse(fs.readFileSync(filepath, 'utf8'));
@@ -100,21 +85,12 @@ function listSnapshots() {
         createdBy:  metadata.createdBy || null,
       };
     })
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // terbaru dulu
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
-/**
- * Restore database ke snapshot tertentu.
- * OPERASI DESTRUKTIF: Hapus semua data aktif lalu re-insert dari snapshot.
- *
- * @param {string} snapshotId   - Nama file snapshot (contoh: "backup_2025-01-01T12-00-00.json")
- * @param {number} adminId      - ID Super Admin yang melakukan restore
- * @param {string} confirmation - Harus berisi "KONFIRMASI RESTORE" persis
- * @param {string} ip_address
- * @returns {{ success: true, restored: object }}
- */
+// Merestore database dari berkas snapshot tertentu (Operasi destruktif khusus Super Admin)
 async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = null) {
-  // ── Verifikasi konfirmasi teks ────────────────────────────────────────────
+  // 1. Verifikasi teks konfirmasi
   if (confirmation !== 'KONFIRMASI RESTORE') {
     throw new Error('Teks konfirmasi tidak valid. Ketik "KONFIRMASI RESTORE" persis untuk melanjutkan.');
   }
@@ -129,7 +105,7 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
     throw new Error('Format snapshot tidak valid.');
   }
 
-  // ── Buat backup darurat SEBELUM restore ───────────────────────────────────
+  // 2. Buat backup darurat sebelum menjalankan restore
   const emergencyBackup = await createSnapshot(adminId, ip_address);
 
   const restored = {};
@@ -141,10 +117,10 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
     for (const entity of ENTITIES) {
       const rows = snapshot.data[entity.name] || [];
 
-      // Soft-delete semua data aktif yang ada
+      // Tandai soft-delete seluruh data aktif saat ini
       await client.query(`UPDATE ${entity.name} SET datedeleted = NOW(), isactive = FALSE WHERE datedeleted IS NULL`);
 
-      // Re-insert dari snapshot (hapus id agar auto-increment tidak konflik)
+      // Masukkan ulang data dari berkas snapshot
       let insertedCount = 0;
       for (const row of rows) {
         const keys   = Object.keys(row).filter(k => k !== 'datedeleted' && k !== 'statuschangedat');
@@ -159,7 +135,7 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
           );
           insertedCount++;
         } catch (_) {
-          // Skip baris yang conflict
+          // Lewati baris yang conflict
         }
       }
       restored[entity.name] = { soft_deleted: 'all_active', restored: insertedCount };
@@ -167,7 +143,7 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
 
     await client.query('COMMIT');
 
-    // Audit log restore
+    // Catat log aksi restore ke tabel audit
     await AuditLog.createLog({
       id_user: adminId,
       action: 'RESTORE',

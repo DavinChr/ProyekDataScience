@@ -1,11 +1,6 @@
-// validators/sasaran.validator.js — Validation for Sasaran input
-// ─────────────────────────────────────────────────────────────────────────────
+// Validator input untuk data Sasaran/Sekolah penerima manfaat
 
-/**
- * Validate Sasaran/Sekolah create body.
- * @param {object} body  Request body
- * @returns {Array<{field: string, message: string}>} Empty array = valid
- */
+// Memvalidasi integritas data saat penambahan sasaran sekolah baru
 function validateSasaranInput(body) {
   const errors = [];
 
@@ -37,10 +32,7 @@ function validateSasaranInput(body) {
   return errors;
 }
 
-/**
- * Validate partial update fields for PUT /api/sasaran/:id.
- * @returns {{field, message}|null} First error or null if valid
- */
+// Memvalidasi format kolom koordinat dan porsi saat pembaruan parsial data sasaran
 function validateSasaranUpdateFields({ latitude, longitude, jumlahporsi } = {}) {
   if (latitude !== undefined && latitude !== null) {
     const lat = parseFloat(latitude);

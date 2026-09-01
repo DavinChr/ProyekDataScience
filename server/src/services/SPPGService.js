@@ -1,18 +1,14 @@
-// services/SPPGService.js — Business logic for SPPG domain
-// ─────────────────────────────────────────────────────────────────────────────
+// Layanan logika bisnis untuk domain SPPG (validasi nama duplikat, pembatasan hak akses kepemilikan, CRUD)
+
 const SPPGRepo = require('../repositories/SPPGRepository');
 const { resolveKepalaOwnedSPPGIds } = require('../config/permissions');
 
-/** Fetch all SPPG with optional aktif filter. */
+// Mengambil seluruh data SPPG dengan opsi filter status aktif
 async function getAll(aktif) {
   return SPPGRepo.findAll(aktif);
 }
 
-/**
- * Create a new SPPG.
- * Enforces: duplicate name check.
- * @returns {{ data: object }|{ conflict: object }}
- */
+// Menambahkan data unit SPPG baru dengan pengecekan nama ganda
 async function createSPPG({ userId, id_kelurahan, nama, nama_kepala, alamat,
   latitude, longitude, waktu_masak,
   waktu_mulai_distribusi, waktu_selesai_distribusi }) {
@@ -43,13 +39,8 @@ async function createSPPG({ userId, id_kelurahan, nama, nama_kepala, alamat,
   return { data: row };
 }
 
-/**
- * Update an existing SPPG.
- * Enforces: Kepala SPPG can only edit their own SPPG.
- * @returns {{ data: object }|{ forbidden: object }|{ notFound: true }}
- */
+// Memperbarui data SPPG dan memastikan Kepala SPPG hanya dapat mengubah unit yang dimilikinya
 async function updateSPPG(id, patch, { userRole, userId } = {}) {
-  // ── RBAC: Kepala SPPG can only edit their own SPPG ─────────────────────
   if (userRole === 'Kepala SPPG' && userId) {
     const ownedIds = await resolveKepalaOwnedSPPGIds(userId);
     if (!ownedIds.includes(parseInt(id))) {
@@ -68,7 +59,7 @@ async function updateSPPG(id, patch, { userRole, userId } = {}) {
   return { data: row };
 }
 
-/** Soft-delete a SPPG. */
+// Menghapus lunak (soft-delete) data SPPG
 async function deleteSPPG(id) {
   await SPPGRepo.softDelete(id);
 }

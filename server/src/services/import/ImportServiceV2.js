@@ -14,9 +14,9 @@ async function logImport(client, id_user, payload, status, resultData, errorMsg 
     let inserted = 0, updated = 0;
     if (resultData) {
       inserted = (resultData.distribusi?.sppg?.inserted || 0) + (resultData.distribusi?.sasaran?.inserted || 0) +
-                 (resultData.buruanSae?.inserted || 0) + (resultData.pasar?.inserted || 0) + (resultData.koperasi?.inserted || 0);
+        (resultData.buruanSae?.inserted || 0) + (resultData.pasar?.inserted || 0) + (resultData.koperasi?.inserted || 0);
       updated = (resultData.distribusi?.sppg?.updated || 0) + (resultData.distribusi?.sasaran?.updated || 0) +
-                (resultData.buruanSae?.updated || 0) + (resultData.pasar?.updated || 0) + (resultData.koperasi?.updated || 0);
+        (resultData.buruanSae?.updated || 0) + (resultData.pasar?.updated || 0) + (resultData.koperasi?.updated || 0);
     }
     await client.query(`
       INSERT INTO import_logs (id_user, filename, entity_type, template_ver, rows_inserted, rows_updated, status, error_detail, created_at)
@@ -41,9 +41,9 @@ exports.processImport = async (payload, adminId) => {
   const client = await pool.connect();
   let result = {
     distribusi: { sppg: { inserted: 0, updated: 0 }, sasaran: { inserted: 0, updated: 0 } },
-    buruanSae:  { inserted: 0, updated: 0 },
-    pasar:      { inserted: 0, updated: 0 },
-    koperasi:   { inserted: 0, updated: 0 },
+    buruanSae: { inserted: 0, updated: 0 },
+    pasar: { inserted: 0, updated: 0 },
+    koperasi: { inserted: 0, updated: 0 },
   };
 
   try {
@@ -75,7 +75,7 @@ exports.processImport = async (payload, adminId) => {
 
     await client.query('COMMIT');
     await logImport(client, adminId, payload, 'SUCCESS', result);
-    
+
     return { success: true, message: 'Import berhasil', results: result };
   } catch (error) {
     await client.query('ROLLBACK');

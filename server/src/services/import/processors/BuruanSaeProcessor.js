@@ -21,7 +21,7 @@ exports.process = async (client, rows) => {
         komoditiList: []
       });
     }
-    
+
     if (row.komoditi) {
       masterMap.get(key).komoditiList.push({
         jenis: row.jenis,
@@ -64,10 +64,10 @@ exports.process = async (client, rows) => {
     // 3 & 4. Simpan komoditi ke bahan_baku dan tautkan ke kebun di buruan_sae_bahan_baku
     for (const komo of master.komoditiList) {
       if (!komo.nama) continue;
-      
+
       let id_bahan;
       const checkBahan = await client.query('SELECT id_bahan FROM bahan_baku WHERE LOWER(TRIM(nama)) = LOWER(TRIM($1)) LIMIT 1', [komo.nama]);
-      
+
       if (checkBahan.rows.length > 0) {
         id_bahan = checkBahan.rows[0].id_bahan;
         if (komo.jenis) {
@@ -81,16 +81,16 @@ exports.process = async (client, rows) => {
         `, [komo.nama.trim(), komo.jenis ? komo.jenis.trim() : null]);
         id_bahan = insertBahan.rows[0].id_bahan;
       }
-      
+
       const total = komo.total != null && !isNaN(komo.total) ? parseFloat(komo.total) : 0;
-      
+
       await client.query(`
         INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg)
         VALUES ($1, $2, $3, TRUE)
         ON CONFLICT (id_buruan, id_bahan) DO UPDATE SET
           rata2produksi = EXCLUDED.rata2produksi
       `, [id_buruan, id_bahan, total]);
-      
+
       relInserted++;
     }
   }

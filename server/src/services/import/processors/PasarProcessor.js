@@ -39,9 +39,9 @@ async function process(client, rows, sheetName = 'Pasar') {
         const kelNama = String(raw['Kelurahan'] || '').trim().toLowerCase();
         mapped.push({
           nama,
-          alamat      : String(raw['Alamat'] || '').trim() || null,
-          latitude    : parseFloat(raw['Latitude']  || raw['Lat'] || ''),
-          longitude   : parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          alamat: String(raw['Alamat'] || '').trim() || null,
+          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
+          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
           id_kelurahan: kelCache.get(kelNama) || null,
         });
       } catch (err) {
@@ -53,7 +53,7 @@ async function process(client, rows, sheetName = 'Pasar') {
     if (mapped.length) {
       const { inserted, updated } = await LocationRepo.upsertPasar(client, mapped);
       result.inserted += inserted;
-      result.updated  += updated;
+      result.updated += updated;
     }
   }
 

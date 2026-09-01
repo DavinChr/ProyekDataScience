@@ -108,9 +108,9 @@ async function fetchStats() {
                 WHERE s.isactive = TRUE AND s.datedeleted IS NULL`),
   ]);
   return {
-    totalSPPG:      parseInt(sppgCount.rows[0].count),
-    totalSasaran:   parseInt(sasaranCount.rows[0].count),
-    totalPorsi:     parseInt(porsiTotal.rows[0].total),
+    totalSPPG: parseInt(sppgCount.rows[0].count),
+    totalSasaran: parseInt(sasaranCount.rows[0].count),
+    totalPorsi: parseInt(porsiTotal.rows[0].total),
     totalKecamatan: parseInt(kecamatanCount.rows[0].count),
   };
 }
@@ -186,12 +186,12 @@ async function upsertPasar(client, rows) {
     `, [
       row.id_kelurahan || null,
       row.nama,
-      row.alamat       || row.nama,
-      row.latitude  != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
       row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
     ]);
     if (res.rows[0]?.is_insert) inserted++;
-    else                         updated++;
+    else updated++;
   }
   return { inserted, updated };
 }
@@ -215,12 +215,12 @@ async function upsertBuruanSae(client, rows) {
     `, [
       row.id_kelurahan || null,
       row.nama,
-      row.alamat       || row.nama,
-      row.latitude  != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
       row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
     ]);
     if (res.rows[0]?.is_insert) inserted++;
-    else                         updated++;
+    else updated++;
   }
   return { inserted, updated };
 }
@@ -244,12 +244,12 @@ async function upsertKoperasi(client, rows) {
     `, [
       row.id_kelurahan || null,
       row.nama,
-      row.alamat       || row.nama,
-      row.latitude  != null && !isNaN(row.latitude)  ? row.latitude  : null,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
       row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
     ]);
     if (res.rows[0]?.is_insert) inserted++;
-    else                         updated++;
+    else updated++;
   }
   return { inserted, updated };
 }

@@ -22,7 +22,7 @@ async function process(client, rows, sheetName = 'Sekolah') {
 
   // 2. Cache SPPG dan Kelurahan
   const sppgCache = await buildSPPGCache(client);
-  const kelCache  = await buildKelurahanCache(client);
+  const kelCache = await buildKelurahanCache(client);
 
   // 3. Proses dalam batch chunk
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
@@ -41,16 +41,16 @@ async function process(client, rows, sheetName = 'Sekolah') {
 
       try {
         const sppgNama = String(raw['SPPG Pengirim'] || '').trim().toLowerCase();
-        const kelNama  = String(raw['Kelurahan'] || '').trim().toLowerCase();
+        const kelNama = String(raw['Kelurahan'] || '').trim().toLowerCase();
 
         mapped.push({
           nama,
-          alamat      : String(raw['Alamat'] || '').trim() || null,
-          latitude    : parseFloat(raw['Latitude']  || raw['Lat'] || ''),
-          longitude   : parseFloat(raw['Longitude'] || raw['Lng'] || ''),
-          jumlahporsi : parseInt(raw['Jumlah Siswa'] || raw['Jumlah Porsi'] || '') || null,
-          id_sppg     : sppgCache.get(sppgNama) || null,
-          id_kelurahan: kelCache.get(kelNama)   || null,
+          alamat: String(raw['Alamat'] || '').trim() || null,
+          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
+          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          jumlahporsi: parseInt(raw['Jumlah Siswa'] || raw['Jumlah Porsi'] || '') || null,
+          id_sppg: sppgCache.get(sppgNama) || null,
+          id_kelurahan: kelCache.get(kelNama) || null,
         });
       } catch (err) {
         result.errored++;
@@ -61,7 +61,7 @@ async function process(client, rows, sheetName = 'Sekolah') {
     if (mapped.length) {
       const { inserted, updated } = await SasaranRepo.upsertBatch(client, mapped);
       result.inserted += inserted;
-      result.updated  += updated;
+      result.updated += updated;
     }
   }
 

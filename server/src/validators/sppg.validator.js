@@ -1,11 +1,6 @@
-// validators/sppg.validator.js — Validation for SPPG input
-// ─────────────────────────────────────────────────────────────────────────────
+// Validator input untuk data SPPG (Satuan Pelayanan Pangan Gizi)
 
-/**
- * Validate SPPG create/update body.
- * @param {object} body  Request body
- * @returns {Array<{field: string, message: string}>} Empty array = valid
- */
+// Memvalidasi integritas data saat pembuatan/pembaruan unit SPPG
 function validateSPPGInput(body) {
   const errors = [];
 
@@ -31,10 +26,7 @@ function validateSPPGInput(body) {
   return errors;
 }
 
-/**
- * Validate coordinate fields only (used for PUT partial updates).
- * @returns {string|null} First error message or null if valid
- */
+// Memvalidasi format kolom koordinat latitude dan longitude
 function validateCoordinatesOnly({ latitude, longitude } = {}) {
   if (latitude !== undefined && latitude !== null) {
     const lat = parseFloat(latitude);

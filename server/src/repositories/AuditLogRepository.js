@@ -5,17 +5,17 @@ const pool = require('../database/connection');
 
 // Mencatat satu baris aktivitas audit ke database (tidak melempar error agar operasi utama tidak gagal)
 async function createLog({
-  id_user     = null,
-  username    = null,
+  id_user = null,
+  username = null,
   action,
   entity_type,
-  entity_id   = null,
+  entity_id = null,
   entity_name = null,
-  ip_address  = null,
-  old_values  = null,
-  new_values  = null,
-  note        = null,
-  client      = null,
+  ip_address = null,
+  old_values = null,
+  new_values = null,
+  note = null,
+  client = null,
 }) {
   const db = client || pool;
   try {
@@ -33,8 +33,8 @@ async function createLog({
       entity_id,
       entity_name,
       ip_address,
-      old_values  ? JSON.stringify(old_values)  : null,
-      new_values  ? JSON.stringify(new_values)  : null,
+      old_values ? JSON.stringify(old_values) : null,
+      new_values ? JSON.stringify(new_values) : null,
       note,
     ]);
     return res.rows[0];
@@ -51,10 +51,10 @@ async function findRecent({ limit = 100, entity_type, action, id_user, from, to 
   let idx = 1;
 
   if (entity_type) { conditions.push(`al.entity_type = $${idx++}`); params.push(entity_type); }
-  if (action)      { conditions.push(`al.action = $${idx++}`);      params.push(action); }
-  if (id_user)     { conditions.push(`al.id_user = $${idx++}`);     params.push(id_user); }
-  if (from)        { conditions.push(`al.created_at >= $${idx++}`); params.push(new Date(from)); }
-  if (to)          { conditions.push(`al.created_at <= $${idx++}`); params.push(new Date(to)); }
+  if (action) { conditions.push(`al.action = $${idx++}`); params.push(action); }
+  if (id_user) { conditions.push(`al.id_user = $${idx++}`); params.push(id_user); }
+  if (from) { conditions.push(`al.created_at >= $${idx++}`); params.push(new Date(from)); }
+  if (to) { conditions.push(`al.created_at <= $${idx++}`); params.push(new Date(to)); }
 
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const safeLimit = Math.min(parseInt(limit) || 100, 1000);

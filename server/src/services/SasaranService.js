@@ -1,17 +1,13 @@
-// services/SasaranService.js — Business logic for Sasaran domain
-// ─────────────────────────────────────────────────────────────────────────────
+// Layanan logika bisnis untuk domain Sasaran/Sekolah (validasi nama + SPPG duplikat, CRUD)
+
 const SasaranRepo = require('../repositories/SasaranRepository');
 
-/** Fetch all Sasaran with optional filters. */
+// Mengambil seluruh data sasaran dengan opsi filter aktif dan id_sppg
 async function getAll(aktif, id_sppg) {
   return SasaranRepo.findAll(aktif, id_sppg);
 }
 
-/**
- * Create a new Sasaran.
- * Enforces: composite duplicate check (nama + id_sppg).
- * @returns {{ data: object }|{ conflict: object }}
- */
+// Menambahkan sasaran sekolah baru dengan pengecekan ganda pada SPPG yang sama
 async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
   latitude, longitude, jumlahporsi }) {
   const existing = await SasaranRepo.findDuplicate(nama, id_sppg);
@@ -39,17 +35,14 @@ async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
   return { data: row };
 }
 
-/**
- * Update an existing Sasaran.
- * @returns {{ data: object }|{ notFound: true }}
- */
+// Memperbarui data sasaran sekolah
 async function updateSasaran(id, patch) {
   const row = await SasaranRepo.update(id, patch);
   if (!row) return { notFound: true };
   return { data: row };
 }
 
-/** Soft-delete a Sasaran. */
+// Menghapus lunak (soft-delete) data sasaran sekolah
 async function deleteSasaran(id) {
   await SasaranRepo.softDelete(id);
 }

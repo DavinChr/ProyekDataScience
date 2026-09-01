@@ -6,19 +6,19 @@ const { LOG_RETENTION_DAYS } = require('../config/import');
 
 // Mencatat hasil jalannya satu proses impor berkas ke tabel import_logs
 async function createLog({
-  id_user      = null,
+  id_user = null,
   filename,
   entity_type,
   template_ver = null,
   rows_inserted = 0,
-  rows_updated  = 0,
-  rows_skipped  = 0,
-  rows_errored  = 0,
+  rows_updated = 0,
+  rows_skipped = 0,
+  rows_errored = 0,
   status,
-  error_detail  = null,
-  duration_ms   = null,
-  file_size     = null,
-  ip_address    = null,
+  error_detail = null,
+  duration_ms = null,
+  file_size = null,
+  ip_address = null,
 }) {
   const res = await pool.query(`
     INSERT INTO import_logs (

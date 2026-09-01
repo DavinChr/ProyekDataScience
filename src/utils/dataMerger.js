@@ -1,12 +1,10 @@
+// Menggabungkan data Buruan SAE dari CSV statis dengan data dari Database
+// Data dari Database menimpa koordinat dan komoditas dari CSV jika nama kebun cocok
+
 import Papa from 'papaparse';
 
-/**
- * Menggabungkan data Buruan SAE dari CSV statis dengan data dari Database.
- * Data dari Database akan menimpa (override) koordinat dan komoditas dari CSV
- * jika namanya sama. Data baru dari DB juga akan ditambahkan.
- */
 export function mergeBuruanSaeData(csvRaw, dbRaw) {
-  // 1. Parse CSV
+  // 1. Parse berkas CSV
   let csvData = [];
   try {
     if (csvRaw) {
@@ -32,21 +30,19 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
     console.error('Error parsing buruan_sae.csv:', e);
   }
 
-  // 2. Buat peta berdasarkan nama agar mudah ditimpa
+  // 2. Buat map index berdasarkan nama kebun
   const mergedMap = new Map();
   csvData.forEach(item => {
-    // Gunakan huruf kecil tanpa spasi berlebih sebagai kunci (key)
     const key = item.namaKelom.toLowerCase().trim();
     mergedMap.set(key, item);
   });
 
-  // 3. Gabungkan dengan data dari DB (dbRaw = rawBuruanSae)
+  // 3. Timpa atau tambahkan data dari Database
   if (Array.isArray(dbRaw)) {
     dbRaw.forEach(dbItem => {
       const key = (dbItem.nama || '').toLowerCase().trim();
       if (!key) return;
 
-      // Extract komoditas from DB format to string format
       let komoditasString = '';
       if (Array.isArray(dbItem.bahan_baku)) {
         const komoditasArray = dbItem.bahan_baku.map(k => k.nama || '').filter(Boolean);
@@ -57,20 +53,17 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
       const dbLng = parseFloat(dbItem.longitude);
 
       if (mergedMap.has(key)) {
-        // Timpa data CSV dengan data DB
         const existing = mergedMap.get(key);
-        existing.id = dbItem.id_buruan; // Update ID with DB ID for easy editing
+        existing.id = dbItem.id_buruan;
         existing.lat = !isNaN(dbLat) ? dbLat : existing.lat;
         existing.lng = !isNaN(dbLng) ? dbLng : existing.lng;
         existing.alamat = dbItem.alamat || '';
-        // Jika ada komoditas di DB, pakai itu, kalau tidak tetap CSV
         if (komoditasString) {
           existing.komoditas = komoditasString;
         }
-        existing.komoditi = dbItem.bahan_baku || []; // for AdminDashboard usage (expects 'komoditi')
+        existing.komoditi = dbItem.bahan_baku || [];
         existing.fromDB = true;
       } else {
-        // Tambahkan sebagai entri baru
         mergedMap.set(key, {
           id:          dbItem.id_buruan,
           no:          '-',
@@ -85,19 +78,16 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
           lat:         !isNaN(dbLat) ? dbLat : null,
           lng:         !isNaN(dbLng) ? dbLng : null,
           komoditas:   komoditasString,
-          komoditi:    dbItem.bahan_baku || [], // for AdminDashboard usage
-          keterangan:  'LENGKAP', // asumsikan lengkap jika sudah masuk DB
+          komoditi:    dbItem.bahan_baku || [],
+          keterangan:  'LENGKAP',
           fromDB:      true,
         });
       }
     });
   }
 
-  // To be compatible with AdminDashboard, we should ensure the object structure matches
-  // AdminDashboard expects: { id, nama, kecamatan, kelurahan, alamat, lat, lng, komoditi: [{jenis, komoditi, total}] }
-  // We already mapped id, kecamatan, kelurahan, lat, lng. We just need to map namaKelom to nama.
   return Array.from(mergedMap.values()).map(item => ({
     ...item,
-    nama: item.namaKelom // AdminDashboard uses 'nama'
+    nama: item.namaKelom
   }));
 }

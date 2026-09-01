@@ -1,13 +1,13 @@
-// services/DashboardService.js — Business logic for dashboard/analytics
-// ─────────────────────────────────────────────────────────────────────────────
+// Layanan bisnis untuk ringkasan KPI metrik analitik dashboard dan visualisasi relasi peta
+
 const LocationRepo = require('../repositories/LocationRepository');
 
-/** Get aggregated KPI stats from DB. */
+// Mengambil statistik ringkasan agregat (total SPPG, total Sasaran, total porsi, kecamatan)
 async function getStats() {
   return LocationRepo.fetchStats();
 }
 
-/** Get flat SPPG-Sasaran relations for map & analytics. */
+// Mengambil seluruh relasi datar SPPG ke Sekolah untuk garis peta distribusi
 async function getRelations() {
   return LocationRepo.findAllRelations();
 }

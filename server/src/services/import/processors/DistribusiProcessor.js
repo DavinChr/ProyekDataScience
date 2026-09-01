@@ -45,10 +45,10 @@ exports.process = async (client, rows) => {
 
   const uniqueSPPG = Array.from(sppgMap.values());
   let sppgInserted = 0, sppgUpdated = 0;
-  
+
   // 2. Upsert SPPG dan simpan pemetaan id_sppg
   const sppgIdMap = new Map();
-  
+
   for (const sppg of uniqueSPPG) {
     const res = await client.query(`
       INSERT INTO sppg (id_kelurahan, nama, nama_kepala, alamat, latitude, longitude, isactive, nama_yayasan, email_kepala, nohp_kepala)
@@ -76,7 +76,7 @@ exports.process = async (client, rows) => {
       sppg.email_kepala || null,
       sppg.nohp_kepala || null,
     ]);
-    
+
     sppgIdMap.set(sppg.nama.trim().toLowerCase(), res.rows[0].id_sppg);
     if (res.rows[0].is_insert) sppgInserted++;
     else sppgUpdated++;
@@ -88,7 +88,7 @@ exports.process = async (client, rows) => {
     if (!row.sasaran_nama || !row.sppg_nama) return;
     const sppgKey = row.sppg_nama.trim().toLowerCase();
     const id_sppg = sppgIdMap.get(sppgKey);
-    
+
     if (id_sppg) {
       sasaranRows.push({
         id_sppg,
@@ -132,7 +132,7 @@ exports.process = async (client, rows) => {
       sasaran.isactive,
       sasaran.tanggal_pemberian
     ]);
-    
+
     if (res.rows[0]?.is_insert) sasaranInserted++;
     else sasaranUpdated++;
   }

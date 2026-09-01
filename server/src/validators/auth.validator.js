@@ -1,10 +1,6 @@
-// validators/auth.validator.js — Validation for auth endpoints
-// ─────────────────────────────────────────────────────────────────────────────
+// Validasi payload input untuk endpoint autentikasi
 
-/**
- * Validate login request body.
- * @returns {string|null} error message or null if valid
- */
+// Memvalidasi keberadaan username dan password pada body login
 function validateLoginInput({ username, password } = {}) {
   if (!username || !password) {
     return 'Username dan password diperlukan';

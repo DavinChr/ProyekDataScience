@@ -13,9 +13,9 @@ const { SUPPORTED_VERSIONS } = require('../../config/import');
 
 // Pemetaan nama sheet template ke processor entitas terkait
 const PROCESSOR_MAP = {
-  'SPPG'      : SPPGProcessor,
-  'Sekolah'   : SasaranProcessor,
-  'Pasar'     : PasarProcessor,
+  'SPPG': SPPGProcessor,
+  'Sekolah': SasaranProcessor,
+  'Pasar': PasarProcessor,
   'Buruan SAE': BuruanProcessor,
 };
 
@@ -36,7 +36,7 @@ function readMetadataSheet(workbook) {
   }
   return {
     version: meta['version'] || null,
-    sheets : meta['sheets']  ? meta['sheets'].split(',').map(s => s.trim()) : [],
+    sheets: meta['sheets'] ? meta['sheets'].split(',').map(s => s.trim()) : [],
   };
 }
 
@@ -89,14 +89,14 @@ async function importFromXlsx(fileBuffer, userId = null, filename = 'unknown', i
 
         logPromises.push(
           ImportLogRepo.createLog({
-            id_user      : userId,
+            id_user: userId,
             filename,
-            entity_type  : sheetName.toLowerCase(),
-            template_ver : templateVer,
-            status       : 'warning',
-            error_detail : msg,
-            file_size    : fileBuffer.length,
-            ip_address   : ipAddress,
+            entity_type: sheetName.toLowerCase(),
+            template_ver: templateVer,
+            status: 'warning',
+            error_detail: msg,
+            file_size: fileBuffer.length,
+            ip_address: ipAddress,
           })
         );
         continue;
@@ -122,19 +122,19 @@ async function importFromXlsx(fileBuffer, userId = null, filename = 'unknown', i
 
       logPromises.push(
         ImportLogRepo.createLog({
-          id_user       : userId,
+          id_user: userId,
           filename,
-          entity_type   : sheetName.toLowerCase(),
-          template_ver  : templateVer,
-          rows_inserted : entityResult.inserted,
-          rows_updated  : entityResult.updated,
-          rows_skipped  : entityResult.skipped,
-          rows_errored  : entityResult.errored,
+          entity_type: sheetName.toLowerCase(),
+          template_ver: templateVer,
+          rows_inserted: entityResult.inserted,
+          rows_updated: entityResult.updated,
+          rows_skipped: entityResult.skipped,
+          rows_errored: entityResult.errored,
           status,
-          error_detail  : errorDetail || (entityResult.errors.length ? JSON.stringify(entityResult.errors.slice(0, 10)) : null),
-          duration_ms   : Date.now() - startTime,
-          file_size     : fileBuffer.length,
-          ip_address    : ipAddress,
+          error_detail: errorDetail || (entityResult.errors.length ? JSON.stringify(entityResult.errors.slice(0, 10)) : null),
+          duration_ms: Date.now() - startTime,
+          file_size: fileBuffer.length,
+          ip_address: ipAddress,
         })
       );
     }
@@ -143,15 +143,15 @@ async function importFromXlsx(fileBuffer, userId = null, filename = 'unknown', i
   } catch (err) {
     await client.query('ROLLBACK');
     await ImportLogRepo.createLog({
-      id_user     : userId,
+      id_user: userId,
       filename,
-      entity_type : 'unknown',
+      entity_type: 'unknown',
       template_ver: templateVer,
-      status      : 'failed',
+      status: 'failed',
       error_detail: err.message,
-      duration_ms : Date.now() - startTime,
-      file_size   : fileBuffer.length,
-      ip_address  : ipAddress,
+      duration_ms: Date.now() - startTime,
+      file_size: fileBuffer.length,
+      ip_address: ipAddress,
     });
     throw err;
   } finally {

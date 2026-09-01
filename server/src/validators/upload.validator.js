@@ -1,28 +1,18 @@
-// validators/upload.validator.js — Validation for file uploads
-// ─────────────────────────────────────────────────────────────────────────────
+// Validator berkas unggahan Excel (.xlsx)
+// Memvalidasi keberadaan file, magic bytes biner ZIP/OOXML, serta batas jumlah baris dan kolom (mencegah DoS)
 
 const { MAX_SHEETS, MAX_ROWS_PER_SHEET, MAX_COLS_PER_SHEET } = require('../config/import');
 
-// OOXML / ZIP magic bytes: PK\x03\x04
+// Magic bytes header format OOXML / ZIP: PK\x03\x04
 const XLSX_MAGIC = [0x50, 0x4b, 0x03, 0x04];
 
-/**
- * Validate that a file was provided in the request.
- * @param {Express.Multer.File|undefined} file
- * @returns {string|null} Error message or null if valid
- */
+// Memvalidasi apakah file terlampir di dalam request
 function validateFilePresent(file) {
   if (!file) return 'File tidak ditemukan dalam request';
   return null;
 }
 
-/**
- * Validate OOXML magic bytes (PK\x03\x04) to prevent spoofed MIME types.
- * Must be called after Multer has buffered the file.
- *
- * @param {Buffer} buffer  req.file.buffer
- * @returns {string|null}  Error message or null if valid
- */
+// Memvalidasi magic bytes berkas buffer untuk memastikan file benar-benar biner XLSX asli
 function validateXlsxMagicBytes(buffer) {
   if (!buffer || buffer.length < 4) {
     return 'File terlalu kecil atau kosong';
@@ -35,13 +25,7 @@ function validateXlsxMagicBytes(buffer) {
   return null;
 }
 
-/**
- * Validate workbook shape against configured limits.
- * Prevents DoS via oversized spreadsheets.
- *
- * @param {object} workbook  XLSX workbook object (from xlsx.read)
- * @returns {string|null}
- */
+// Memvalidasi batasan dimensi struktur lembar kerja (jumlah sheet, baris, dan kolom)
 function validateWorkbookShape(workbook) {
   const sheetNames = workbook.SheetNames || [];
 
@@ -55,8 +39,8 @@ function validateWorkbookShape(workbook) {
 
     const XLSX = require('xlsx');
     const range = XLSX.utils.decode_range(ws['!ref']);
-    const rowCount = range.e.r;            // 0-indexed last row
-    const colCount = range.e.c + 1;       // 0-indexed last col → 1-indexed count
+    const rowCount = range.e.r;
+    const colCount = range.e.c + 1;
 
     if (rowCount > MAX_ROWS_PER_SHEET) {
       return `Sheet "${sheetName}" melebihi batas maksimum baris (${rowCount} > ${MAX_ROWS_PER_SHEET})`;

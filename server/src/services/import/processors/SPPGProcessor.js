@@ -42,10 +42,10 @@ async function process(client, rows, sheetName = 'SPPG') {
         const kelNama = String(raw['Kelurahan'] || '').trim().toLowerCase();
         mapped.push({
           nama,
-          nama_kepala : String(raw['Nama Kepala'] || raw['Nama Ka'] || '').trim() || null,
-          alamat      : String(raw['Alamat'] || '').trim() || null,
-          latitude    : parseFloat(raw['Latitude']  || raw['Lat'] || ''),
-          longitude   : parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          nama_kepala: String(raw['Nama Kepala'] || raw['Nama Ka'] || '').trim() || null,
+          alamat: String(raw['Alamat'] || '').trim() || null,
+          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
+          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
           id_kelurahan: kelCache.get(kelNama) || null,
         });
       } catch (err) {
@@ -57,7 +57,7 @@ async function process(client, rows, sheetName = 'SPPG') {
     if (mapped.length) {
       const { inserted, updated } = await SPPGRepo.upsertBatch(client, mapped);
       result.inserted += inserted;
-      result.updated  += updated;
+      result.updated += updated;
     }
   }
 
