@@ -1,29 +1,30 @@
-// middleware/requirePasswordSetup.js — First-login password enforcement
-// ─────────────────────────────────────────────────────────────────────────────
-// Prevents users with is_first_login = true from accessing ANY protected route
-// until they have changed their password.
-//
-// Place AFTER requireAuth / requirePermission in route chains:
-//   router.get('/data', requireAuth, requirePasswordSetup, DataController.list);
-//
-// The check intentionally hits the DB rather than trusting JWT claims, to prevent
-// a window where an old token (with is_first_login in its payload) could bypass
-// the check after the user changes their password from another device.
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * @file requirePasswordSetup.js
+ * @description Middleware penegakan kebijakan penggantian password saat login pertama kali (first-login policy).
+ * Mencegah pengguna yang memiliki status `is_first_login = true` mengakses rute terproteksi
+ * sebelum menyelesaikan pengaturan kata sandi baru.
+ * @module MiddlewareRequirePasswordSetup
+ */
+
 const AuthRepo = require('../repositories/AuthRepository');
 
 /**
- * Enforce first-login password change.
+ * Memvalidasi apakah pengguna wajib mengganti password akunnya terlebih dahulu.
  *
- * Returns 403 with { must_change_password: true, user_id } if the user's
- * is_first_login flag is still true. The frontend should redirect to the
- * change-password flow on receiving this response code.
+ * Mengapa query database langsung dilakukan di sini daripada membaca klaim token JWT?
+ * Untuk mencegah celah keamanan: jika pengguna sudah mengganti password di satu perangkat,
+ * klaim statis pada token lama di perangkat lain tidak boleh mengunci atau membiarkan akses
+ * tanpa sinkronisasi langsung dengan status riil akun di basis data.
  *
- * Note: The change-password route itself must NOT use this middleware,
- * otherwise users can never complete the flow.
+ * @async
+ * @function requirePasswordSetup
+ * @param {import('express').Request} req - Objek request Express yang sudah melalui middleware requireAuth.
+ * @param {import('express').Response} res - Objek response Express.
+ * @param {import('express').NextFunction} next - Fungsi callback Express.
+ * @returns {Promise<void|import('express').Response>}
  */
 async function requirePasswordSetup(req, res, next) {
-  // req.userId is set by requireAuth / requirePermission
+  // req.userId harus sudah di-set oleh middleware autentikasi sebelumnya
   if (!req.userId) {
     return res.status(401).json({ error: 'Autentikasi diperlukan.' });
   }
@@ -34,6 +35,7 @@ async function requirePasswordSetup(req, res, next) {
       return res.status(401).json({ error: 'User tidak ditemukan.' });
     }
 
+    // Jika akun masih berstatus login pertama, tolak request dengan status HTTP 403 Forbidden
     if (user.is_first_login) {
       return res.status(403).json({
         error: 'Anda harus mengganti password sebelum mengakses fitur ini.',
@@ -44,7 +46,7 @@ async function requirePasswordSetup(req, res, next) {
 
     next();
   } catch (err) {
-    console.error('[requirePasswordSetup] DB error:', err.message);
+    console.error('[requirePasswordSetup] Database error:', err.message);
     return res.status(500).json({ error: 'Terjadi kesalahan internal saat memeriksa status akun.' });
   }
 }

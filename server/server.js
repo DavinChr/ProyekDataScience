@@ -1,32 +1,41 @@
-// server.js — Application entry point (start the HTTP server)
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * @file server.js
+ * @description Titik masuk utama (entry point) aplikasi untuk menjalankan HTTP server Express.
+ * Menginisialisasi environment variable, mendaftarkan global process error handler,
+ * dan membuka listening port pada antarmuka jaringan 0.0.0.0.
+ * @module Server
+ */
+
 require('dotenv').config();
 
-const app  = require('./app');
+const app = require('./app');
 const PORT = process.env.PORT || 3001;
 
-// ── Catch unhandled errors so Railway can log and restart ──────────────────
+/**
+ * Handler penanganan error tak tertangani pada level proses (Uncaught Exception).
+ * Berfungsi mencegah server berada dalam state memory yang tidak konsisten akibat error sinkron.
+ * Proses dipaksa berhenti dengan exit code 1 agar orchestrator (Docker/Railway) dapat merestart container secara bersih.
+ */
 process.on('uncaughtException', (err) => {
-  console.error('❌ Uncaught Exception:', err.message);
+  console.error('Uncaught Exception:', err.message);
   console.error(err.stack);
   process.exit(1);
 });
 
+/**
+ * Handler penanganan Promise yang ditolak tanpa catch block (Unhandled Rejection).
+ * Memastikan tidak ada background async operation yang gagal tanpa tercatat pada log monitoring.
+ */
 process.on('unhandledRejection', (reason) => {
-  console.error('❌ Unhandled Rejection:', reason);
+  console.error('Unhandled Rejection:', reason);
   process.exit(1);
 });
 
-// ── Start server ───────────────────────────────────────────────────────────
+/**
+ * Menjalankan server HTTP Express.
+ * Mendengarkan koneksi pada host 0.0.0.0 agar dapat diakses dari dalam container Docker maupun jaringan luar.
+ */
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🚀  MBG Bandung API Server`);
-  console.log(`    Running on http://0.0.0.0:${PORT}`);
-  console.log(`    NODE_ENV: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`    DB: ${process.env.DATABASE_URL ? '✅ DATABASE_URL set' : '⚠️  No DATABASE_URL'}`);
-  console.log(`    Endpoints utama:`);
-  console.log(`    GET  /health`);
-  console.log(`    GET  /api/sppg`);
-  console.log(`    GET  /api/sasaran`);
-  console.log(`    POST /api/auth/login\n`);
+  console.log(`MBG Bandung API Server running on http://0.0.0.0:${PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });
-

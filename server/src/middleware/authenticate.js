@@ -1,20 +1,36 @@
-// middleware/authenticate.js — RBAC enforcement middleware factory
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * @file authenticate.js
+ * @description Middleware factory untuk penegakan otorisasi berbasis peran (Role-Based Access Control / RBAC)
+ * dan verifikasi token autentikasi JWT.
+ * @module MiddlewareAuthenticate
+ */
+
 const { ROLE_PERMISSIONS } = require('../constants/permissions');
 const { resolveUserRole } = require('../config/permissions');
 const { verifyAccessToken } = require('../lib/crypto/jwt');
 const AuthRepo = require('../repositories/AuthRepository');
 
-/** Roles allowed to trigger bulk data import operations */
+/**
+ * Himpunan (Set) peran administratif yang diizinkan melakukan operasi batch/impor data sensitif.
+ * Menggunakan Set untuk efisiensi pencarian O(1).
+ * @type {Set<string>}
+ */
 const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
 
 /**
- * Helper: Extract & Verify Token
+ * Fungsi pembantu (helper) untuk mengekstrak dan memverifikasi token JWT dari header Authorization.
+ *
+ * Mengapa logika fallback 'x-user-id' disertakan?
+ * Untuk memudahkan pengujian lokal / backward compatibility selama fase migrasi API.
+ *
+ * @async
+ * @function getValidatedTokenData
+ * @param {import('express').Request} req - Objek request Express.
+ * @returns {Promise<{ id?: number, role?: string, jti?: string, exp?: number, fallback?: boolean, error?: string, status?: number }>}
  */
 async function getValidatedTokenData(req) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    // Fallback untuk backward compatibility / development testing
     const fallbackId = req.headers['x-user-id'];
     if (fallbackId && fallbackId !== '0') {
       return { id: parseInt(fallbackId), fallback: true };
@@ -26,7 +42,7 @@ async function getValidatedTokenData(req) {
   try {
     const decoded = verifyAccessToken(token);
     
-    // Check if token is blacklisted (logged out)
+    // Periksa apakah token sudah masuk daftar blacklist (misalnya akibat aksi logout sebelumnya)
     if (decoded.jti) {
       const isBlacklisted = await AuthRepo.isTokenBlacklisted(decoded.jti);
       if (isBlacklisted) {
@@ -34,14 +50,27 @@ async function getValidatedTokenData(req) {
       }
     }
     
-    return { id: decoded.id, role: decoded.role, jti: decoded.jti, exp: decoded.exp, fallback: false };
+    return { 
+      id: decoded.id, 
+      role: decoded.role, 
+      jti: decoded.jti, 
+      exp: decoded.exp, 
+      fallback: false 
+    };
   } catch (err) {
     return { error: 'Token tidak valid atau sudah kadaluarsa', status: 401 };
   }
 }
 
 /**
- * Middleware dasar untuk rute yang butuh autentikasi (tanpa cek spesifik role/izin)
+ * Middleware dasar untuk rute yang membutuhkan autentikasi pengguna tanpa memeriksa izin spesifik.
+ *
+ * @async
+ * @function requireAuth
+ * @param {import('express').Request} req - Objek request Express.
+ * @param {import('express').Response} res - Objek response Express.
+ * @param {import('express').NextFunction} next - Fungsi callback Express.
+ * @returns {Promise<void|import('express').Response>}
  */
 async function requireAuth(req, res, next) {
   const tokenData = await getValidatedTokenData(req);
@@ -61,12 +90,12 @@ async function requireAuth(req, res, next) {
 }
 
 /**
- * RBAC middleware factory.
- * Returns an Express middleware that:
- *  1. Verifies JWT token
- *  2. Checks the role against ROLE_PERMISSIONS[role][requiredPermission]
+ * Factory middleware RBAC (Role-Based Access Control).
+ * Memeriksa apakah role pengguna memiliki izin yang diminta pada matriks ROLE_PERMISSIONS.
  *
- * @param {'create'|'read'|'update'|'delete'} requiredPermission
+ * @function requirePermission
+ * @param {'create'|'read'|'update'|'delete'} requiredPermission - Jenis aksi CRUD yang diminta.
+ * @returns {import('express').RequestHandler} Middleware Express untuk validasi izin.
  */
 function requirePermission(requiredPermission) {
   return async (req, res, next) => {
@@ -104,13 +133,18 @@ function requirePermission(requiredPermission) {
 }
 
 /**
- * Strict admin-only middleware for sensitive bulk operations (import, log deletion).
- * Unlike requirePermission, this:
- *  - NEVER allows demo mode (userId=0 or missing header → 401)
- *  - Only grants access to 'Admin' and 'Super Admin' roles
+ * Middleware ketat khusus peran Admin dan Super Admin.
+ * Menolak secara mutlak mode fallback 'x-user-id' untuk mengamankan operasi berkas sensitif (seperti impor batch data).
  *
- * Order: place BEFORE multer on upload routes to reject unauthenticated
- * requests before any file is parsed into memory.
+ * Mengapa diletakkan sebelum middleware upload (multer)?
+ * Agar request yang tidak memiliki hak akses ditolak sebelum server mengalokasikan memori untuk file payload.
+ *
+ * @async
+ * @function requireAdminOnly
+ * @param {import('express').Request} req - Objek request Express.
+ * @param {import('express').Response} res - Objek response Express.
+ * @param {import('express').NextFunction} next - Fungsi callback Express.
+ * @returns {Promise<void|import('express').Response>}
  */
 async function requireAdminOnly(req, res, next) {
   const tokenData = await getValidatedTokenData(req);
@@ -142,7 +176,14 @@ async function requireAdminOnly(req, res, next) {
 }
 
 /**
- * Strict Super Admin-only middleware for user management & password resets.
+ * Middleware ketat khusus peran Super Admin untuk manajemen akun pengguna dan reset kata sandi.
+ *
+ * @async
+ * @function requireSuperAdminOnly
+ * @param {import('express').Request} req - Objek request Express.
+ * @param {import('express').Response} res - Objek response Express.
+ * @param {import('express').NextFunction} next - Fungsi callback Express.
+ * @returns {Promise<void|import('express').Response>}
  */
 async function requireSuperAdminOnly(req, res, next) {
   const tokenData = await getValidatedTokenData(req);
@@ -169,4 +210,9 @@ async function requireSuperAdminOnly(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requirePermission, requireAdminOnly, requireSuperAdminOnly };
+module.exports = { 
+  requireAuth, 
+  requirePermission, 
+  requireAdminOnly, 
+  requireSuperAdminOnly 
+};
