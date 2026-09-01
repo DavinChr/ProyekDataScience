@@ -1,7 +1,9 @@
+// Komponen Footer halaman publik yang memuat logo mitra kerja sama, tautan informasi, dan modal popup kebijakan/kontak
+
 import React, { useState } from 'react';
 
 export default function Footer() {
-  const [activeModal, setActiveModal] = useState(null); // 'privacy' | 'docs' | 'contact' | null
+  const [activeModal, setActiveModal] = useState(null);
 
   return (
     <>
@@ -33,7 +35,7 @@ export default function Footer() {
         </div>
       </footer>
 
-      {/* ── Modal Popups ──────────────────────────────────────────────────────── */}
+      {/* Modal dialog popup untuk Kebijakan Privasi, Dokumentasi, dan Kontak */}
       {activeModal && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-lg w-full relative space-y-4 border shadow-2xl animate-fade-in" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>

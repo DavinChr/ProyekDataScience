@@ -1,5 +1,8 @@
+// Komponen Hero banner utama dengan tajuk program MBG dan slider gambar kegiatan
+
 import { useState, useEffect, useCallback } from 'react';
 
+// Daftar gambar dokumentasi kegiatan MBG Kota Bandung
 const SLIDESHOW_IMAGES = [
   'images/slideshow Images/IMG-20260714-WA0001.jpg',
   'images/slideshow Images/IMG-20260714-WA0002.jpg',
@@ -32,6 +35,7 @@ export default function Hero() {
     setCurrent((prev) => (prev - 1 + SLIDESHOW_IMAGES.length) % SLIDESHOW_IMAGES.length);
   }, []);
 
+  // Interval otomatis pergantian gambar slider
   useEffect(() => {
     if (paused) return;
     const timer = setInterval(next, INTERVAL_MS);
@@ -60,7 +64,7 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* ── Slideshow Section ── */}
+      {/* Bagian Carousel / Slideshow Gambar */}
       <div
         className="md:w-1/2 relative group"
         onMouseEnter={() => setPaused(true)}
@@ -68,7 +72,7 @@ export default function Hero() {
       >
         <div className="absolute -inset-4 bg-bgn-green/10 blur-2xl rounded-full group-hover:bg-bgn-green/20 transition-all duration-700"></div>
         <div className="relative rounded-2xl overflow-hidden frame-border p-4">
-          {/* Images stack */}
+          {/* Tumpukan Gambar */}
           <div className="relative w-full" style={{ height: '420px' }}>
             {SLIDESHOW_IMAGES.map((src, i) => (
               <img
@@ -84,7 +88,7 @@ export default function Hero() {
             ))}
           </div>
 
-          {/* Prev / Next arrows */}
+          {/* Tombol navigasi slide sebelumnya & berikutnya */}
           <button
             onClick={prev}
             aria-label="Previous slide"
@@ -102,7 +106,7 @@ export default function Hero() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
 
-          {/* Dots */}
+          {/* Indikator titik navigasi slide */}
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
             {SLIDESHOW_IMAGES.map((_, i) => (
               <button

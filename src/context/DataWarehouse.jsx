@@ -1,16 +1,6 @@
-/**
- * DataWarehouse.jsx  ─ v4 (PostgreSQL + RBAC + Reactive Map + Validation)
- * ─────────────────────────────────────────────────────────────────────────────
- * Single source of truth untuk:
- *  • Data dari PostgreSQL MBG_Bandung via REST API (Express backend)
- *  • Data analitik statis dari CSV (metrikSPPG, outlierData, jarakOptimalData)
- *  • Layer GIS statis dari CSV (circlesData, fsvaData)
- *  • Global UI state: tema (light/dark), panel yang sedang dipilih
- *  • Admin CRUD via API with RBAC user identity injection
- *  • Reactive data versioning for map auto-refresh
- *  • Toast notification integration for validation errors
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// DataWarehouse.jsx — Pusat State & Data Terintegrasi (Single Source of Truth)
+// Mengelola data PostgreSQL (SPPG, Sasaran, Relasi, Pasar, Koperasi, Buruan SAE),
+// data analitik CSV, state tema UI, operasi mutasi CRUD, serta notifikasi toast.
 
 import React, {
   createContext, useContext, useMemo, useState, useEffect, useCallback, useRef,

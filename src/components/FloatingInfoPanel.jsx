@@ -1,16 +1,10 @@
-/**
- * FloatingInfoPanel.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * Glassmorphism side panel yang tampil saat user klik/hover marker di peta.
- * Menampilkan:  Foto • Nama & Alamat • Detail Kapasitas/Siswa
- *               Status Operasional • Nama PJ • Garis distribusi info
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// FloatingInfoPanel.jsx — Side Panel saat memilih marker di peta interaktif
+// Menampilkan detail alamat, kapasitas/beban porsi, penanggung jawab, status operasional, serta rute distribusi
 
 import React, { useEffect, useRef } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 
-// ── Badge colours per category ─────────────────────────────────────────────
+// Badge colours per category
 const CAT_COLOR = {
   SPPG:      { bg: 'bg-amber-500/20',   text: 'text-amber-400',   dot: 'bg-amber-400'   },
   Sekolah:   { bg: 'bg-blue-500/20',    text: 'text-blue-400',    dot: 'bg-blue-400'    },
@@ -19,7 +13,7 @@ const CAT_COLOR = {
   Koperasi:  { bg: 'bg-red-500/20',     text: 'text-red-400',     dot: 'bg-red-400' },
 };
 
-// ── Status pill ────────────────────────────────────────────────────────────
+// Status pill
 const StatusPill = ({ active }) => (
   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
     active ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'
@@ -29,7 +23,7 @@ const StatusPill = ({ active }) => (
   </span>
 );
 
-// ── Info row ───────────────────────────────────────────────────────────────
+// Info row
 const InfoRow = ({ icon, label, value, valueClass = '' }) => (
   <div className="flex items-start gap-3 py-2.5 border-b last:border-0" style={{ borderColor: 'var(--border-subtle)' }}>
     <span className="mt-0.5 text-[var(--accent-blue)] flex-shrink-0">{icon}</span>
@@ -40,7 +34,7 @@ const InfoRow = ({ icon, label, value, valueClass = '' }) => (
   </div>
 );
 
-// ── Icons ──────────────────────────────────────────────────────────────────
+// Icons
 const icons = {
   location: <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>,
   person:   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>,
@@ -52,7 +46,6 @@ const icons = {
   close:    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 export default function FloatingInfoPanel({ onDismiss }) {
   const { selectedEntity, clearSelected, relationsData, metrikSPPG, sppgBebanMap, getSPPGSisaKapasitas } = useDataWarehouse();
   const panelRef = useRef(null);
@@ -69,7 +62,7 @@ export default function FloatingInfoPanel({ onDismiss }) {
   const { type, data, lineCount } = selectedEntity;
   const catStyle = CAT_COLOR[type] || CAT_COLOR.Sekolah;
 
-  // ── Enrich data per type ─────────────────────────────────────────────────
+  // Enrich data per type
   let metrik = null;
   if (type === 'SPPG') {
     metrik = metrikSPPG.find(m => m.namaSPPG === data.nama);
@@ -81,7 +74,7 @@ export default function FloatingInfoPanel({ onDismiss }) {
     relInfo = relationsData.find(r => r.namaSekolah === data.nama);
   }
 
-  // ── Capacity progress (SPPG only) ────────────────────────────────────────
+  // Capacity progress (SPPG only)
   const beban  = type === 'SPPG' ? (sppgBebanMap[data.nama] || 0) : 0;
   const maxKap = type === 'SPPG' ? 4000 : 0;
   const pct    = maxKap > 0 ? Math.min((beban / maxKap) * 100, 100) : 0;
@@ -108,7 +101,7 @@ export default function FloatingInfoPanel({ onDismiss }) {
           overflow: 'hidden',
         }}
       >
-        {/* ── Compact header strip ─────────────────────────────────────────── */}
+        {/* Compact header strip */}
         <div className="relative flex-shrink-0 px-4 pt-4 pb-3" style={{ background: 'var(--bg-elevated)' }}>
           {/* Category badge */}
           <div className="flex items-center justify-between mb-2">

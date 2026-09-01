@@ -1,28 +1,18 @@
-/**
- * ProtectedRoute.jsx — v2 (RBAC Edition)
- * ─────────────────────────────────────────────────────────────────────────────
- * Protects routes based on authentication AND optional role/permission checks.
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// ProtectedRoute.jsx — Pembatas rute halaman berbasis autentikasi dan otorisasi peran (RBAC)
+// Memeriksa status login dan hak akses role sebelum mengizinkan pengguna masuk ke rute tertentu
 
 import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-/**
- * @param {Object} props
- * @param {React.ReactNode} props.children - Protected content
- * @param {string[]} [props.allowedRoles] - Optional: restrict to specific roles
- * @param {string} [props.requiredPermission] - Optional: require specific permission
- */
 export default function ProtectedRoute({ children, allowedRoles, requiredPermission }) {
   const { isLoggedIn, user, can } = useAuth();
 
-  // Not logged in → redirect to login
+  // 1. Pengalihan jika belum login
   if (!isLoggedIn) {
     return <Navigate to="/dapur-admin" replace />;
   }
 
-  // Role restriction check
+  // 2. Pengecekan pembatasan role
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-base)' }}>
@@ -50,7 +40,7 @@ export default function ProtectedRoute({ children, allowedRoles, requiredPermiss
     );
   }
 
-  // Permission restriction check
+  // 3. Pengecekan perizinan aksi
   if (requiredPermission && !can(requiredPermission)) {
     return <Navigate to="/" replace />;
   }

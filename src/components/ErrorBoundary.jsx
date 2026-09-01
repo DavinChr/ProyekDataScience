@@ -1,19 +1,5 @@
-/**
- * ErrorBoundary.jsx — Global React Error Boundary
- * ─────────────────────────────────────────────────────────────────────────────
- * Menangkap crash di child components (termasuk Map dan Dashboard)
- * dan menampilkan fallback UI yang rapi alih-alih blank screen.
- *
- * Penggunaan:
- *   <ErrorBoundary fallback={<p>Map gagal dimuat</p>}>
- *     <MapSection />
- *   </ErrorBoundary>
- *
- * Atau dengan label otomatis:
- *   <ErrorBoundary label="Peta Interaktif">
- *     <MapSection />
- *   </ErrorBoundary>
- */
+// ErrorBoundary.jsx — Penanganan crash render global pada komponen React
+// Menangkap galat tak terduga pada child component (seperti Peta / Dashboard) dan menyajikan fallback UI yang informatif
 
 import React from 'react';
 
@@ -23,15 +9,18 @@ export default class ErrorBoundary extends React.Component {
     this.state = { hasError: false, error: null, info: null };
   }
 
+  // Memperbarui state agar fallback UI dirender pada siklus render berikutnya
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
   }
 
+  // Mencatat stack trace error untuk keperluan debugging
   componentDidCatch(error, info) {
     this.setState({ info });
     console.error('[ErrorBoundary] Component crashed:', error, info?.componentStack);
   }
 
+  // Mereset state error saat pengguna menekan tombol coba lagi
   handleRetry = () => {
     this.setState({ hasError: false, error: null, info: null });
   };
@@ -39,7 +28,6 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.hasError) return this.props.children;
 
-    // Jika ada custom fallback, tampilkan itu
     if (this.props.fallback) return this.props.fallback;
 
     const label = this.props.label || 'Komponen';
@@ -53,7 +41,7 @@ export default class ErrorBoundary extends React.Component {
           minHeight: '200px',
         }}
       >
-        {/* Error icon */}
+        {/* Ikon peringatan galat */}
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
           style={{ background: 'rgba(239,68,68,0.1)' }}
@@ -73,12 +61,12 @@ export default class ErrorBoundary extends React.Component {
           administrator jika masalah berlanjut.
         </p>
 
-        {/* Error detail (hanya di development) */}
+        {/* Informasi detail galat hanya pada mode pengembangan */}
         {import.meta.env.DEV && this.state.error && (
           <details className="mb-4 text-left max-w-sm w-full">
             <summary className="text-[10px] cursor-pointer font-bold uppercase tracking-widest"
               style={{ color: 'var(--text-muted)' }}>
-              Detail Error (dev only)
+              Detail Error (mode dev)
             </summary>
             <pre className="mt-2 p-3 rounded-xl overflow-auto text-[9px] leading-relaxed"
               style={{ background: 'rgba(0,0,0,0.2)', color: '#fca5a5', maxHeight: '120px' }}>

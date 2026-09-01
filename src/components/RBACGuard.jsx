@@ -1,26 +1,9 @@
-/**
- * RBACGuard.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * Declarative component for role-based conditional rendering.
- * Wraps UI elements and only renders them if the current user has the
- * required permission. Otherwise renders a fallback (or nothing).
- *
- * Usage:
- *   <RBACGuard requires="create" fallback={<span>Read Only</span>}>
- *     <button>+ Tambah SPPG</button>
- *   </RBACGuard>
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// RBACGuard.jsx — Komponen kondisional berbasis hak akses izin pengguna (RBAC)
+// Merender elemen anak jika pengguna memiliki izin aksi tertentu, atau menampilkan badge/komponen alternatif jika tidak diizinkan
 
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 
-/**
- * @param {Object} props
- * @param {'create'|'read'|'update'|'delete'|'export'|'import'} props.requires - Permission to check
- * @param {React.ReactNode} [props.fallback=null] - What to render if permission denied
- * @param {React.ReactNode} props.children - What to render if permitted
- */
 export default function RBACGuard({ requires, fallback = null, children }) {
   const { can } = useAuth();
 
@@ -31,9 +14,7 @@ export default function RBACGuard({ requires, fallback = null, children }) {
   return <>{children}</>;
 }
 
-/**
- * ReadOnlyBadge — shown when a Kepala SPPG user tries to access a write-action area
- */
+// Badge indikator untuk area atau tombol yang berstatus hanya baca (read-only)
 export function ReadOnlyBadge({ label = 'Hanya Baca' }) {
   return (
     <span

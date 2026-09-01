@@ -1,9 +1,6 @@
-/**
- * components/ImportPreviewModal.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * Modal preview data import Excel sebelum dikirim ke database.
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// ImportPreviewModal.jsx — Modal pratinjau data impor Excel sebelum disinkronkan ke database PostgreSQL
+// Menampilkan tab lembar kerja (Distribusi, Buruan SAE, Pasar, Koperasi) beserta paginasi dan peringatan validasi
+
 import React, { useState, useMemo, useCallback } from 'react';
 
 // ── Column definitions per sheet ─────────────────────────────────────────────

@@ -1,3 +1,5 @@
+// Komponen bilah navigasi atas (Header) dengan dukungan efek scroll, ganti tema, navigasi cepat, dan menu mobile
+
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useDataWarehouse } from '../context/DataWarehouse';
@@ -36,6 +38,7 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Pantau posisi scroll window untuk transisi navbar kaca (glassmorphism)
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -59,7 +62,7 @@ export default function Header() {
     >
       <div className="max-w-7xl mx-auto px-3 flex items-center justify-between">
 
-        {/* Left Side: Logo */}
+        {/* Bagian Kiri: Identitas Logo */}
         <div className="flex-1 flex items-center justify-start min-w-0">
           <button onClick={() => scrollTo('home')} className="flex items-center gap-4 group" style={{ marginLeft: '-8px' }}>
             <img src="/images/KotaBandung.png" alt="Logo Kota Bandung" className="w-12 h-12 md:w-14 md:h-14 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3" />
@@ -74,7 +77,7 @@ export default function Header() {
           </button>
         </div>
 
-        {/* Center: Desktop Nav */}
+        {/* Bagian Tengah: Tautan Menu Desktop */}
         <nav className="hidden md:flex flex-none items-center justify-center gap-8 px-4">
           {NAV_ITEMS.map(({ id, label }) => (
             <button key={id} onClick={() => scrollTo(id)}
@@ -93,9 +96,9 @@ export default function Header() {
           ))}
         </nav>
 
-        {/* Right actions */}
+        {/* Bagian Kanan: Aksi Tema dan Status Login */}
         <div className="flex-1 flex items-center justify-end gap-3 min-w-0">
-          {/* Theme toggle */}
+          {/* Tombol alih tema gelap/terang */}
           <button
             onClick={toggleTheme}
             className="w-9 h-9 rounded-full flex items-center justify-center transition-all"
@@ -104,15 +107,14 @@ export default function Header() {
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
             }}
-            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
           >
             {theme === 'light' ? <MoonIcon /> : <SunIcon />}
           </button>
 
-          {/* Conditional: Admin link or Login button */}
           {isLoggedIn ? (
             <>
-              {/* Admin Dashboard link */}
+              {/* Tautan pintasan ke Admin Dashboard */}
               <Link to="/admin"
                 className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
                 style={{
@@ -125,7 +127,7 @@ export default function Header() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                 </svg>
               </Link>
-              {/* Logout button */}
+              {/* Tombol keluar dari sistem */}
               <button
                 onClick={handleLogout}
                 className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
@@ -147,12 +149,9 @@ export default function Header() {
                 Logout
               </button>
             </>
-          ) : (
-            /* Login button hidden — akses via /dapur-admin */
-            null
-          )}
+          ) : null}
 
-          {/* Mobile hamburger */}
+          {/* Tombol menu mobile (hamburger) */}
           <button onClick={() => setMenuOpen(p => !p)}
             className="md:hidden w-9 h-9 rounded-full flex items-center justify-center"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
@@ -164,7 +163,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Tampilan menu navigasi mobile */}
       {menuOpen && (
         <div className="md:hidden px-6 pt-2 pb-4 space-y-1 glass-card mx-4 mt-2 rounded-2xl">
           {NAV_ITEMS.map(({ id, label }) => (

@@ -1,3 +1,6 @@
+// MapSection.jsx — Komponen Peta Interaktif GIS (MapLibre GL) Program MBG Kota Bandung
+// Menampilkan layer titik SPPG, Sekolah, Pasar, Buruan SAE, jalur rute distribusi, radius optimal, dan FSVA pangan
+
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Map, Source, Layer, Popup } from 'react-map-gl';
 import maplibregl from 'maplibre-gl';

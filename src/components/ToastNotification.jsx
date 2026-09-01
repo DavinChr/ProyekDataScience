@@ -1,15 +1,8 @@
-/**
- * ToastNotification.jsx
- * ─────────────────────────────────────────────────────────────────────────────
- * Lightweight, animated toast notification system.
- * Supports types: success, error, warning, info.
- * Auto-dismisses after configurable duration with smooth slide-out animation.
- * No external dependencies.
- * ─────────────────────────────────────────────────────────────────────────────
- */
+// ToastNotification.jsx — Sistem notifikasi toast animasi ringan (sukses, galat, peringatan, info)
 
 import React, { useEffect, useState } from 'react';
 
+// Gaya visual per jenis notifikasi
 const TYPE_STYLES = {
   success: {
     bg: 'rgba(16,185,129,0.12)',
@@ -53,7 +46,7 @@ const TYPE_STYLES = {
   },
 };
 
-// ── Single Toast Item ───────────────────────────────────────────────────────
+// Item tunggal pesan notifikasi dengan timer penghilangan otomatis
 function ToastItem({ toast, onRemove }) {
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -61,10 +54,8 @@ function ToastItem({ toast, onRemove }) {
   const style = TYPE_STYLES[toast.type] || TYPE_STYLES.info;
 
   useEffect(() => {
-    // Trigger entrance animation
     const enterTimer = setTimeout(() => setVisible(true), 10);
 
-    // Auto-dismiss
     const dismissTimer = setTimeout(() => {
       setExiting(true);
       setTimeout(() => onRemove(toast.id), 300);
@@ -111,7 +102,7 @@ function ToastItem({ toast, onRemove }) {
   );
 }
 
-// ── Toast Container ─────────────────────────────────────────────────────────
+// Kontainer pembungkus daftar notifikasi di sudut kanan atas layar
 export default function ToastContainer({ toasts, onRemove }) {
   if (!toasts || toasts.length === 0) return null;
 
