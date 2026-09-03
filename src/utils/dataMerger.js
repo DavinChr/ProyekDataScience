@@ -39,7 +39,19 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
 
   // 3. Timpa atau tambahkan data dari Database
   if (Array.isArray(dbRaw)) {
-    dbRaw.forEach(dbItem => {
+    // Cari nomor urut (no) tertinggi dari data yang sudah ada di CSV
+    let maxNo = 0;
+    csvData.forEach(item => {
+      const parsedNo = parseInt(item.no, 10);
+      if (!isNaN(parsedNo) && parsedNo > maxNo) {
+        maxNo = parsedNo;
+      }
+    });
+
+    // Urutkan dbRaw berdasarkan id_buruan agar penomoran deterministik
+    const sortedDbRaw = [...dbRaw].sort((a, b) => (a.id_buruan || 0) - (b.id_buruan || 0));
+
+    sortedDbRaw.forEach(dbItem => {
       const key = (dbItem.nama || '').toLowerCase().trim();
       if (!key) return;
 
@@ -64,9 +76,10 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
         existing.komoditi = dbItem.bahan_baku || [];
         existing.fromDB = true;
       } else {
+        maxNo += 1;
         mergedMap.set(key, {
           id:          dbItem.id_buruan,
-          no:          '-',
+          no:          String(maxNo),
           penyuluh:    '-',
           pendamping:  '-',
           kecamatan:   (dbItem.kecamatan_nama || '').toUpperCase(),
@@ -74,7 +87,7 @@ export function mergeBuruanSaeData(csvRaw, dbRaw) {
           rw:          '-',
           namaKelom:   dbItem.nama,
           alamat:      dbItem.alamat || '',
-          tahun:       '-',
+          tahun:       new Date().getFullYear().toString(),
           lat:         !isNaN(dbLat) ? dbLat : null,
           lng:         !isNaN(dbLng) ? dbLng : null,
           komoditas:   komoditasString,

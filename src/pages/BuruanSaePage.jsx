@@ -345,7 +345,9 @@ export default function BuruanSaePage() {
                   <tr key={d.id || i}
                     className="border-b hover:bg-green-500/5 transition-colors"
                     style={{ borderColor: 'var(--border-subtle)', background: rowBg }}>
-                    <td className="py-3 px-3 text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>{d.no}</td>
+                    <td className="py-3 px-3 text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                      {d.no && d.no !== '-' ? d.no : (page * PAGE_SIZE + i + 1)}
+                    </td>
                     <td className="py-3 px-3 font-semibold max-w-[200px]" style={{ color: 'var(--text-primary)' }}>
                       <span className="block truncate" title={d.namaKelom}>{d.namaKelom}</span>
                     </td>

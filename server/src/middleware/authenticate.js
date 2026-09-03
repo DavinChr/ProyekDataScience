@@ -69,28 +69,37 @@ const requireAuth = async (req, res, next) => {
 
 // Middleware Factory: memeriksa apakah role pengguna memiliki izin aksi tertentu (create/read/update/delete/export)
 const requirePermission = (action) => async (req, res, next) => {
-  const tokenData = await getValidatedTokenData(req);
-  if (tokenData.error) {
-    return res.status(tokenData.status || 401).json({ error: tokenData.error });
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    const role = tokenData.role || await resolveUserRole(req.userId);
+    req.userRole = role;
+
+    const rolePerms = ROLE_PERMISSIONS[role] || {};
+    const isAllowed = Array.isArray(rolePerms) 
+      ? rolePerms.includes(action) 
+      : Boolean(rolePerms[action]);
+
+    if (!isAllowed) {
+      return res.status(403).json({
+        error: `Akses ditolak: role "${role}" tidak memiliki izin "${action}".`,
+        required_permission: action,
+        user_role: role,
+      });
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requirePermission] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan saat memvalidasi izin akses' });
   }
-
-  req.userId = tokenData.id;
-  req.tokenJti = tokenData.jti;
-  req.tokenExp = tokenData.exp;
-
-  const role = tokenData.role || await resolveUserRole(req.userId);
-  req.userRole = role;
-
-  const allowed = ROLE_PERMISSIONS[role] || [];
-  if (!allowed.includes(action)) {
-    return res.status(403).json({
-      error: `Akses ditolak: role "${role}" tidak memiliki izin "${action}".`,
-      required_permission: action,
-      user_role: role,
-    });
-  }
-
-  next();
 };
 
 // Middleware: memastikan hanya Admin atau Super Admin yang dapat mengakses rute
