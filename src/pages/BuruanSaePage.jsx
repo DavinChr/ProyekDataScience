@@ -1,9 +1,9 @@
 // Halaman visualisasi data dan direktori kebun pangan mandiri Buruan SAE Kota Bandung
-// Menyajikan tabel daftar kelompok tani, filter kecamatan, pencarian komoditas panen, statistik status, serta penambahan data baru
+// Menyajikan tabel daftar kelompok tani, filter kategori/subkategori komoditas, pencarian terpadu, statistik status
 
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
-import { DAFTAR_KOMODITAS } from '../utils/komoditasList';
+import { KATEGORI_KOMODITAS } from '../utils/komoditasKategori';
 
 //  Status badge colors
 function getStatusBadge(keterangan) {
@@ -24,8 +24,9 @@ const PAGE_SIZE = 20;
 export default function BuruanSaePage() {
   const { buruanSaeData: buruanData } = useDataWarehouse();
   const [search, setSearch] = useState('');
-  //State pencarian komoditas terpisah
-  const [komoditasSearch, setKomoditasSearch] = useState('');
+  // Kategori/subkategori filter state
+  const [expandedKategori, setExpandedKategori] = useState(null); // nama kategori yg terbuka
+  const [selectedSubs, setSelectedSubs] = useState([]); // array of { kategori, subNama, keywords }
   const [filterKec, setFilterKec] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [page, setPage] = useState(0);
@@ -37,27 +38,6 @@ export default function BuruanSaePage() {
     [...new Set(buruanData.map(d => d.kecamatan).filter(Boolean))].sort(),
     [buruanData]
   );
-
-  /**
-   * [POIN 4] Ekstrak semua komoditas individual dari seluruh data.
-   * Menggunakan DAFTAR_KOMODITAS agar namanya bersih dan valid.
-   */
-  const allKomoditas = useMemo(() => {
-    const komoCounts = {};
-    buruanData.forEach(d => {
-      if (!d.komoditas) return;
-      const str = d.komoditas.toLowerCase();
-      DAFTAR_KOMODITAS.forEach(k => {
-        if (str.includes(k.toLowerCase())) {
-          const titleCased = k.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-          komoCounts[titleCased] = (komoCounts[titleCased] || 0) + 1;
-        }
-      });
-    });
-    // Ambil 40 komoditas terpopuler, lalu urut abjad
-    const sortedByCount = Object.entries(komoCounts).sort((a, b) => b[1] - a[1]);
-    return sortedByCount.slice(0, 40).map(e => e[0]).sort();
-  }, [buruanData]);
 
   // Status filter options
   const statusOptions = [
@@ -77,14 +57,38 @@ export default function BuruanSaePage() {
     return { totalKelompok, totalKecamatan, lengkap, hasKoordinat };
   }, [buruanData]);
 
+  // Toggle subkategori selection
+  const toggleSub = (kategoriNama, sub) => {
+    setSelectedSubs(prev => {
+      const key = `${kategoriNama}::${sub.nama}`;
+      const exists = prev.find(s => `${s.kategori}::${s.subNama}` === key);
+      if (exists) return prev.filter(s => `${s.kategori}::${s.subNama}` !== key);
+      return [...prev, { kategori: kategoriNama, subNama: sub.nama, keywords: sub.keywords }];
+    });
+    setPage(0);
+  };
+
+  // Select entire kategori (all subs)
+  const toggleKategoriAll = (kat) => {
+    const allKeys = kat.subkategori.map(s => `${kat.nama}::${s.nama}`);
+    const allSelected = allKeys.every(k => selectedSubs.find(s => `${s.kategori}::${s.subNama}` === k));
+    if (allSelected) {
+      setSelectedSubs(prev => prev.filter(s => s.kategori !== kat.nama));
+    } else {
+      setSelectedSubs(prev => {
+        const without = prev.filter(s => s.kategori !== kat.nama);
+        return [...without, ...kat.subkategori.map(sub => ({ kategori: kat.nama, subNama: sub.nama, keywords: sub.keywords }))];
+      });
+    }
+    setPage(0);
+  };
+
   /**
-   * [POIN 4] Filter & search — ditambahkan filter komoditas terpisah
-   * Jika komoditasSearch terisi, hanya row yang field komoditas-nya mengandung
-   * kata kunci yang akan tampil.
+   * Filter & search — unified search + kategori/subkategori filter
+   * Search bar sekarang juga cari di field komoditas
    */
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    const kq = komoditasSearch.toLowerCase();
     return buruanData.filter(d => {
       if (filterKec && d.kecamatan !== filterKec) return false;
       if (filterStatus) {
@@ -94,18 +98,26 @@ export default function BuruanSaePage() {
         if (filterStatus === 'KOMODITAS BELUM' && !k.includes('KOMODITAS')) return false;
         if (filterStatus === 'BELUM LENGKAP' && !(k === 'BELUM LENGKAP' || k === '')) return false;
       }
-      // Filter komoditas khusus — lebih presisi
-      if (kq && !(d.komoditas || '').toLowerCase().includes(kq)) return false;
-      // Filter search umum (nama, kecamatan, kelurahan, penyuluh)
+      // Filter subkategori — match ANY selected subkategori keywords
+      if (selectedSubs.length > 0) {
+        const komoLower = (d.komoditas || '').toLowerCase();
+        if (!komoLower) return false;
+        const matchAnySub = selectedSubs.some(sub =>
+          sub.keywords.some(kw => komoLower.includes(kw.toLowerCase()))
+        );
+        if (!matchAnySub) return false;
+      }
+      // Unified search — nama, kecamatan, kelurahan, penyuluh, DAN komoditas
       if (!q) return true;
       return (
         d.namaKelom.toLowerCase().includes(q) ||
         d.kecamatan.toLowerCase().includes(q) ||
         d.kelurahan.toLowerCase().includes(q) ||
-        d.penyuluh.toLowerCase().includes(q)
+        d.penyuluh.toLowerCase().includes(q) ||
+        (d.komoditas || '').toLowerCase().includes(q)
       );
     });
-  }, [buruanData, search, komoditasSearch, filterKec, filterStatus]);
+  }, [buruanData, search, selectedSubs, filterKec, filterStatus]);
 
   // Sort
   const sorted = useMemo(() => {
@@ -131,6 +143,8 @@ export default function BuruanSaePage() {
     return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>;
   };
 
+  const hasAnyFilter = search || filterKec || filterStatus || selectedSubs.length > 0;
+
   return (
     <div className="space-y-6">
       {/* Header Stats */}
@@ -151,84 +165,123 @@ export default function BuruanSaePage() {
         ))}
       </div>
 
-      {/* [POIN 4] KOMODITAS SEARCH — Dedicated search bar khusus komoditas */}
+      {/* Kategori & Subkategori Filter */}
       <div className="glass-card rounded-2xl p-5"
         style={{ border: '1px solid rgba(34,197,94,0.25)' }}>
         <div className="flex items-center gap-2 mb-3">
           <span className="text-base">🌱</span>
           <p className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: '#22c55e' }}>
-            Cari Berdasarkan Komoditas
+            Filter Komoditas
           </p>
-          {komoditasSearch && (
+          {selectedSubs.length > 0 && (
             <span className="ml-auto text-[10px] px-2.5 py-0.5 rounded-full font-bold"
               style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
-              {filtered.length} kelompok ditemukan
+              {selectedSubs.length} filter aktif · {filtered.length} kelompok
             </span>
           )}
         </div>
 
-        {/* Komoditas search input */}
-        <div className="relative mb-3">
-          <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            style={{ color: '#22c55e' }}>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-          </svg>
-          <input
-            value={komoditasSearch}
-            onChange={e => { setKomoditasSearch(e.target.value); setPage(0); }}
-            placeholder="Ketik nama komoditas (misal: cabai, kangkung, tomat)…"
-            className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl focus:outline-none transition-all"
-            style={{
-              background: 'var(--bg-elevated)',
-              border: `1px solid ${komoditasSearch ? 'rgba(34,197,94,0.5)' : 'var(--border-subtle)'}`,
-              color: 'var(--text-primary)',
-              boxShadow: komoditasSearch ? '0 0 0 3px rgba(34,197,94,0.08)' : 'none',
-            }}
-          />
-          {komoditasSearch && (
-            <button onClick={() => { setKomoditasSearch(''); setPage(0); }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center transition-all"
-              style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e' }}
-              title="Hapus filter komoditas">
-              ✕
-            </button>
-          )}
-        </div>
-
-        {/* Quick-filter komoditas chips */}
-        <div className="flex flex-wrap gap-1.5">
+        {/* Kategori chips row */}
+        <div className="flex flex-wrap gap-1.5 mb-2">
           <p className="w-full text-[9px] uppercase tracking-widest font-black mb-0.5" style={{ color: 'var(--text-muted)' }}>
-            Filter Cepat:
+            Kategori:
           </p>
-          {allKomoditas.map(k => {
-            const isActive = komoditasSearch.toLowerCase() === k.toLowerCase();
+          {KATEGORI_KOMODITAS.map(kat => {
+            const isExpanded = expandedKategori === kat.nama;
+            const hasActiveSubs = selectedSubs.some(s => s.kategori === kat.nama);
             return (
               <button
-                key={k}
-                onClick={() => {
-                  setKomoditasSearch(isActive ? '' : k);
-                  setPage(0);
-                }}
-                className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-all"
+                key={kat.nama}
+                onClick={() => setExpandedKategori(isExpanded ? null : kat.nama)}
+                className="px-3 py-1 rounded-full text-[11px] font-semibold transition-all"
                 style={{
-                  background: isActive ? '#22c55e' : 'rgba(34,197,94,0.08)',
-                  color: isActive ? '#fff' : '#22c55e',
-                  border: `1px solid ${isActive ? '#22c55e' : 'rgba(34,197,94,0.25)'}`,
-                  transform: isActive ? 'scale(1.05)' : 'scale(1)',
+                  background: isExpanded ? '#22c55e' : hasActiveSubs ? 'rgba(34,197,94,0.2)' : 'rgba(34,197,94,0.08)',
+                  color: isExpanded ? '#fff' : '#22c55e',
+                  border: `1px solid ${isExpanded ? '#22c55e' : hasActiveSubs ? 'rgba(34,197,94,0.5)' : 'rgba(34,197,94,0.25)'}`,
+                  transform: isExpanded ? 'scale(1.05)' : 'scale(1)',
                 }}
               >
-                {k}
+                {kat.nama} {isExpanded ? '▾' : '▸'}
+                {hasActiveSubs && !isExpanded && (
+                  <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full text-[8px] font-black"
+                    style={{ background: '#22c55e', color: '#fff' }}>
+                    {selectedSubs.filter(s => s.kategori === kat.nama).length}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
+
+        {/* Expanded subkategori */}
+        {expandedKategori && (() => {
+          const kat = KATEGORI_KOMODITAS.find(k => k.nama === expandedKategori);
+          if (!kat) return null;
+          const allKeys = kat.subkategori.map(s => `${kat.nama}::${s.nama}`);
+          const allSelected = allKeys.every(k => selectedSubs.find(s => `${s.kategori}::${s.subNama}` === k));
+          return (
+            <div className="mt-2 p-3 rounded-xl" style={{ background: 'rgba(34,197,94,0.04)', border: '1px solid rgba(34,197,94,0.15)' }}>
+              <div className="flex items-center gap-2 mb-2">
+                <p className="text-[9px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>
+                  Subkategori — {kat.nama}
+                </p>
+                <button
+                  onClick={() => toggleKategoriAll(kat)}
+                  className="ml-auto text-[9px] font-bold px-2 py-0.5 rounded-full transition-all"
+                  style={{ background: allSelected ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)', color: allSelected ? '#ef4444' : '#22c55e', border: `1px solid ${allSelected ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.3)'}` }}>
+                  {allSelected ? 'Hapus Semua' : 'Pilih Semua'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {kat.subkategori.map(sub => {
+                  const isActive = selectedSubs.some(s => s.kategori === kat.nama && s.subNama === sub.nama);
+                  return (
+                    <button
+                      key={sub.nama}
+                      onClick={() => toggleSub(kat.nama, sub)}
+                      className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-all"
+                      style={{
+                        background: isActive ? '#22c55e' : 'rgba(34,197,94,0.08)',
+                        color: isActive ? '#fff' : '#22c55e',
+                        border: `1px solid ${isActive ? '#22c55e' : 'rgba(34,197,94,0.25)'}`,
+                        transform: isActive ? 'scale(1.05)' : 'scale(1)',
+                      }}
+                    >
+                      {sub.nama}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Active filter tags */}
+        {selectedSubs.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1 items-center">
+            <span className="text-[9px] font-black uppercase tracking-widest mr-1" style={{ color: 'var(--text-muted)' }}>Aktif:</span>
+            {selectedSubs.map(s => (
+              <span key={`${s.kategori}::${s.subNama}`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold"
+                style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
+                {s.subNama}
+                <button onClick={() => toggleSub(s.kategori, { nama: s.subNama, keywords: s.keywords })}
+                  className="hover:opacity-70" style={{ lineHeight: 1 }}>✕</button>
+              </span>
+            ))}
+            <button onClick={() => { setSelectedSubs([]); setPage(0); }}
+              className="text-[9px] font-bold px-2 py-0.5 rounded-full ml-1"
+              style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+              Reset Filter
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Filters & Search Umum */}
+      {/* Unified Search & Filters */}
       <div className="glass-card rounded-2xl p-5">
         <div className="flex flex-col md:flex-row gap-3 items-start md:items-center flex-wrap">
-          {/* Search nama/lokasi */}
+          {/* Unified search — nama/lokasi/komoditas */}
           <div className="relative flex-1 min-w-[200px]">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
               style={{ color: 'var(--text-muted)' }}>
@@ -237,7 +290,7 @@ export default function BuruanSaePage() {
             <input
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(0); }}
-              placeholder="Cari nama kelompok, kecamatan, penyuluh..."
+              placeholder="Cari nama kelompok, kecamatan, penyuluh, komoditas..."
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl focus:outline-none"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
             />
@@ -265,8 +318,8 @@ export default function BuruanSaePage() {
           </select>
 
           {/* Reset semua filter */}
-          {(search || filterKec || filterStatus || komoditasSearch) && (
-            <button onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setKomoditasSearch(''); setPage(0); }}
+          {hasAnyFilter && (
+            <button onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setSelectedSubs([]); setExpandedKategori(null); setPage(0); }}
               className="px-4 py-2.5 text-xs font-bold rounded-xl transition-all"
               style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
               Reset Semua
@@ -310,25 +363,23 @@ export default function BuruanSaePage() {
               </tr>
             </thead>
             <tbody>
-              {/* [POIN 4] Empty state yang lebih informatif sesuai konteks pencarian */}
+              {/* Empty state */}
               {pageData.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-14 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
                     <div className="flex flex-col items-center gap-3">
-                      <span className="text-5xl">{komoditasSearch ? '🔍' : '🌿'}</span>
+                      <span className="text-5xl">{selectedSubs.length > 0 ? '🔍' : '🌿'}</span>
                       <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
-                        {komoditasSearch
-                          ? `Tidak ada kelompok yang menghasilkan "${komoditasSearch}"`
+                        {selectedSubs.length > 0
+                          ? `Tidak ada kelompok yang menghasilkan komoditas terpilih`
                           : 'Tidak ada data yang cocok dengan filter'}
                       </p>
                       <p className="text-xs max-w-xs leading-relaxed">
-                        {komoditasSearch
-                          ? `Coba kata kunci komoditas lain, atau klik tombol reset untuk melihat semua data.`
-                          : 'Coba ubah atau hapus filter untuk melihat lebih banyak data.'}
+                        Coba ubah atau hapus filter untuk melihat lebih banyak data.
                       </p>
-                      {(search || filterKec || filterStatus || komoditasSearch) && (
+                      {hasAnyFilter && (
                         <button
-                          onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setKomoditasSearch(''); setPage(0); }}
+                          onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setSelectedSubs([]); setExpandedKategori(null); setPage(0); }}
                           className="mt-2 px-5 py-2 rounded-xl text-xs font-bold transition-all"
                           style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#22c55e' }}>
                           🔄 Reset Semua Filter
