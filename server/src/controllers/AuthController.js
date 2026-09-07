@@ -20,15 +20,17 @@ const login = handle(async (req, res) => {
   }
 
   // Simpan refresh token di HttpOnly Cookie agar aman dari pencurian via serangan XSS
+  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie('refreshToken', result.refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000 // Berlaku 7 hari
   });
 
   res.json({
     accessToken: result.accessToken,
+    refreshToken: result.refreshToken,
     user: result.user
   });
 });
@@ -42,9 +44,9 @@ const changePassword = handle(async (req, res) => {
   res.json({ success: true, message: 'Password berhasil diubah, silakan login kembali.' });
 });
 
-// Memperbarui Access Token yang kadaluarsa menggunakan Refresh Token yang tersimpan di cookie
+// Memperbarui Access Token yang kadaluarsa menggunakan Refresh Token (dari cookie atau request body)
 const refresh = handle(async (req, res) => {
-  const refreshToken = req.cookies?.refreshToken;
+  const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
   if (!refreshToken) return res.status(401).json({ error: 'Refresh token tidak ditemukan' });
 
   const result = await AuthService.refreshAccessToken(refreshToken);

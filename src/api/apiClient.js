@@ -45,6 +45,7 @@ async function performSilentRefresh() {
   isRefreshing = true;
   refreshPromise = (async () => {
     try {
+      const savedRefreshToken = localStorage.getItem('mbg_refresh_token');
       const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         headers: { 
@@ -53,6 +54,7 @@ async function performSilentRefresh() {
           'ngrok-skip-browser-warning': 'true',
         },
         credentials: 'include',
+        body: JSON.stringify({ refreshToken: savedRefreshToken }),
       });
 
       if (!refreshRes.ok) {
@@ -71,6 +73,7 @@ async function performSilentRefresh() {
     } catch (err) {
       localStorage.removeItem('mbg_token');
       localStorage.removeItem('mbg_user');
+      localStorage.removeItem('mbg_refresh_token');
       window.location.href = '/login?expired=1';
       throw err;
     } finally {
@@ -86,6 +89,7 @@ async function performSilentRefresh() {
 export async function apiFetch(path, options = {}) {
   // 1. Eksekusi request awal
   let res = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       'bypass-tunnel-reminder': 'true',
@@ -110,6 +114,7 @@ export async function apiFetch(path, options = {}) {
       };
 
       res = await fetch(`${API_BASE}${path}`, {
+        credentials: 'include',
         ...options,
         headers: retryHeaders
       });
@@ -123,6 +128,7 @@ export async function apiFetch(path, options = {}) {
     if (res.status === 401) {
       localStorage.removeItem('mbg_token');
       localStorage.removeItem('mbg_user');
+      localStorage.removeItem('mbg_refresh_token');
       window.location.href = '/login?expired=1';
     }
     

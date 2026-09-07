@@ -4,18 +4,18 @@
 import * as XLSX from 'xlsx';
 
 const SHEET_NAMES = {
-  distribusi : 'Distribusi',
-  buruanSae  : 'Buruan_Sae',
-  pasar      : 'Pasar',
-  koperasi   : 'Koperasi',
-  metadata   : 'Metadata',
+  distribusi: 'Distribusi',
+  buruanSae: 'Buruan_Sae',
+  pasar: 'Pasar',
+  koperasi: 'Koperasi',
+  metadata: 'Metadata',
 };
 
 // Membaca file masukan menjadi ArrayBuffer secara asinkron
 function readFileAsArrayBuffer(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload  = (e) => resolve(e.target.result);
+    reader.onload = (e) => resolve(e.target.result);
     reader.onerror = (e) => reject(new Error('Gagal membaca file: ' + e.target.error));
     reader.readAsArrayBuffer(file);
   });
@@ -50,7 +50,7 @@ function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
   }
 
   const cellAddr = XLSX.utils.encode_cell({ r: targetR, c: targetC });
-  const cell     = ws[cellAddr];
+  const cell = ws[cellAddr];
   if (!cell) return defVal;
 
   return cell.v !== undefined ? cell.v : defVal;
@@ -60,10 +60,10 @@ function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
 function sheetToJsonWithMerges(ws) {
   if (!ws || !ws['!ref']) return [];
 
-  const range      = XLSX.utils.decode_range(ws['!ref']);
+  const range = XLSX.utils.decode_range(ws['!ref']);
   const mergeLookup = buildMergeLookup(ws);
-  const headers    = [];
-  const rows       = [];
+  const headers = [];
+  const rows = [];
 
   for (let c = range.s.c; c <= range.e.c; c++) {
     const val = resolveCellValue(ws, range.s.r, c, mergeLookup, '');
@@ -76,8 +76,8 @@ function sheetToJsonWithMerges(ws) {
 
     for (let c = range.s.c; c <= range.e.c; c++) {
       const header = headers[c - range.s.c];
-      const val    = resolveCellValue(ws, r, c, mergeLookup, null);
-      obj[header]  = val;
+      const val = resolveCellValue(ws, r, c, mergeLookup, null);
+      obj[header] = val;
       if (val !== null && val !== '') hasValue = true;
     }
 
@@ -101,8 +101,8 @@ function readMetadata(workbook) {
   const rows = sheetToJsonSimple(ws);
   const meta = {};
   for (const row of rows) {
-    const vals  = Object.values(row);
-    const key   = String(vals[0] || '').trim().toLowerCase();
+    const vals = Object.values(row);
+    const key = String(vals[0] || '').trim().toLowerCase();
     const value = String(vals[1] || '').trim();
     if (key) meta[key] = value;
   }
@@ -161,16 +161,12 @@ const DISTRIBUSI_MAP = {
 
 const BURUAN_MAP = {
   'Nama_Kelompok': 'nama',
-  'Nama': 'nama',
   'Alamat': 'alamat',
   'Kelurahan': 'kelurahan',
   'Kecamatan': 'kecamatan',
   'Latitude': 'latitude',
   'Lattitude': 'latitude',
-  'Lat': 'latitude',
   'Longitude': 'longitude',
-  'Long': 'longitude',
-  'Lng': 'longitude',
   'Jenis': 'jenis',
   'Komoditi': 'komoditi',
   'Total_yang_dihasilkan': 'total',
@@ -183,31 +179,17 @@ const SIMPLE_MAP = {
   'Kelurahan': 'kelurahan',
   'Latitude': 'latitude',
   'Lattitude': 'latitude',
-  'Lat': 'latitude',
   'Longitude': 'longitude',
-  'Long': 'longitude',
-  'Lng': 'longitude',
 };
 
 function mapKeys(rows, mapDef) {
-  // Normalisasi kamus padanan ke lowercase tanpa spasi/garis bawah untuk toleransi typo/variasi penulisan
-  const normalizedMap = {};
-  for (const k in mapDef) {
-    normalizedMap[k.toLowerCase().replace(/[\s_]/g, '')] = mapDef[k];
-  }
-
   return rows.map(row => {
     const newRow = {};
     for (const key in row) {
       if (mapDef[key]) {
         newRow[mapDef[key]] = row[key];
       } else {
-        const normKey = key.toLowerCase().replace(/[\s_]/g, '');
-        if (normalizedMap[normKey]) {
-          newRow[normalizedMap[normKey]] = row[key];
-        } else {
-          newRow[key] = row[key];
-        }
+        newRow[key] = row[key];
       }
     }
     return newRow;
@@ -221,10 +203,10 @@ export async function parseExcelFile(file) {
   const arrayBuffer = await readFileAsArrayBuffer(file);
 
   const workbook = XLSX.read(arrayBuffer, {
-    type       : 'array',
-    cellDates  : true,
-    raw        : true,
-    sheetStubs : false,
+    type: 'array',
+    cellDates: true,
+    raw: true,
+    sheetStubs: false,
   });
 
   const { version: templateVersion } = readMetadata(workbook);
@@ -237,14 +219,14 @@ export async function parseExcelFile(file) {
   }
 
   let distribusi = readSheetSafe(workbook, SHEET_NAMES.distribusi, true);
-  let buruanSae  = readSheetSafe(workbook, SHEET_NAMES.buruanSae,  true);
-  let pasar      = readSheetSafe(workbook, SHEET_NAMES.pasar,       false);
-  let koperasi   = readSheetSafe(workbook, SHEET_NAMES.koperasi,    false);
+  let buruanSae = readSheetSafe(workbook, SHEET_NAMES.buruanSae, true);
+  let pasar = readSheetSafe(workbook, SHEET_NAMES.pasar, false);
+  let koperasi = readSheetSafe(workbook, SHEET_NAMES.koperasi, false);
 
   distribusi = mapKeys(distribusi, DISTRIBUSI_MAP);
-  buruanSae  = mapKeys(buruanSae, BURUAN_MAP);
-  pasar      = mapKeys(pasar, SIMPLE_MAP);
-  koperasi   = mapKeys(koperasi, SIMPLE_MAP);
+  buruanSae = mapKeys(buruanSae, BURUAN_MAP);
+  pasar = mapKeys(pasar, SIMPLE_MAP);
+  koperasi = mapKeys(koperasi, SIMPLE_MAP);
 
   // Hitung akumulasi Total_Siswa per unit SPPG
   const sppgTotalMap = {};
@@ -265,12 +247,12 @@ export async function parseExcelFile(file) {
   });
 
   if (distribusi.length === 0) warnings.push('Sheet "Distribusi" kosong atau tidak ditemukan.');
-  if (buruanSae.length  === 0) warnings.push('Sheet "Buruan_Sae" kosong atau tidak ditemukan.');
-  if (pasar.length      === 0) warnings.push('Sheet "Pasar" kosong atau tidak ditemukan.');
-  if (koperasi.length   === 0) warnings.push('Sheet "Koperasi" kosong atau tidak ditemukan.');
+  if (buruanSae.length === 0) warnings.push('Sheet "Buruan_Sae" kosong atau tidak ditemukan.');
+  if (pasar.length === 0) warnings.push('Sheet "Pasar" kosong atau tidak ditemukan.');
+  if (koperasi.length === 0) warnings.push('Sheet "Koperasi" kosong atau tidak ditemukan.');
 
   return {
-    filename        : file.name,
+    filename: file.name,
     templateVersion,
     distribusi,
     buruanSae,

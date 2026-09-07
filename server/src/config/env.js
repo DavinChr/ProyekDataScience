@@ -18,11 +18,11 @@ module.exports = {
   // Runtime environment (development / production / test)
   NODE_ENV: process.env.NODE_ENV || 'development',
 
-  // Kunci rahasia untuk tanda tangan access token JWT
+  // Kunci rahasia dan masa berlaku token JWT
   JWT_SECRET: process.env.JWT_SECRET || 'fallback_secret',
-
-  // Kunci rahasia untuk tanda tangan refresh token JWT
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret',
+  JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '24h',
+  JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
 
   // Daftar domain frontend yang diizinkan melakukan request lintas domain (CORS)
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS 

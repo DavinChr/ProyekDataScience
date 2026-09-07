@@ -2,22 +2,22 @@
 
 const jwt = require('jsonwebtoken');
 const { randomUUID } = require('crypto');
-const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../../config/env');
+const { JWT_SECRET, JWT_REFRESH_SECRET, JWT_ACCESS_EXPIRES_IN, JWT_REFRESH_EXPIRES_IN } = require('../../config/env');
 
-// Membuat access token berumur pendek (15 menit) yang disisipi jti (JWT ID) unik untuk fitur blacklist/revocation
+// Membuat access token (default 24 jam) yang disisipi jti (JWT ID) unik untuk fitur blacklist/revocation
 function signAccessToken(payload) {
   const jti = randomUUID();
   const token = jwt.sign(payload, JWT_SECRET, {
-    expiresIn: '15m',
+    expiresIn: JWT_ACCESS_EXPIRES_IN,
     jwtid: jti
   });
   return { token, jti };
 }
 
-// Membuat refresh token berumur panjang (7 hari) untuk disimpan aman pada HttpOnly Cookie
+// Membuat refresh token berumur panjang (default 7 hari) untuk disimpan aman pada HttpOnly Cookie
 function signRefreshToken(payload) {
   const token = jwt.sign(payload, JWT_REFRESH_SECRET, {
-    expiresIn: '7d'
+    expiresIn: JWT_REFRESH_EXPIRES_IN
   });
   return token;
 }

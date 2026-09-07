@@ -3,7 +3,7 @@ builder = "NIXPACKS"
 buildCommand = "cd server && npm install"
 
 [deploy]
-startCommand = "cd server && node server.js"
+startCommand = "cd server && npm run migrate && node server.js"
 healthcheckPath = "/health"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"

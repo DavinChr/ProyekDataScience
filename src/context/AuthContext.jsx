@@ -40,8 +40,8 @@ export function AuthProvider({ children }) {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const expTime = payload.exp * 1000;
 
-        // Pemicu silent refresh jika token akan kadaluarsa dalam 10 detik
-        if (Date.now() >= expTime - 10000) {
+        // Pemicu silent refresh jika token akan kadaluarsa dalam 5 menit
+        if (Date.now() >= expTime - 5 * 60 * 1000) {
           apiFetch('/auth/me').catch(() => { });
         }
       } catch (e) { }
@@ -86,6 +86,7 @@ export function AuthProvider({ children }) {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ username, password }),
       });
 
@@ -106,6 +107,9 @@ export function AuthProvider({ children }) {
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
       if (data.accessToken) {
         localStorage.setItem('mbg_token', data.accessToken);
+      }
+      if (data.refreshToken) {
+        localStorage.setItem('mbg_refresh_token', data.refreshToken);
       }
       setUser(data.user);
       return { success: true };
@@ -136,6 +140,7 @@ export function AuthProvider({ children }) {
 
     localStorage.removeItem('mbg_user');
     localStorage.removeItem('mbg_token');
+    localStorage.removeItem('mbg_refresh_token');
     setUser(null);
   }, []);
 
