@@ -4,6 +4,17 @@
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
 
+// Sanitasi koordinat: kembalikan null jika di luar range valid atau bukan angka
+function sanitizeCoord(val, isLat = true) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = parseFloat(val);
+  if (isNaN(n)) return null;
+  if (isLat && (n < -90 || n > 90)) return null;
+  if (!isLat && (n < -180 || n > 180)) return null;
+  return n;
+}
+
+
 exports.process = async (client, rows) => {
   if (!rows || rows.length === 0) return { inserted: 0, updated: 0, komoditi_inserted: 0 };
 
@@ -46,8 +57,8 @@ exports.process = async (client, rows) => {
         m.id_kelurahan || null,
         m.nama,
         m.alamat || m.nama,
-        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
-        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        sanitizeCoord(lat, true),
+        sanitizeCoord(lng, false),
         true // isactive
       ];
     });

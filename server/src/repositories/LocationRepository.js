@@ -4,6 +4,18 @@
 const pool = require('../database/connection');
 const { chunkArray, buildMultiRowValues } = require('../utils/dbBatchHelper');
 
+// Sanitasi koordinat: kembalikan null jika di luar range valid atau bukan angka
+// Mencegah numeric field overflow dari serial tanggal Excel atau nilai anomali lainnya
+function sanitizeCoord(val, isLat = true) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = parseFloat(val);
+  if (isNaN(n)) return null;
+  if (isLat && (n < -90 || n > 90)) return null;
+  if (!isLat && (n < -180 || n > 180)) return null;
+  return n;
+}
+
+
 // Mengambil seluruh data Kecamatan di Kota Bandung yang aktif
 async function findAllKecamatan() {
   const result = await pool.query(
@@ -191,8 +203,8 @@ async function upsertPasar(client, rows) {
         row.id_kelurahan || null,
         row.nama,
         row.alamat || row.nama,
-        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
-        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        sanitizeCoord(lat, true),
+        sanitizeCoord(lng, false),
         true
       ];
     });
@@ -210,6 +222,7 @@ async function upsertPasar(client, rows) {
         statuschangedat = NOW()
       RETURNING (xmax = 0) AS is_insert
     `, params);
+
 
     for (const r of res.rows) {
       if (r.is_insert) inserted++;
@@ -293,8 +306,8 @@ async function upsertKoperasi(client, rows) {
         row.id_kelurahan || null,
         row.nama,
         row.alamat || row.nama,
-        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
-        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        sanitizeCoord(lat, true),
+        sanitizeCoord(lng, false),
         true
       ];
     });

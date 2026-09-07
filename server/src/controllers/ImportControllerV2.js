@@ -15,6 +15,11 @@ exports.importExcelV2 = async (req, res, next) => {
     
     res.json(result);
   } catch (error) {
-    next(error);
+    console.error('[ImportControllerV2 Error]:', error);
+    res.status(400).json({
+      error: `Gagal memproses impor: ${error.message}`,
+      detail: error.detail || null,
+      code: error.code || null
+    });
   }
 };

@@ -166,10 +166,15 @@ const BURUAN_MAP = {
   'Kecamatan': 'kecamatan',
   'Latitude': 'latitude',
   'Lattitude': 'latitude',
+  'Lat': 'latitude',
   'Longitude': 'longitude',
+  'Long': 'longitude',
+  'Lng': 'longitude',
   'Jenis': 'jenis',
   'Komoditi': 'komoditi',
+  'Komoditas': 'komoditi',
   'Total_yang_dihasilkan': 'total',
+  'Total': 'total',
 };
 
 const SIMPLE_MAP = {
@@ -179,7 +184,10 @@ const SIMPLE_MAP = {
   'Kelurahan': 'kelurahan',
   'Latitude': 'latitude',
   'Lattitude': 'latitude',
+  'Lat': 'latitude',
   'Longitude': 'longitude',
+  'Long': 'longitude',
+  'Lng': 'longitude',
 };
 
 function mapKeys(rows, mapDef) {

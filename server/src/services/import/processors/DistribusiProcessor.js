@@ -6,6 +6,29 @@
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
 
+// Sanitasi nilai koordinat — kembalikan null jika di luar range valid lat/lng
+// Mencegah numeric field overflow dari serial tanggal Excel atau nilai anomali
+function sanitizeCoord(val, isLat = true) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = parseFloat(val);
+  if (isNaN(n)) return null;
+  // Latitude: -90..90, Longitude: -180..180
+  if (isLat && (n < -90 || n > 90)) return null;
+  if (!isLat && (n < -180 || n > 180)) return null;
+  return n;
+}
+
+// Sanitasi nilai integer porsi — kembalikan 0 jika null/NaN/overflow
+function sanitizeInt(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  const n = parseInt(val, 10);
+  if (isNaN(n)) return 0;
+  // PostgreSQL INTEGER max: 2147483647
+  if (n > 2147483647 || n < 0) return 0;
+  return n;
+}
+
+
 function parseBoolean(val) {
   if (val === null || val === undefined) return true;
   if (typeof val === 'boolean') return val;
@@ -17,6 +40,12 @@ function parseBoolean(val) {
 function parseDate(val) {
   if (!val) return null;
   if (val instanceof Date) return val;
+  if (typeof val === 'number') {
+    // Handle Excel serial date (e.g., 45892)
+    const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+    const d = new Date(excelEpoch.getTime() + val * 86400000);
+    return isNaN(d.getTime()) ? null : d;
+  }
   const d = new Date(val);
   return isNaN(d.getTime()) ? null : d;
 }
@@ -56,8 +85,8 @@ exports.process = async (client, rows) => {
       sppg.nama,
       sppg.nama_kepala || null,
       sppg.alamat || sppg.nama,
-      sppg.latitude != null && !isNaN(sppg.latitude) ? parseFloat(sppg.latitude) : null,
-      sppg.longitude != null && !isNaN(sppg.longitude) ? parseFloat(sppg.longitude) : null,
+      sanitizeCoord(sppg.latitude, true),
+      sanitizeCoord(sppg.longitude, false),
       true, // isactive
       sppg.nama_yayasan || null,
       sppg.email_kepala || null,
@@ -126,9 +155,9 @@ exports.process = async (client, rows) => {
       null, // id_lokasi
       sasaran.nama,
       sasaran.alamat || sasaran.nama,
-      sasaran.latitude != null && !isNaN(sasaran.latitude) ? parseFloat(sasaran.latitude) : null,
-      sasaran.longitude != null && !isNaN(sasaran.longitude) ? parseFloat(sasaran.longitude) : null,
-      sasaran.jumlahporsi != null && !isNaN(sasaran.jumlahporsi) ? parseInt(sasaran.jumlahporsi, 10) : 0,
+      sanitizeCoord(sasaran.latitude, true),
+      sanitizeCoord(sasaran.longitude, false),
+      sanitizeInt(sasaran.jumlahporsi),
       sasaran.isactive,
       sasaran.tanggal_pemberian
     ]);

@@ -24,7 +24,7 @@ exports.mapRows = (rows, kelurahanKey) => {
   return rows.map(row => {
     return {
       ...row,
-      id_kelurahan: this.getIdByName(row[kelurahanKey])
+      id_kelurahan: exports.getIdByName(row[kelurahanKey])
     };
   });
 };
