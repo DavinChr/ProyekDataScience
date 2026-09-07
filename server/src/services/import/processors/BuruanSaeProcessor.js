@@ -16,8 +16,8 @@ exports.process = async (client, rows) => {
       masterMap.set(key, {
         nama: row.nama,
         alamat: row.alamat,
-        latitude: row.latitude,
-        longitude: row.longitude,
+        latitude: row.latitude ?? row.lattitude,
+        longitude: row.longitude ?? row.long ?? row.lng,
         id_kelurahan: kelurahanHelper.getIdByName(row.kelurahan),
         komoditiList: []
       });
@@ -39,14 +39,18 @@ exports.process = async (client, rows) => {
   // 2. Batch Upsert entitas utama buruan_sae dalam chunk 50
   const masterChunks = chunkArray(masterArray, 50);
   for (const chunk of masterChunks) {
-    const rowsData = chunk.map(m => [
-      m.id_kelurahan || null,
-      m.nama,
-      m.alamat || m.nama,
-      m.latitude != null && !isNaN(m.latitude) ? parseFloat(m.latitude) : null,
-      m.longitude != null && !isNaN(m.longitude) ? parseFloat(m.longitude) : null,
-      true // isactive
-    ]);
+    const rowsData = chunk.map(m => {
+      const lat = m.latitude ?? m.lattitude;
+      const lng = m.longitude ?? m.long ?? m.lng;
+      return [
+        m.id_kelurahan || null,
+        m.nama,
+        m.alamat || m.nama,
+        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
+        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        true // isactive
+      ];
+    });
 
     const { valuesClause, params } = buildMultiRowValues(rowsData);
 

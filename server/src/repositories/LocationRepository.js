@@ -184,14 +184,18 @@ async function upsertPasar(client, rows) {
   const chunks = chunkArray(uniqueRows, 100);
 
   for (const chunk of chunks) {
-    const rowsData = chunk.map(row => [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
-      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
-      true
-    ]);
+    const rowsData = chunk.map(row => {
+      const lat = row.latitude ?? row.lattitude;
+      const lng = row.longitude ?? row.long ?? row.lng;
+      return [
+        row.id_kelurahan || null,
+        row.nama,
+        row.alamat || row.nama,
+        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
+        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        true
+      ];
+    });
 
     const { valuesClause, params } = buildMultiRowValues(rowsData);
 
@@ -231,14 +235,18 @@ async function upsertBuruanSae(client, rows) {
   const chunks = chunkArray(uniqueRows, 100);
 
   for (const chunk of chunks) {
-    const rowsData = chunk.map(row => [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
-      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
-      true
-    ]);
+    const rowsData = chunk.map(row => {
+      const lat = row.latitude ?? row.lattitude;
+      const lng = row.longitude ?? row.long ?? row.lng;
+      return [
+        row.id_kelurahan || null,
+        row.nama,
+        row.alamat || row.nama,
+        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
+        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        true
+      ];
+    });
 
     const { valuesClause, params } = buildMultiRowValues(rowsData);
 
@@ -278,14 +286,18 @@ async function upsertKoperasi(client, rows) {
   const chunks = chunkArray(uniqueRows, 100);
 
   for (const chunk of chunks) {
-    const rowsData = chunk.map(row => [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
-      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
-      true
-    ]);
+    const rowsData = chunk.map(row => {
+      const lat = row.latitude ?? row.lattitude;
+      const lng = row.longitude ?? row.long ?? row.lng;
+      return [
+        row.id_kelurahan || null,
+        row.nama,
+        row.alamat || row.nama,
+        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
+        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        true
+      ];
+    });
 
     const { valuesClause, params } = buildMultiRowValues(rowsData);
 

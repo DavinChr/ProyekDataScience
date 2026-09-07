@@ -136,7 +136,10 @@ const DISTRIBUSI_MAP = {
   'Nama Yayasan': 'sppg_nama_yayasan',
   'Alamat_SPPG': 'sppg_alamat',
   'Lat_SPPG': 'sppg_latitude',
+  'Latitude_SPPG': 'sppg_latitude',
+  'Lattitude_SPPG': 'sppg_latitude',
   'Long_SPPG': 'sppg_longitude',
+  'Longitude_SPPG': 'sppg_longitude',
   'Email_KA_SPPG': 'sppg_email_kepala',
   'No_HP_KA_SPPG': 'sppg_nohp_kepala',
   'Kecamatan_SPPG': 'sppg_kecamatan',
@@ -144,7 +147,10 @@ const DISTRIBUSI_MAP = {
   'Nama_Sekolah': 'sasaran_nama',
   'Alamat_Sekolah': 'sasaran_alamat',
   'Lat_Sekolah': 'sasaran_latitude',
+  'Latitude_Sekolah': 'sasaran_latitude',
+  'Lattitude_Sekolah': 'sasaran_latitude',
   'Long_Sekolah': 'sasaran_longitude',
+  'Longitude_Sekolah': 'sasaran_longitude',
   'Kecamatan_Sekolah': 'sasaran_kecamatan',
   'Kelurahan_Sekolah': 'sasaran_kelurahan',
   'Jumlah_Siswa': 'sasaran_jumlah_porsi',
@@ -155,11 +161,16 @@ const DISTRIBUSI_MAP = {
 
 const BURUAN_MAP = {
   'Nama_Kelompok': 'nama',
+  'Nama': 'nama',
   'Alamat': 'alamat',
   'Kelurahan': 'kelurahan',
   'Kecamatan': 'kecamatan',
+  'Latitude': 'latitude',
   'Lattitude': 'latitude',
+  'Lat': 'latitude',
   'Longitude': 'longitude',
+  'Long': 'longitude',
+  'Lng': 'longitude',
   'Jenis': 'jenis',
   'Komoditi': 'komoditi',
   'Total_yang_dihasilkan': 'total',
@@ -171,17 +182,32 @@ const SIMPLE_MAP = {
   'Kecamatan': 'kecamatan',
   'Kelurahan': 'kelurahan',
   'Latitude': 'latitude',
+  'Lattitude': 'latitude',
+  'Lat': 'latitude',
   'Longitude': 'longitude',
+  'Long': 'longitude',
+  'Lng': 'longitude',
 };
 
 function mapKeys(rows, mapDef) {
+  // Normalisasi kamus padanan ke lowercase tanpa spasi/garis bawah untuk toleransi typo/variasi penulisan
+  const normalizedMap = {};
+  for (const k in mapDef) {
+    normalizedMap[k.toLowerCase().replace(/[\s_]/g, '')] = mapDef[k];
+  }
+
   return rows.map(row => {
     const newRow = {};
     for (const key in row) {
       if (mapDef[key]) {
         newRow[mapDef[key]] = row[key];
       } else {
-        newRow[key] = row[key];
+        const normKey = key.toLowerCase().replace(/[\s_]/g, '');
+        if (normalizedMap[normKey]) {
+          newRow[normalizedMap[normKey]] = row[key];
+        } else {
+          newRow[key] = row[key];
+        }
       }
     }
     return newRow;
