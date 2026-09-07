@@ -74,12 +74,12 @@ exports.processImport = async (payload, adminId) => {
     }
 
     await client.query('COMMIT');
-    await logImport(client, adminId, payload, 'SUCCESS', result);
+    await logImport(client, adminId, payload, 'success', result);
 
     return { success: true, message: 'Import berhasil', results: result };
   } catch (error) {
     await client.query('ROLLBACK');
-    await logImport(client, adminId, payload, 'FAILED', null, error.message);
+    await logImport(client, adminId, payload, 'failed', null, error.message);
     throw error;
   } finally {
     client.release();

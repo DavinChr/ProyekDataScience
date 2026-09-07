@@ -1653,23 +1653,46 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {importLogs.map((log, i) => (
-                      <tr key={log.id_log || i} className="border-b hover:bg-white/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
-                          {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
-                        </td>
-                        <td className="py-2 px-3 max-w-[160px] truncate" style={{ color: 'var(--text-secondary)' }}>{log.filename || '—'}</td>
-                        <td className="py-2 px-3">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                            style={{ background: log.status === 'success' ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)', color: log.status === 'success' ? '#34d399' : '#ef4444' }}>
-                            {log.status === 'success' ? 'Berhasil' : 'Gagal'}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{log.sppg_inserted ?? '—'}</td>
-                        <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-green)' }}>{log.sekolah_inserted ?? '—'}</td>
-                        <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{log.username || 'Sistem'}</td>
-                      </tr>
-                    ))}
+                    {importLogs.map((log, i) => {
+                      const isSuccess = String(log.status || '').toLowerCase() === 'success';
+                      let sppgCount = log.sppg_inserted;
+                      let sekolahCount = log.sekolah_inserted;
+
+                      // Jika log dari Pipeline V2, statistik tersimpan dalam error_detail sebagai JSON
+                      if (log.error_detail && typeof log.error_detail === 'string' && log.error_detail.startsWith('{')) {
+                        try {
+                          const parsed = JSON.parse(log.error_detail);
+                          if (parsed.distribusi) {
+                            const sIns = parsed.distribusi.sppg?.inserted || 0;
+                            const sUpd = parsed.distribusi.sppg?.updated || 0;
+                            sppgCount = sIns + sUpd;
+
+                            const kIns = parsed.distribusi.sasaran?.inserted || 0;
+                            const kUpd = parsed.distribusi.sasaran?.updated || 0;
+                            sekolahCount = kIns + kUpd;
+                          }
+                        } catch (_) {}
+                      }
+
+                      return (
+                        <tr key={log.id_log || i} className="border-b hover:bg-white/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
+                            {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                          </td>
+                          <td className="py-2 px-3 max-w-[160px] truncate" style={{ color: 'var(--text-secondary)' }} title={log.filename || ''}>{log.filename || '—'}</td>
+                          <td className="py-2 px-3">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold cursor-help"
+                              title={log.error_detail || ''}
+                              style={{ background: isSuccess ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)', color: isSuccess ? '#34d399' : '#ef4444' }}>
+                              {isSuccess ? 'Berhasil' : 'Gagal'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{sppgCount ?? '—'}</td>
+                          <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-green)' }}>{sekolahCount ?? '—'}</td>
+                          <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{log.uploaded_by || log.username || 'Sistem'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
