@@ -2,6 +2,7 @@
 // Mengelola data lookup kecamatan/kelurahan, metrik KPI agregat, serta batch upsert master lokasi
 
 const pool = require('../database/connection');
+const { chunkArray, buildMultiRowValues } = require('../utils/dbBatchHelper');
 
 // Mengambil seluruh data Kecamatan di Kota Bandung yang aktif
 async function findAllKecamatan() {
@@ -172,10 +173,31 @@ async function upsertPasar(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
 
-  for (const row of rows) {
+  const pasarMap = new Map();
+  rows.forEach(r => {
+    if (!r.nama) return;
+    const key = `${r.nama.trim().toLowerCase()}_${r.id_kelurahan || 0}`;
+    pasarMap.set(key, r);
+  });
+
+  const uniqueRows = Array.from(pasarMap.values());
+  const chunks = chunkArray(uniqueRows, 100);
+
+  for (const chunk of chunks) {
+    const rowsData = chunk.map(row => [
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
+      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
+      true
+    ]);
+
+    const { valuesClause, params } = buildMultiRowValues(rowsData);
+
     const res = await client.query(`
       INSERT INTO pasar (id_kelurahan, nama, alamat, latitude, longitude, isactive)
-      VALUES ($1, $2, $3, $4, $5, TRUE)
+      VALUES ${valuesClause}
       ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
@@ -183,15 +205,12 @@ async function upsertPasar(client, rows) {
         alamat          = COALESCE(EXCLUDED.alamat, pasar.alamat),
         statuschangedat = NOW()
       RETURNING (xmax = 0) AS is_insert
-    `, [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
-      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
-    ]);
-    if (res.rows[0]?.is_insert) inserted++;
-    else updated++;
+    `, params);
+
+    for (const r of res.rows) {
+      if (r.is_insert) inserted++;
+      else updated++;
+    }
   }
   return { inserted, updated };
 }
@@ -201,10 +220,31 @@ async function upsertBuruanSae(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
 
-  for (const row of rows) {
+  const bMap = new Map();
+  rows.forEach(r => {
+    if (!r.nama) return;
+    const key = `${r.nama.trim().toLowerCase()}_${r.id_kelurahan || 0}`;
+    bMap.set(key, r);
+  });
+
+  const uniqueRows = Array.from(bMap.values());
+  const chunks = chunkArray(uniqueRows, 100);
+
+  for (const chunk of chunks) {
+    const rowsData = chunk.map(row => [
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
+      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
+      true
+    ]);
+
+    const { valuesClause, params } = buildMultiRowValues(rowsData);
+
     const res = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
-      VALUES ($1, $2, $3, $4, $5, TRUE)
+      VALUES ${valuesClause}
       ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
@@ -212,15 +252,12 @@ async function upsertBuruanSae(client, rows) {
         alamat          = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
         statuschangedat = NOW()
       RETURNING (xmax = 0) AS is_insert
-    `, [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
-      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
-    ]);
-    if (res.rows[0]?.is_insert) inserted++;
-    else updated++;
+    `, params);
+
+    for (const r of res.rows) {
+      if (r.is_insert) inserted++;
+      else updated++;
+    }
   }
   return { inserted, updated };
 }
@@ -230,10 +267,31 @@ async function upsertKoperasi(client, rows) {
   if (!rows.length) return { inserted: 0, updated: 0 };
   let inserted = 0, updated = 0;
 
-  for (const row of rows) {
+  const kopMap = new Map();
+  rows.forEach(r => {
+    if (!r.nama) return;
+    const key = `${r.nama.trim().toLowerCase()}_${r.id_kelurahan || 0}`;
+    kopMap.set(key, r);
+  });
+
+  const uniqueRows = Array.from(kopMap.values());
+  const chunks = chunkArray(uniqueRows, 100);
+
+  for (const chunk of chunks) {
+    const rowsData = chunk.map(row => [
+      row.id_kelurahan || null,
+      row.nama,
+      row.alamat || row.nama,
+      row.latitude != null && !isNaN(row.latitude) ? parseFloat(row.latitude) : null,
+      row.longitude != null && !isNaN(row.longitude) ? parseFloat(row.longitude) : null,
+      true
+    ]);
+
+    const { valuesClause, params } = buildMultiRowValues(rowsData);
+
     const res = await client.query(`
       INSERT INTO koperasi (id_kelurahan, nama, alamat, latitude, longitude, isactive)
-      VALUES ($1, $2, $3, $4, $5, TRUE)
+      VALUES ${valuesClause}
       ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
@@ -241,15 +299,12 @@ async function upsertKoperasi(client, rows) {
         alamat          = COALESCE(EXCLUDED.alamat, koperasi.alamat),
         statuschangedat = NOW()
       RETURNING (xmax = 0) AS is_insert
-    `, [
-      row.id_kelurahan || null,
-      row.nama,
-      row.alamat || row.nama,
-      row.latitude != null && !isNaN(row.latitude) ? row.latitude : null,
-      row.longitude != null && !isNaN(row.longitude) ? row.longitude : null,
-    ]);
-    if (res.rows[0]?.is_insert) inserted++;
-    else updated++;
+    `, params);
+
+    for (const r of res.rows) {
+      if (r.is_insert) inserted++;
+      else updated++;
+    }
   }
   return { inserted, updated };
 }

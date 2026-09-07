@@ -1,7 +1,8 @@
 // ImportPreviewModal.jsx — Modal pratinjau data impor Excel sebelum disinkronkan ke database PostgreSQL
 // Menampilkan tab lembar kerja (Distribusi, Buruan SAE, Pasar, Koperasi) beserta paginasi dan peringatan validasi
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import ImportProgressBar from './ImportProgressBar';
 
 // Column definitions per sheet
 
@@ -100,7 +101,7 @@ function EditableCell({ value, onChange, colKey }) {
   const displayVal = value === null || value === undefined ? '' : String(value);
   const isEmpty = displayVal === '';
 
-  // Untuk tanggal, bisa diformat sedikit
+  // Untuk tanggal, bisa diformat
   let formatted = displayVal;
   if (!isEmpty && colKey === 'sasaran_tanggal_pemberian' && displayVal.length > 10) {
     formatted = displayVal.substring(0, 10);
@@ -124,13 +125,20 @@ function EditableCell({ value, onChange, colKey }) {
 }
 
 // Data table for a single tab
-
 const PAGE_SIZE = 50;
 
-function DataTable({ rows, cols, tabId, tabColor, onUpdateRow }) {
-  const [page, setPage] = useState(0);
-  const totalPages = Math.ceil(rows.length / PAGE_SIZE);
-  const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpdateRow }) {
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(0, page), totalPages - 1);
+
+  // Jika data berkurang sehingga page melebihi batas, sinkronkan ke safePage
+  useEffect(() => {
+    if (page !== safePage && onPageChange) {
+      onPageChange(safePage);
+    }
+  }, [page, safePage, onPageChange]);
+
+  const pageRows = rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
   const isDistrib = tabId === 'distribusi';
   const isBuruan = tabId === 'buruanSae';
@@ -185,7 +193,7 @@ function DataTable({ rows, cols, tabId, tabColor, onUpdateRow }) {
         </thead>
         <tbody>
           {pageRows.map((row, ri) => {
-            const absIdx = page * PAGE_SIZE + ri;
+            const absIdx = safePage * PAGE_SIZE + ri;
             return (
               <tr key={absIdx} style={{ background: absIdx % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.02)' }}>
                 <td style={{ padding: '3px 6px', textAlign: 'center', fontSize: 9, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}>
@@ -223,11 +231,11 @@ function DataTable({ rows, cols, tabId, tabColor, onUpdateRow }) {
       {totalPages > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderTop: '1px solid var(--border-subtle)' }}>
           <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-            Hal {page + 1} / {totalPages} ({rows.length} baris total)
+            Hal {safePage + 1} / {totalPages} ({rows.length} baris total)
           </span>
           <div style={{ display: 'flex', gap: 4 }}>
-            <button disabled={page === 0} onClick={() => setPage(p => p - 1)} style={paginBtnStyle(false, page === 0)}>‹</button>
-            <button disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)} style={paginBtnStyle(false, page >= totalPages - 1)}>›</button>
+            <button disabled={safePage === 0} onClick={() => onPageChange(safePage - 1)} style={paginBtnStyle(false, safePage === 0)}>‹</button>
+            <button disabled={safePage >= totalPages - 1} onClick={() => onPageChange(safePage + 1)} style={paginBtnStyle(false, safePage >= totalPages - 1)}>›</button>
           </div>
         </div>
       )}
@@ -249,6 +257,33 @@ function paginBtnStyle(active, disabled) {
 
 export default function ImportPreviewModal({ payload, warnings, onConfirm, onClose, importing }) {
   const [activeTab, setActiveTab] = useState('distribusi');
+  const [importStatus, setImportStatus] = useState('idle'); // 'idle' | 'processing' | 'success' | 'error'
+  const [progress, setProgress] = useState(0);
+  const [currentStep, setCurrentStep] = useState('prep');
+  const [importResult, setImportResult] = useState(null);
+  const [importError, setImportError] = useState(null);
+  const timersRef = useRef([]);
+
+  // Menyimpan posisi halaman terakhir untuk masing-masing tab secara independen
+  const [tabPages, setTabPages] = useState({
+    distribusi: 0,
+    buruanSae: 0,
+    pasar: 0,
+    koperasi: 0,
+  });
+
+  const handlePageChange = useCallback((newPage) => {
+    setTabPages(prev => ({
+      ...prev,
+      [activeTab]: newPage,
+    }));
+  }, [activeTab]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(t => clearTimeout(t));
+    };
+  }, []);
 
   const [data, setData] = useState(() => ({
     distribusi: [...(payload.distribusi || []).map(r => ({ ...r }))],
@@ -265,9 +300,48 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
     });
   }, []);
 
-  const handleConfirm = () => {
-    onConfirm({ ...payload, ...data });
-  };
+  const handleConfirm = useCallback(async () => {
+    setImportStatus('processing');
+    setProgress(15);
+    setCurrentStep('prep');
+    setImportError(null);
+
+    timersRef.current.forEach(t => clearTimeout(t));
+    timersRef.current = [];
+
+    timersRef.current.push(setTimeout(() => {
+      setProgress(35);
+      setCurrentStep('distribusi');
+    }, 250));
+
+    timersRef.current.push(setTimeout(() => {
+      setProgress(60);
+      setCurrentStep('buruan');
+    }, 550));
+
+    timersRef.current.push(setTimeout(() => {
+      setProgress(80);
+      setCurrentStep('pasar_kop');
+    }, 850));
+
+    timersRef.current.push(setTimeout(() => {
+      setProgress(92);
+      setCurrentStep('finalize');
+    }, 1150));
+
+    try {
+      const res = await onConfirm({ ...payload, ...data });
+      timersRef.current.forEach(t => clearTimeout(t));
+      setProgress(100);
+      setCurrentStep('finalize');
+      setImportResult(res?.results || null);
+      setImportStatus('success');
+    } catch (err) {
+      timersRef.current.forEach(t => clearTimeout(t));
+      setImportStatus('error');
+      setImportError(err.message || 'Terjadi kesalahan saat menyimpan data ke database.');
+    }
+  }, [data, onConfirm, payload]);
 
   const counts = useMemo(() => ({
     distribusi: data.distribusi.length,
@@ -288,104 +362,119 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
       position: 'fixed', inset: 0, zIndex: 1000,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
+      padding: '16px',
     }}>
-      <div style={{
-        width: 'min(96vw, 1200px)', maxHeight: '90vh',
-        display: 'flex', flexDirection: 'column',
-        background: 'var(--bg-surface, #fff)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 20, overflow: 'hidden',
-        boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
-      }}>
-
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>
-              📋 Preview Data Import
-            </h2>
-            <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
-              Periksa dan edit data sebelum disimpan ke database. Klik sel untuk mengedit.
-            </p>
-          </div>
-          <button onClick={onClose} disabled={importing} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--text-muted)', padding: '4px 8px' }}>✕</button>
-        </div>
-
-        {warnings?.length > 0 && (
-          <div style={{ padding: '10px 24px', background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)', flexShrink: 0, maxHeight: '80px', overflowY: 'auto' }}>
-            {warnings.map((w, i) => (
-              <p key={i} style={{ margin: '2px 0', fontSize: 11, color: '#92400E' }}>⚠️ {w}</p>
-            ))}
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
-          {TABS.map(tab => {
-            const active = activeTab === tab.id;
-            return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
-                padding: '10px 18px', fontSize: 12, fontWeight: active ? 800 : 600, cursor: 'pointer',
-                background: active ? tab.bgColor : 'transparent',
-                color: active ? tab.color : 'var(--text-muted)',
-                border: 'none', borderBottom: active ? `2.5px solid ${tab.color}` : '2.5px solid transparent',
-                transition: 'all 0.15s', display: 'flex', alignItems: 'center', gap: 6,
-              }}>
-                {tab.label}
-                <span style={{
-                  fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 20,
-                  background: active ? tab.color : 'var(--bg-elevated)',
-                  color: active ? '#fff' : 'var(--text-muted)',
-                }}>
-                  {counts[tab.id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <DataTable
-            rows={rows}
-            cols={cols}
-            tabId={activeTab}
-            tabColor={activeTabDef?.color}
-            onUpdateRow={(rowIdx, colKey, val) => handleUpdateRow(activeTab, rowIdx, colKey, val)}
-          />
-        </div>
-
+      {importStatus !== 'idle' ? (
+        <ImportProgressBar
+          progress={progress}
+          currentStep={currentStep}
+          isSuccess={importStatus === 'success'}
+          error={importError}
+          result={importResult}
+          onClose={importStatus === 'success' ? onClose : () => setImportStatus('idle')}
+          onRetry={handleConfirm}
+        />
+      ) : (
         <div style={{
-          padding: '12px 24px', borderTop: '1px solid var(--border-subtle)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'var(--bg-surface)', flexShrink: 0,
+          width: 'min(96vw, 1200px)', maxHeight: '90vh',
+          display: 'flex', flexDirection: 'column',
+          background: 'var(--bg-surface, #fff)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 20, overflow: 'hidden',
+          boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
         }}>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi · <strong>{counts.buruanSae}</strong> buruan SAE · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
+
+          <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>
+                📋 Preview Data Import
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
+                Periksa dan edit data sebelum disimpan ke database. Klik sel untuk mengedit.
+              </p>
+            </div>
+            <button onClick={onClose} disabled={importing} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--text-muted)', padding: '4px 8px' }}>✕</button>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={onClose} disabled={importing} style={{
-              padding: '8px 20px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-              background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)', opacity: importing ? 0.5 : 1,
-            }}>
-              Batal
-            </button>
-            <button type="button" onClick={handleConfirm} disabled={importing} style={{
-              padding: '8px 24px', borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: 'pointer',
-              background: importing ? 'rgba(59,130,246,0.5)' : '#3B82F6',
-              color: '#fff', border: 'none',
-              display: 'flex', alignItems: 'center', gap: 8,
-              opacity: importing ? 0.75 : 1,
-            }}>
-              {importing && (
-                <svg style={{ animation: 'spin 1s linear infinite', width: 14, height: 14 }} fill="none" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" />
-                  <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" opacity="0.75" />
-                </svg>
-              )}
-              {importing ? 'Mengimpor...' : '✅ Import ke Database'}
-            </button>
+
+          {warnings?.length > 0 && (
+            <div style={{ padding: '10px 24px', background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)', flexShrink: 0, maxHeight: '80px', overflowY: 'auto' }}>
+              {warnings.map((w, i) => (
+                <p key={i} style={{ margin: '2px 0', fontSize: 11, color: '#92400E' }}>⚠️ {w}</p>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
+            {TABS.map(tab => {
+              const active = activeTab === tab.id;
+              return (
+                <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
+                  padding: '10px 18px', fontSize: 12, fontWeight: active ? 800 : 600, cursor: 'pointer',
+                  background: active ? tab.bgColor : 'transparent',
+                  color: active ? tab.color : 'var(--text-muted)',
+                  border: 'none', borderBottom: active ? `2.5px solid ${tab.color}` : '2.5px solid transparent',
+                  transition: 'all 0.15s', display: 'flex', alignItems: 'center', gap: 6,
+                }}>
+                  {tab.label}
+                  <span style={{
+                    fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 20,
+                    background: active ? tab.color : 'var(--bg-elevated)',
+                    color: active ? '#fff' : 'var(--text-muted)',
+                  }}>
+                    {counts[tab.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <DataTable
+              rows={rows}
+              cols={cols}
+              tabId={activeTab}
+              tabColor={activeTabDef?.color}
+              page={tabPages[activeTab] || 0}
+              onPageChange={handlePageChange}
+              onUpdateRow={(rowIdx, colKey, val) => handleUpdateRow(activeTab, rowIdx, colKey, val)}
+            />
+          </div>
+
+          <div style={{
+            padding: '12px 24px', borderTop: '1px solid var(--border-subtle)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            background: 'var(--bg-surface)', flexShrink: 0,
+          }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi · <strong>{counts.buruanSae}</strong> buruan SAE · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="button" onClick={onClose} disabled={importing} style={{
+                padding: '8px 20px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)', opacity: importing ? 0.5 : 1,
+              }}>
+                Batal
+              </button>
+              <button type="button" onClick={handleConfirm} disabled={importing} style={{
+                padding: '8px 24px', borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: 'pointer',
+                background: importing ? 'rgba(59,130,246,0.5)' : '#3B82F6',
+                color: '#fff', border: 'none',
+                display: 'flex', alignItems: 'center', gap: 8,
+                opacity: importing ? 0.75 : 1,
+              }}>
+                {importing && (
+                  <svg style={{ animation: 'spin 1s linear infinite', width: 14, height: 14 }} fill="none" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+                    <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" opacity="0.75" />
+                  </svg>
+                )}
+                {importing ? 'Mengimpor...' : '✅ Import ke Database'}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );

@@ -4,6 +4,7 @@
 // 3. Memasangkan id_sppg tersebut ke data Sasaran (Sekolah) lalu upsert ke tabel sasaran
 
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
+const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
 
 function parseBoolean(val) {
   if (val === null || val === undefined) return true;
@@ -45,14 +46,29 @@ exports.process = async (client, rows) => {
 
   const uniqueSPPG = Array.from(sppgMap.values());
   let sppgInserted = 0, sppgUpdated = 0;
-
-  // 2. Upsert SPPG dan simpan pemetaan id_sppg
   const sppgIdMap = new Map();
 
-  for (const sppg of uniqueSPPG) {
+  // 2. Batch Upsert SPPG dalam chunk 50 data per query
+  const sppgChunks = chunkArray(uniqueSPPG, 50);
+  for (const chunk of sppgChunks) {
+    const rowsData = chunk.map(sppg => [
+      sppg.id_kelurahan || null,
+      sppg.nama,
+      sppg.nama_kepala || null,
+      sppg.alamat || sppg.nama,
+      sppg.latitude != null && !isNaN(sppg.latitude) ? parseFloat(sppg.latitude) : null,
+      sppg.longitude != null && !isNaN(sppg.longitude) ? parseFloat(sppg.longitude) : null,
+      true, // isactive
+      sppg.nama_yayasan || null,
+      sppg.email_kepala || null,
+      sppg.nohp_kepala || null,
+    ]);
+
+    const { valuesClause, params } = buildMultiRowValues(rowsData);
+
     const res = await client.query(`
       INSERT INTO sppg (id_kelurahan, nama, nama_kepala, alamat, latitude, longitude, isactive, nama_yayasan, email_kepala, nohp_kepala)
-      VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9)
+      VALUES ${valuesClause}
       ON CONFLICT (lower(TRIM(BOTH FROM nama))) WHERE datedeleted IS NULL
       DO UPDATE SET
         id_kelurahan  = EXCLUDED.id_kelurahan,
@@ -64,33 +80,27 @@ exports.process = async (client, rows) => {
         email_kepala  = COALESCE(EXCLUDED.email_kepala, sppg.email_kepala),
         nohp_kepala   = COALESCE(EXCLUDED.nohp_kepala, sppg.nohp_kepala),
         statuschangedat = NOW()
-      RETURNING id_sppg, (xmax = 0) AS is_insert
-    `, [
-      sppg.id_kelurahan || null,
-      sppg.nama,
-      sppg.nama_kepala || null,
-      sppg.alamat || sppg.nama,
-      sppg.latitude != null && !isNaN(sppg.latitude) ? sppg.latitude : null,
-      sppg.longitude != null && !isNaN(sppg.longitude) ? sppg.longitude : null,
-      sppg.nama_yayasan || null,
-      sppg.email_kepala || null,
-      sppg.nohp_kepala || null,
-    ]);
+      RETURNING id_sppg, lower(TRIM(BOTH FROM nama)) AS match_key, (xmax = 0) AS is_insert
+    `, params);
 
-    sppgIdMap.set(sppg.nama.trim().toLowerCase(), res.rows[0].id_sppg);
-    if (res.rows[0].is_insert) sppgInserted++;
-    else sppgUpdated++;
+    for (const r of res.rows) {
+      sppgIdMap.set(r.match_key, r.id_sppg);
+      if (r.is_insert) sppgInserted++;
+      else sppgUpdated++;
+    }
   }
 
-  // 3 & 4. Siapkan data Sasaran dengan menyematkan id_sppg dari dapur pemasoknya
-  const sasaranRows = [];
+  // 3 & 4. Siapkan data Sasaran unik dengan menyematkan id_sppg dari dapur pemasoknya
+  const sasaranMap = new Map();
   rows.forEach(row => {
     if (!row.sasaran_nama || !row.sppg_nama) return;
     const sppgKey = row.sppg_nama.trim().toLowerCase();
     const id_sppg = sppgIdMap.get(sppgKey);
 
     if (id_sppg) {
-      sasaranRows.push({
+      // Deduplikasi baris sasaran yang identik dalam batch yang sama untuk menghindari bentrok ON CONFLICT DO UPDATE
+      const sasaranKey = `${id_sppg}_${row.sasaran_nama.trim().toLowerCase()}`;
+      sasaranMap.set(sasaranKey, {
         id_sppg,
         nama: row.sasaran_nama,
         alamat: row.sasaran_alamat,
@@ -104,12 +114,30 @@ exports.process = async (client, rows) => {
     }
   });
 
-  // 5. Upsert data Sasaran Sekolah
+  const uniqueSasaran = Array.from(sasaranMap.values());
   let sasaranInserted = 0, sasaranUpdated = 0;
-  for (const sasaran of sasaranRows) {
+
+  // 5. Batch Upsert data Sasaran Sekolah dalam chunk 100 data per query
+  const sasaranChunks = chunkArray(uniqueSasaran, 100);
+  for (const chunk of sasaranChunks) {
+    const rowsData = chunk.map(sasaran => [
+      sasaran.id_kelurahan || null,
+      sasaran.id_sppg,
+      null, // id_lokasi
+      sasaran.nama,
+      sasaran.alamat || sasaran.nama,
+      sasaran.latitude != null && !isNaN(sasaran.latitude) ? parseFloat(sasaran.latitude) : null,
+      sasaran.longitude != null && !isNaN(sasaran.longitude) ? parseFloat(sasaran.longitude) : null,
+      sasaran.jumlahporsi != null && !isNaN(sasaran.jumlahporsi) ? parseInt(sasaran.jumlahporsi, 10) : 0,
+      sasaran.isactive,
+      sasaran.tanggal_pemberian
+    ]);
+
+    const { valuesClause, params } = buildMultiRowValues(rowsData);
+
     const res = await client.query(`
       INSERT INTO sasaran (id_kelurahan, id_sppg, id_lokasi, nama, alamat, latitude, longitude, jumlahporsi, isactive, tanggal_pemberian)
-      VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ${valuesClause}
       ON CONFLICT (lower(TRIM(BOTH FROM nama)), id_sppg) WHERE datedeleted IS NULL
       DO UPDATE SET
         id_kelurahan      = EXCLUDED.id_kelurahan,
@@ -121,20 +149,12 @@ exports.process = async (client, rows) => {
         tanggal_pemberian = COALESCE(EXCLUDED.tanggal_pemberian, sasaran.tanggal_pemberian),
         statuschangedat   = NOW()
       RETURNING (xmax = 0) AS is_insert
-    `, [
-      sasaran.id_kelurahan || null,
-      sasaran.id_sppg,
-      sasaran.nama,
-      sasaran.alamat || sasaran.nama,
-      sasaran.latitude != null && !isNaN(sasaran.latitude) ? sasaran.latitude : null,
-      sasaran.longitude != null && !isNaN(sasaran.longitude) ? sasaran.longitude : null,
-      sasaran.jumlahporsi != null && !isNaN(sasaran.jumlahporsi) ? sasaran.jumlahporsi : 0,
-      sasaran.isactive,
-      sasaran.tanggal_pemberian
-    ]);
+    `, params);
 
-    if (res.rows[0]?.is_insert) sasaranInserted++;
-    else sasaranUpdated++;
+    for (const r of res.rows) {
+      if (r.is_insert) sasaranInserted++;
+      else sasaranUpdated++;
+    }
   }
 
   return {

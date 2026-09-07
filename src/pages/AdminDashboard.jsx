@@ -614,12 +614,11 @@ export default function AdminDashboard() {
     // Phase 3: kirim payload yang sudah diedit ke backend
     setImporting(true);
     try {
-      await importExcelToDb(editedPayload);
-      // Hanya tutup modal jika import BERHASIL
-      setImportPreview(null);
+      const res = await importExcelToDb(editedPayload);
+      return res;
     } catch (err) {
       // Error toast sudah ditangani oleh DataWarehouse.
-      // Modal TETAP TERBUKA agar user tahu import gagal dan bisa coba lagi.
+      throw err;
     } finally {
       setImporting(false);
     }
