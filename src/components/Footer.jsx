@@ -28,7 +28,7 @@ export default function Footer() {
               <img src="images/Sustain.png" className="h-12 w-auto object-contain" alt="Sustain Logo" />
             </a>
           </div>
-          <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>Versi Demo v2.1.0 &mdash; MBG Kota Bandung</p>
+          <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>v3.0.5-beta &mdash; MBG Kota Bandung</p>
         </div>
 
         <div className="flex space-x-8 text-xs font-semibold tracking-widest uppercase">
