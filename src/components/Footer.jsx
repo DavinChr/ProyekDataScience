@@ -15,6 +15,9 @@ export default function Footer() {
             <a href="https://www.unpar.ac.id/" target="_blank" rel="noopener noreferrer" title="Universitas Katolik Parahyangan" className="hover:opacity-80 transition-opacity">
               <img src="images/Unpar.png" className="h-12 w-auto object-contain" alt="UNPAR Logo" />
             </a>
+            <a href="https://informatika.unpar.ac.id/" target="_blank" rel="noopener noreferrer" title="Informatika UNPAR" className="hover:opacity-80 transition-opacity">
+              <img src="images/LogoInformatika2.jpg" className="h-12 w-auto object-contain" alt="Logo Informatika UNPAR" />
+            </a>
             <a href="https://dkpp-kota.bandung.go.id/" target="_blank" rel="noopener noreferrer" title="DKPP Kota Bandung" className="hover:opacity-80 transition-opacity">
               <img src="images/DKPP.png" className="h-12 w-auto object-contain" alt="DKPP Logo" />
             </a>

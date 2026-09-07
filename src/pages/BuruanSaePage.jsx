@@ -417,7 +417,7 @@ export default function BuruanSaePage() {
                       </span>
                       {/* Tooltip Hover Modern untuk Komoditas */}
                       {d.komoditas && (
-                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-2xl transition-all duration-300 pointer-events-none"
+                        <div className={`absolute left-1/2 -translate-x-1/2 ${i < 2 ? 'top-full mt-2' : 'bottom-full mb-2'} hidden group-hover:block z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-2xl transition-all duration-300 pointer-events-none`}
                           style={{
                             background: 'rgba(255, 255, 255, 0.95)',
                             backdropFilter: 'blur(8px)',
@@ -425,10 +425,21 @@ export default function BuruanSaePage() {
                             boxShadow: '0 10px 25px -5px rgba(34,197,94,0.1), 0 8px 10px -6px rgba(34,197,94,0.1)'
                           }}>
                           {/* Segitiga Tooltip */}
-                          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-[6px] border-transparent"
-                            style={{ borderTopColor: 'rgba(34,197,94,0.3)' }}></div>
-                          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[2px] border-[5px] border-transparent"
-                            style={{ borderTopColor: 'rgba(255,255,255,0.95)' }}></div>
+                          {i < 2 ? (
+                            <>
+                              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-[-1px] border-[6px] border-transparent"
+                                style={{ borderBottomColor: 'rgba(34,197,94,0.3)' }}></div>
+                              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-[-2px] border-[5px] border-transparent"
+                                style={{ borderBottomColor: 'rgba(255,255,255,0.95)' }}></div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-[6px] border-transparent"
+                                style={{ borderTopColor: 'rgba(34,197,94,0.3)' }}></div>
+                              <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[2px] border-[5px] border-transparent"
+                                style={{ borderTopColor: 'rgba(255,255,255,0.95)' }}></div>
+                            </>
+                          )}
 
                           <p className="font-bold text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}>
                             <span>🌿</span> Komoditas Utama
