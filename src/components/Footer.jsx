@@ -12,6 +12,9 @@ export default function Footer() {
         <div className="text-center md:text-left">
           <p className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Hasil Kerja sama antara :</p>
           <div className="flex items-center justify-center md:justify-start space-x-3 mb-4 flex-wrap gap-y-3">
+            <a href="https://www.unpar.ac.id/" target="_blank" rel="noopener noreferrer" title="Universitas Katolik Parahyangan" className="hover:opacity-80 transition-opacity">
+              <img src="images/Unpar.png" className="h-12 w-auto object-contain" alt="UNPAR Logo" />
+            </a>
             <a href="https://dkpp-kota.bandung.go.id/" target="_blank" rel="noopener noreferrer" title="DKPP Kota Bandung" className="hover:opacity-80 transition-opacity">
               <img src="images/DKPP.png" className="h-12 w-auto object-contain" alt="DKPP Logo" />
             </a>
