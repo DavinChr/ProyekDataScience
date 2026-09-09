@@ -152,16 +152,18 @@ export default function LoginPage() {
           {/* Logo & Title */}
           <div className="flex flex-col items-center mb-8">
             <div className="relative mb-5">
+              {/* B4 FIX: tambah track border untuk spinner agar tidak flat */}
               <div className="absolute inset-0 w-24 h-24 rounded-full animate-spin"
                 style={{
-                  border: '2px solid transparent',
+                  border: '2px solid rgba(7,30,73,0.12)',
                   borderTopColor: 'var(--accent-blue)',
                   animationDuration: '4s',
                   margin: '-4px',
                 }} />
+              {/* C3 FIX: var(--bg-elevated) agar adaptif di dark mode */}
               <div className="w-20 h-20 rounded-full flex items-center justify-center"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(7,30,73,0.1), rgba(7,30,73,0.05))',
+                  background: 'var(--bg-elevated)',
                   border: '2px solid var(--border-subtle)',
                   color: 'var(--accent-blue)',
                 }}>
@@ -263,10 +265,11 @@ export default function LoginPage() {
               )}
 
               {/* Submit button */}
+              {/* S3 FIX: py-4 → py-3.5, tidak overwhelming */}
               <button
                 type="submit"
                 disabled={isLoading || showSuccess}
-                className="w-full py-4 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-2"
+                className="w-full py-3.5 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-2"
                 style={{
                   background: showSuccess
                     ? 'linear-gradient(135deg, #22c55e, #16a34a)'
@@ -392,9 +395,9 @@ export default function LoginPage() {
                   opacity: isLoading ? 0.8 : 1,
                 }}
               >
-                {/* Shimmer effect */}
+                {/* #14 FIX: shimmer duration-700 → duration-400, tidak terlalu lambat */}
                 {!isLoading && !showSuccess && (
-                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-400"
                     style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
                 )}
 

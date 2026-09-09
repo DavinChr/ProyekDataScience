@@ -45,7 +45,8 @@ export default function Hero() {
   return (
     <section className="w-[90%] max-w-7xl mx-auto min-h-[70vh] flex flex-col md:flex-row items-center justify-between gap-12 py-12" id="home">
       <div className="md:w-1/2 space-y-6">
-        <h1 className="font-playfair text-5xl md:text-7xl leading-tight" style={{ color: 'var(--text-primary)' }}>
+        {/* T1 FIX: tracking-tight untuk display text besar — Apple §15: negative tracking sebanding ukuran */}
+        <h1 className="font-playfair text-5xl md:text-7xl leading-tight tracking-tight" style={{ color: 'var(--text-primary)' }}>
           MBG <span className="text-bgn-green italic block mt-2">Kota Bandung</span>
         </h1>
         <div className="w-24 h-1 bg-bgn-green"></div>

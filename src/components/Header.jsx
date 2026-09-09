@@ -57,15 +57,17 @@ export default function Header() {
 
   return (
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-400 ${scrolled ? 'glass-header py-3 shadow-md border-b border-[var(--border-subtle)]' : 'bg-transparent py-5'
-        }`}
+      className={`fixed top-0 w-full z-50 transition-[background,padding,border,box-shadow] duration-200 ease-out ${
+        scrolled ? 'glass-header py-3 shadow-md border-b border-[var(--border-subtle)]' : 'bg-transparent py-5'
+      }`}
     >
       <div className="max-w-7xl mx-auto px-3 flex items-center justify-between">
 
         {/* Bagian Kiri: Identitas Logo */}
         <div className="flex-1 flex items-center justify-start min-w-0">
           <button onClick={() => scrollTo('home')} className="flex items-center gap-4 group" style={{ marginLeft: '-8px' }}>
-            <img src="/images/KotaBandung.png" alt="Logo Kota Bandung" className="w-12 h-12 md:w-14 md:h-14 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3" />
+            {/* #10 FIX: hapus rotate-3 — rotasi logo institusi tidak profesional */}
+            <img src="/images/KotaBandung.png" alt="Logo Kota Bandung" className="w-12 h-12 md:w-14 md:h-14 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105" />
             <div className="flex flex-col text-left">
               <span className="font-playfair text-lg md:text-xl font-black tracking-wide leading-tight transition-colors duration-300 group-hover:text-[var(--gold)]" style={{ color: 'var(--text-primary)' }}>
                 SKB GEO MBG
@@ -78,19 +80,12 @@ export default function Header() {
         </div>
 
         {/* Bagian Tengah: Menu Desktop */}
+        {/* #9 FIX: nav hover pakai CSS hover:, bukan JS onMouseEnter/Leave */}
         <nav className="hidden md:flex flex-none items-center justify-center gap-8 px-4">
           {NAV_ITEMS.map(({ id, label }) => (
             <button key={id} onClick={() => scrollTo(id)}
-              className="text-sm font-black uppercase tracking-widest transition-all duration-300"
-              style={{ color: scrolled ? 'var(--text-primary)' : 'var(--text-muted)' }}
-              onMouseEnter={e => {
-                e.target.style.color = 'var(--gold)';
-                e.target.style.transform = 'translateY(-1px)';
-              }}
-              onMouseLeave={e => {
-                e.target.style.color = scrolled ? 'var(--text-primary)' : 'var(--text-muted)';
-                e.target.style.transform = 'translateY(0)';
-              }}>
+              className="text-sm font-black uppercase tracking-widest transition-[color,transform] duration-200 ease-out hover:text-[var(--gold)] hover:-translate-y-px"
+              style={{ color: scrolled ? 'var(--text-primary)' : 'var(--text-muted)' }}>
               {label}
             </button>
           ))}
@@ -163,9 +158,14 @@ export default function Header() {
         </div>
       </div>
 
-      {/* menu mobile */}
+      {/* #8: Mobile menu dengan entrance animation — translateY + opacity */}
       {menuOpen && (
-        <div className="md:hidden px-6 pt-2 pb-4 space-y-1 glass-card mx-4 mt-2 rounded-2xl">
+        <div
+          className="md:hidden px-6 pt-2 pb-4 space-y-1 glass-card mx-4 mt-2 rounded-2xl"
+          style={{
+            animation: 'slideInUp 0.2s cubic-bezier(0.23,1,0.32,1) forwards',
+          }}
+        >
           {NAV_ITEMS.map(({ id, label }) => (
             <button key={id} onClick={() => scrollTo(id)}
               className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-colors"

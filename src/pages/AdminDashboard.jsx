@@ -115,7 +115,8 @@ function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Keti
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
           background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
           borderRadius: 10, marginTop: 2, padding: 4,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.18)', maxHeight: 220, overflowY: 'auto',
+          /* B3 FIX: single shadow \u2192 layered shadow, tidak terasa plastik */
+          boxShadow: '0 4px 6px rgba(0,0,0,0.07), 0 10px 24px rgba(0,0,0,0.12)', maxHeight: 220, overflowY: 'auto',
           listStyle: 'none',
         }}>
           {filtered.map((item, i) => (
@@ -267,7 +268,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
 
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+      {/* #2: modal-enter — fade-in + scale entrance */}
+      <div className="modal-enter w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
         <h2 className="text-lg font-bold mb-6" style={{ color: 'var(--text-primary)' }}>
           {initial ? 'Edit' : 'Tambah'} {type}
         </h2>
@@ -1614,7 +1616,8 @@ export default function AdminDashboard() {
       {/* Modal Log Riwayat Impor */}
       {showImportLog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div className="rounded-2xl w-full max-w-3xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '80vh' }}>
+          {/* #2: modal-enter — fade-in + scale entrance */}
+          <div className="modal-enter rounded-2xl w-full max-w-3xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '80vh' }}>
             <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Log Riwayat Impor Data</h3>

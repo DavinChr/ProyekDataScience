@@ -6,8 +6,23 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Light Mode*/
+/* ============================================================
+   CSS ANIMATION & TIMING TOKENS — #12 audit
+   Semua easing/duration merujuk ke sini agar konsisten.
+   ============================================================ */
 :root {
+  /* Durasi */
+  --dur-fast:    120ms;
+  --dur-base:    200ms;
+  --dur-modal:   220ms;
+  --dur-toast:   300ms;
+  --dur-toast-exit: 150ms;
+
+  /* Easing — strong ease-out (Apple: critically damped, no bounce) */
+  --ease-ui:     cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out:    cubic-bezier(0.0, 0.0, 0.2, 1);
+  --ease-in:     cubic-bezier(0.4, 0.0, 1, 1);
+
   /* Surface & Background */
   --bg-base: #F4F8FB;
   --bg-surface: #FFFFFF;
@@ -87,14 +102,23 @@ html.dark body {
   background-image: none;
 }
 
-/* Glassmorphism Cards */
+/* ============================================================
+   GLASSMORPHISM — Apple §12: materials & depth
+   bright top-edge = light catching the glass surface (B1 fix)
+   ============================================================ */
 .glass-card {
   background: var(--bg-glass);
   backdrop-filter: blur(14px) saturate(160%);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid var(--border-subtle);
+  /* B1: bright top-edge — light catching the glass from above */
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  transition: background var(--dur-base) ease, box-shadow var(--dur-base) ease;
+}
+
+html.dark .glass-card {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .glass-card:hover {
@@ -109,48 +133,84 @@ html.dark body {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: background 0.3s ease, border 0.3s ease, transform 0.35s cubic-bezier(.22, .68, 0, 1.2), opacity 0.25s ease;
+  /* #3 FIX: hapus bounce easing (.22,.68,0,1.2), ganti ke smooth strong ease-out */
+  transition: background var(--dur-base) ease, border var(--dur-base) ease,
+              transform 0.25s var(--ease-ui), opacity var(--dur-base) ease;
 }
 
-/* Keyframe Animation */
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
 @keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(32px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-32px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-32px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* #2: Modal entrance — Apple §7: anchored origin, scale from 0.96 */
+@keyframes modalEnter {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ============================================================
+   ANIMATION CLASSES
+   ============================================================ */
+
+/* #3 FIX: panel-enter — smooth strong ease-out, no bounce */
 .panel-enter {
-  animation: slideInLeft 0.35s cubic-bezier(.22, .68, 0, 1.2) forwards;
+  animation: slideInLeft 0.28s var(--ease-ui) forwards;
+}
+
+/* #7 FIX: count-enter — snappier ease-out, 0.4s */
+.count-enter {
+  animation: countUp 0.4s var(--ease-ui) forwards;
+}
+
+/* Modal entrance class — apply ke div wrapper utama setiap modal */
+.modal-enter {
+  animation: modalEnter var(--dur-modal) var(--ease-ui) forwards;
+}
+
+/* ============================================================
+   GLOBAL INTERACTION RULES
+   ============================================================ */
+
+/* F4 / #11: Button press feedback — Apple §1: respond on pointer-down instantly */
+button:not(:disabled):active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+/* F1: Keyboard focus ring — visibility tanpa mengorbankan estetika */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(7, 30, 73, 0.15);
+  border-color: var(--accent-blue) !important;
+  transition: box-shadow var(--dur-base) ease, border-color var(--dur-base) ease;
+}
+
+html.dark input:focus-visible,
+html.dark select:focus-visible,
+html.dark textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+  border-color: #3b82f6 !important;
 }
 
 /* Override MapLibre Popup */
@@ -177,22 +237,6 @@ html.dark body {
 ::-webkit-scrollbar-thumb {
   background: var(--text-muted);
   border-radius: 99px;
-}
-
-@keyframes countUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.count-enter {
-  animation: countUp 0.6s ease forwards;
 }
 
 .glass-header {
@@ -245,7 +289,7 @@ html.dark .login-orb-3 {
 /* Navigation Link */
 .footer-link {
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color var(--dur-base) ease;
 }
 
 .footer-link:hover {
@@ -254,14 +298,16 @@ html.dark .login-orb-3 {
 
 .lihat-data-link {
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color var(--dur-base) ease;
 }
 
 .lihat-data-link:hover {
   color: var(--accent-blue);
 }
 
-/* Contrast Optimization Dark Mode (WCAG AA/AAA) */
+/* ============================================================
+   DARK MODE CONTRAST OPTIMIZATION (WCAG AA/AAA)
+   ============================================================ */
 
 /* Primary Blue Accent Button */
 html.dark .btn-primary,
@@ -378,4 +424,43 @@ html.dark .role-badge {
   height: 10px;
   border-radius: 50%;
   display: inline-block;
+}
+
+/* ============================================================
+   ACCESSIBILITY — Apple §14: Reduced Motion & Transparency
+   ============================================================ */
+
+/* #5: prefers-reduced-motion — cross-fade, not slide/spring/scale */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .panel-enter,
+  .modal-enter,
+  .count-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+}
+
+/* prefers-reduced-transparency — solid surfaces for accessibility */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .floating-panel,
+  .glass-header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-surface) !important;
+  }
 }

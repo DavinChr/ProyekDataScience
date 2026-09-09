@@ -55,3 +55,15 @@ server/storage/*
 
 # Folder generate
 dist/
+
+# Firebase
+firebase-service-account.json
+
+# agents
+.agents
+.agents-env
+.claude
+
+# audit
+animation_audit.md
+visual_polish_audit.md
