@@ -417,7 +417,7 @@ export default function BuruanSaePage() {
                       </span>
                       {/* Tooltip Hover Modern untuk Komoditas */}
                       {d.komoditas && (
-                        <div className={`absolute left-1/2 -translate-x-1/2 ${i < 2 ? 'top-full mt-2' : 'bottom-full mb-2'} hidden group-hover:block z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-2xl transition-all duration-300 pointer-events-none`}
+                        <div className={`absolute left-1/2 -translate-x-1/2 ${i < 2 ? 'top-full mt-2' : 'bottom-full mb-2'} opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-[999] w-max max-w-[280px] p-3 rounded-xl shadow-xl pointer-events-none`}
                           style={{
                             background: 'rgba(255, 255, 255, 0.95)',
                             backdropFilter: 'blur(8px)',

@@ -69,17 +69,23 @@ function ToastItem({ toast, onRemove }) {
 
   const handleClose = () => {
     setExiting(true);
-    setTimeout(() => onRemove(toast.id), 300);
+    // #4 FIX: exit lebih cepat (150ms) vs enter (300ms) — asymmetric timing
+    setTimeout(() => onRemove(toast.id), 150);
   };
 
   return (
     <div
-      className="flex items-start gap-3 px-4 py-3 rounded-2xl shadow-2xl max-w-sm transition-all duration-300"
+      className="flex items-start gap-3 px-4 py-3 rounded-2xl max-w-sm"
       style={{
         background: style.bg,
         border: `1px solid ${style.border}`,
         backdropFilter: 'blur(16px)',
         color: style.color,
+        /* B5 FIX: shadow-2xl terlalu dramatis — layered shadow lebih halus */
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.1)',
+        /* #13 FIX: specific properties, not transition-all */
+        /* #4 FIX: enter 300ms ease-out, exit 150ms ease-in (asymmetric) */
+        transition: `transform ${exiting ? '150ms' : '300ms'} ${exiting ? 'ease-in' : 'ease-out'}, opacity ${exiting ? '150ms' : '300ms'} ${exiting ? 'ease-in' : 'ease-out'}`,
         transform: visible && !exiting ? 'translateX(0)' : 'translateX(120%)',
         opacity: visible && !exiting ? 1 : 0,
         pointerEvents: 'auto',

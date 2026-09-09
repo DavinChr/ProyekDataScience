@@ -73,7 +73,8 @@ export default function ProfilePage() {
       {/* Kartu Informasi Profil Akun */}
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black"
+          {/* S4 FIX: text-xl → text-2xl untuk proporsi yang lebih pas di container */}
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-black"
             style={{ background: 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))', color: '#fff' }}>
             {(user?.nama || user?.username || '?')[0].toUpperCase()}
           </div>
@@ -93,7 +94,14 @@ export default function ProfilePage() {
 
       {/* Kartu Ubah Kata Sandi */}
       <div className="glass-card rounded-2xl p-6">
-        <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>🔐 Ubah Password</h3>
+        {/* T4 FIX: ganti emoji 🔐 dengan SVG LockIcon — inkonsisten dengan design system */}
+        <h3 className="text-sm font-bold mb-1 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          Ubah Password
+        </h3>
         <p className="text-xs mb-5" style={{ color: 'var(--text-muted)' }}>
           Pastikan password baru Anda minimal 8 karakter dan tidak mudah ditebak.
         </p>
@@ -105,7 +113,17 @@ export default function ProfilePage() {
               border: `1px solid ${status.type === 'success' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
               color: status.type === 'success' ? '#16a34a' : '#ef4444',
             }}>
-            {status.type === 'success' ? '✓' : '✕'} {status.msg}
+            {/* F3 FIX: SVG icons menggantikan unicode ✓/✕ */}
+            {status.type === 'success' ? (
+              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+            ) : (
+              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            )}
+            {status.msg}
           </div>
         )}
 

@@ -162,17 +162,20 @@ export default function MapSection({ isAdmin = false }) {
   const [selectedId, setSelectedId] = useState(null);
   const [relatedIds, setRelatedIds] = useState(new Set());
   const [distributionLines, setDistributionLines] = useState(null);
-  const [expanded, setExpanded] = useState(false);
   const [hoverInfo, setHoverInfo] = useState(null);
 
-  useEffect(() => {
-    if (mapRef.current) {
-      const t = setTimeout(() => mapRef.current?.resize(), 80);
-      return () => clearTimeout(t);
-    }
-  }, [expanded]);
-
-  const toggleExpand = useCallback(() => setExpanded(p => !p), []);
+  // Refresh Map handler — Apple §1: respond to action with immediate visual feedback
+  const handleRefreshMap = useCallback(() => {
+    if (!mapRef.current) return;
+    mapRef.current.flyTo({
+      center: [107.6191, -6.9175],
+      zoom: 11.5,
+      pitch: 25,
+      duration: 800,
+      essential: true,
+    });
+    setTimeout(() => mapRef.current?.resize(), 50);
+  }, []);
 
   useEffect(() => {
     if (dataVersion === 0 || !mapRef.current) return;
@@ -488,8 +491,7 @@ export default function MapSection({ isAdmin = false }) {
   return (
     <div
       ref={wrapperRef}
-      className={`relative font-sans ${expanded ? 'fixed inset-0 z-[9999]' : 'w-full h-full rounded-[2rem] overflow-hidden'}`}
-      style={expanded ? { transition: 'none' } : {}}
+      className="relative font-sans w-full h-full rounded-[2rem] overflow-hidden"
     >
       <Map
         ref={mapRef}
@@ -647,15 +649,37 @@ export default function MapSection({ isAdmin = false }) {
         </div>
       </div>
 
-      {/* Expand toggle */}
-      <button onClick={toggleExpand}
-        className="absolute top-4 right-4 z-20 w-9 h-9 rounded-xl flex items-center justify-center transition-all"
-        style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
-        title={expanded ? 'Minimize' : 'Fullscreen'}>
-        {expanded
-          ? <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          : <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" /></svg>
-        }
+      {/* Refresh Map button — menggantikan fullscreen buggy (blank putih).
+           Apple §7: spatial consistency — tetap di top-right, origin sama.
+           Apple §1: respond segera pada click (flyTo immediate feedback).
+           Apple §12: glass material dengan bright top-edge. */}
+      <button
+        onClick={handleRefreshMap}
+        className="absolute top-4 right-4 z-20 w-9 h-9 rounded-xl flex items-center justify-center transition-[background,box-shadow] duration-200 ease-out"
+        style={{
+          background: 'var(--bg-glass)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+          border: '1px solid var(--border-subtle)',
+          borderTop: '1px solid rgba(255,255,255,0.22)',
+          color: 'var(--text-secondary)',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+        }}
+        title="Refresh & Reset Tampilan Peta"
+        onMouseEnter={e => {
+          e.currentTarget.style.background = 'var(--bg-glass-hover)';
+          e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.12)';
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.background = 'var(--bg-glass)';
+          e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+        }}
+      >
+        {/* Refresh icon */}
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
       </button>
 
       {/**

@@ -12,6 +12,130 @@ const ROLE_COLORS = {
   'Guest': '#9CA3AF',
 };
 
+// SVG Icons standar & profesional (menggantikan emotikon agar konsisten dan maintainable)
+const EyeIcon = ({ show, className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    {show ? (
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+    ) : (
+      <>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+      </>
+    )}
+  </svg>
+);
+
+const RefreshIcon = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+  </svg>
+);
+
+const CopyIcon = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+  </svg>
+);
+
+const CheckIcon = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+  </svg>
+);
+
+const KeyIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+  </svg>
+);
+
+const UserPlusIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+  </svg>
+);
+
+const InfoIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const CloseIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+  </svg>
+);
+
+const CheckCircleIcon = ({ className = 'w-5 h-5' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const ShieldIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+  </svg>
+);
+
+const DatabaseIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+  </svg>
+);
+
+const AlertCircleIcon = ({ className = 'w-3.5 h-3.5' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+  </svg>
+);
+
+// Generator password acak yang kuat, mudah dibaca, dan bebas karakter ambigu
+function generateStrongPassword(length = 10) {
+  const lowercase = 'abcdefghjkmnpqrstuvwxyz';
+  const uppercase = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const numbers = '23456789';
+  const symbols = '!@#$%&*';
+  const allChars = lowercase + uppercase + numbers + symbols;
+
+  // Pastikan mengandung minimal 2 uppercase, 2 lowercase, 2 angka, 1 simbol
+  const result = [
+    uppercase[Math.floor(Math.random() * uppercase.length)],
+    uppercase[Math.floor(Math.random() * uppercase.length)],
+    lowercase[Math.floor(Math.random() * lowercase.length)],
+    lowercase[Math.floor(Math.random() * lowercase.length)],
+    numbers[Math.floor(Math.random() * numbers.length)],
+    numbers[Math.floor(Math.random() * numbers.length)],
+    symbols[Math.floor(Math.random() * symbols.length)],
+  ];
+
+  while (result.length < length) {
+    result.push(allChars[Math.floor(Math.random() * allChars.length)]);
+  }
+
+  // Fisher-Yates shuffle
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result.join('');
+}
+
 export default function UserManagementPage() {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'audit' | 'backup'
@@ -26,10 +150,17 @@ export default function UserManagementPage() {
   const [resetModalUser, setResetModalUser] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [resetting, setResetting] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(true);
 
   const [createModal, setCreateModal] = useState(false);
   const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'Admin' });
   const [creating, setCreating] = useState(false);
+  const [showNewUserPassword, setShowNewUserPassword] = useState(true);
+
+  // KREDENSIAL SUKSES (UNTUK DISALIN KE USER)
+  const [createdAccountModal, setCreatedAccountModal] = useState(null); // { username, password, role, email, isReset }
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
 
   // AUDIT LOG STATE
   const [auditLogs, setAuditLogs] = useState([]);
@@ -94,6 +225,42 @@ export default function UserManagementPage() {
     else if (activeTab === 'backup') fetchSnapshots();
   }, [activeTab, fetchUsers, fetchAuditLogs, fetchSnapshots]);
 
+  // MODAL OPENERS WITH AUTO-GENERATED PASSWORDS
+  const openCreateModal = () => {
+    const generated = generateStrongPassword(10);
+    setNewUser({ username: '', email: '', password: generated, role: 'Admin' });
+    setShowNewUserPassword(true);
+    setCreateModal(true);
+  };
+
+  const openResetModal = (user) => {
+    const generated = generateStrongPassword(10);
+    setResetModalUser(user);
+    setNewPassword(generated);
+    setShowResetPassword(true);
+  };
+
+  const copyCredentialsToClipboard = (username, password, role, email) => {
+    const loginUrl = `${window.location.origin}/login`;
+    const text = `Halo, berikut akses akun Anda untuk Sistem SPPG MBG:\n\n` +
+      `• Username : ${username}\n` +
+      `• Password : ${password}\n` +
+      `• Role     : ${role}\n` +
+      (email ? `• Email    : ${email}\n` : '') +
+      `• Login Di : ${loginUrl}\n\n` +
+      `Catatan: Password di atas adalah kata sandi sementara. Silakan simpan kredensial ini dan segera perbarui kata sandi Anda setelah berhasil login.`;
+
+    navigator.clipboard.writeText(text);
+    setCopiedCreds(true);
+    setTimeout(() => setCopiedCreds(false), 3000);
+  };
+
+  const copySingleField = (text, fieldName) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(fieldName);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
   // HANDLERS
   const handleResetPassword = async (e) => {
     e.preventDefault();
@@ -106,8 +273,18 @@ export default function UserManagementPage() {
         body: JSON.stringify({ targetUserId: resetModalUser.id_user, newPassword }),
       });
       setStatusMsg({ type: 'success', text: data.message });
+      const targetUser = resetModalUser;
+      const targetPw = newPassword;
       setResetModalUser(null);
       setNewPassword('');
+      // Tampilkan popup kredensial agar superadmin bisa langsung copy password baru
+      setCreatedAccountModal({
+        username: targetUser.username,
+        password: targetPw,
+        role: targetUser.role,
+        email: targetUser.email,
+        isReset: true,
+      });
     } catch (err) {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal reset password.' });
     } finally {
@@ -142,6 +319,14 @@ export default function UserManagementPage() {
       });
       setStatusMsg({ type: 'success', text: data.message });
       setCreateModal(false);
+      // Buka modal salin kredensial
+      setCreatedAccountModal({
+        username: newUser.username,
+        password: newUser.password,
+        role: newUser.role,
+        email: newUser.email,
+        isReset: false,
+      });
       setNewUser({ username: '', email: '', password: '', role: 'Admin' });
       fetchUsers();
     } catch (err) {
@@ -204,7 +389,8 @@ export default function UserManagementPage() {
       <div className="glass-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            👑 Dashboard Kontrol Sistem &amp; Admin
+            <ShieldIcon className="w-5 h-5 text-purple-400 flex-shrink-0" />
+            Dashboard Kontrol Sistem &amp; Admin
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
             Manajemen pengguna, audit log transparansi aktivitas, dan pemulihan snapshot database (PITR).
@@ -213,10 +399,11 @@ export default function UserManagementPage() {
 
         {activeTab === 'users' && (
           <button
-            onClick={() => setCreateModal(true)}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90"
+            onClick={openCreateModal}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90 shadow-md shadow-blue-500/20"
             style={{ background: 'var(--accent-blue)' }}>
-            ➕ Tambah User Baru
+            <UserPlusIcon className="w-4 h-4" />
+            <span>Tambah User Baru</span>
           </button>
         )}
 
@@ -226,7 +413,8 @@ export default function UserManagementPage() {
             disabled={creatingBackup}
             className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90"
             style={{ background: '#A855F7', opacity: creatingBackup ? 0.6 : 1 }}>
-            {creatingBackup ? 'Membuat Backup...' : '💾 Buat Snapshot Baru'}
+            <DatabaseIcon className="w-4 h-4" />
+            <span>{creatingBackup ? 'Membuat Backup...' : 'Buat Snapshot Baru'}</span>
           </button>
         )}
       </div>
@@ -239,17 +427,22 @@ export default function UserManagementPage() {
             border: `1px solid ${statusMsg.type === 'success' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
             color: statusMsg.type === 'success' ? '#16a34a' : '#ef4444',
           }}>
-          <span>{statusMsg.type === 'success' ? '✓' : '✕'} {statusMsg.text}</span>
-          <button onClick={() => setStatusMsg(null)} className="font-bold opacity-60 hover:opacity-100 ml-4">✕</button>
+          <span className="flex items-center gap-1.5">
+            {statusMsg.type === 'success' ? <CheckIcon className="w-3.5 h-3.5" /> : <CloseIcon className="w-3.5 h-3.5" />}
+            {statusMsg.text}
+          </span>
+          <button onClick={() => setStatusMsg(null)} className="font-bold opacity-60 hover:opacity-100 ml-4">
+            <CloseIcon className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {/* Sub-Nav Tabs */}
       <div className="flex items-center gap-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
         {[
-          { id: 'users', label: '👤 Manajemen User', count: users.length },
-          { id: 'audit', label: '📜 Riwayat Aktivitas (Audit Log)', count: auditLogs.length },
-          { id: 'backup', label: '💾 Backup & Restore (PITR)', count: snapshots.length, superOnly: true },
+          { id: 'users', label: 'Manajemen User', count: users.length },
+          { id: 'audit', label: 'Riwayat Aktivitas (Audit Log)', count: auditLogs.length },
+          { id: 'backup', label: 'Backup & Restore (PITR)', count: snapshots.length, superOnly: true },
         ].map(tab => (
           <button
             key={tab.id}
@@ -270,10 +463,11 @@ export default function UserManagementPage() {
         <div className="glass-card rounded-2xl p-6 overflow-auto">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             <div className="flex items-center gap-3 flex-1">
-              <input
-                type="text"
-                placeholder="🔍 Cari Username atau Email..."
-                value={search}
+                {/* C4 FIX: hapus emoji di placeholder */}
+                <input
+                  type="text"
+                  placeholder="Cari username atau email..."
+                  value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="px-3 py-2 rounded-xl text-xs w-full md:w-72"
                 style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -304,8 +498,9 @@ export default function UserManagementPage() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {/* T3 FIX: header kolom var(--text-muted) + tracking-wider — header harus recede, bukan menonjol */}
                   {['ID', 'Username', 'Email', 'Role', 'Status', 'First Login', 'Aksi'].map(h => (
-                    <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
+                    <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -339,21 +534,33 @@ export default function UserManagementPage() {
                             border: `1px solid ${u.isactive ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
                             opacity: u.id_user === currentUser?.id ? 0.5 : 1,
                           }}>
-                          {u.isactive ? '● Aktif' : '○ Suspend'}
+                          {/* F2 FIX: ganti unicode ●/○ dengan dot SVG — lebih scalable & konsisten */}
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-block w-1.5 h-1.5 rounded-full flex-shrink-0"
+                              style={{ background: u.isactive ? '#22c55e' : '#ef4444' }} />
+                            {u.isactive ? 'Aktif' : 'Suspend'}
+                          </span>
                         </button>
                       </td>
                       <td className="py-3 px-3">
                         {u.is_first_login ? (
-                          <span className="text-[10px] text-amber-400 font-bold">⚠️ Perlu Ganti PW</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-bold">
+                            <AlertCircleIcon className="w-3 h-3 flex-shrink-0" />
+                            <span>Perlu Ganti PW</span>
+                          </span>
                         ) : (
-                          <span className="text-[10px] text-emerald-400 font-medium">✓ Normal</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium">
+                            <CheckIcon className="w-3 h-3 flex-shrink-0" />
+                            <span>Normal</span>
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-3">
                         <button
-                          onClick={() => setResetModalUser(u)}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1">
-                          🔑 Reset PW
+                          onClick={() => openResetModal(u)}
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1.5">
+                          <KeyIcon className="w-3 h-3 flex-shrink-0" />
+                          <span>Reset PW</span>
                         </button>
                       </td>
                     </tr>
@@ -529,7 +736,8 @@ export default function UserManagementPage() {
       {/* AUDIT LOG DETAIL */}
       {selectedLogDetail && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 border shadow-2xl overflow-hidden" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+          {/* #2: modal-enter — fade-in + scale(0.96→1) entrance */}
+          <div className="modal-enter glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 border shadow-2xl overflow-hidden" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setSelectedLogDetail(null)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center"
@@ -615,7 +823,7 @@ export default function UserManagementPage() {
                     opacity: confirmInput === 'KONFIRMASI RESTORE' && !restoring ? 1 : 0.4,
                     cursor: confirmInput === 'KONFIRMASI RESTORE' ? 'pointer' : 'not-allowed',
                   }}>
-                  {restoring ? 'Proses Restore...' : '🚨 Eksekusi Restore'}
+                  {restoring ? 'Proses Restore...' : 'Eksekusi Restore'}
                 </button>
               </div>
             </form>
@@ -626,27 +834,55 @@ export default function UserManagementPage() {
       {/* RESET PASSWORD USER */}
       {resetModalUser && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-          <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+          {/* #2: modal-enter — fade-in + scale entrance */}
+          <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setResetModalUser(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center"
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
-              ✕
+              <CloseIcon className="w-4 h-4" />
             </button>
 
             <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              🔑 Reset Password — <span className="text-amber-400">{resetModalUser.username}</span>
+              <KeyIcon className="w-4 h-4 text-amber-400 flex-shrink-0" />
+              <span>Reset Password — <span className="text-amber-400">{resetModalUser.username}</span></span>
             </h3>
 
             <form onSubmit={handleResetPassword} className="space-y-4 pt-2">
               <div>
-                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Password Baru</label>
-                <input
-                  type="password" required placeholder="Minimal 6 karakter"
-                  value={newPassword} onChange={e => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>
+                    Password Baru
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNewPassword(generateStrongPassword(10))}
+                    className="text-[10px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                    <RefreshIcon className="w-3 h-3" />
+                    <span>Acak Password</span>
+                  </button>
+                </div>
+                <div className="relative flex items-center">
+                  <input
+                    type={showResetPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Minimal 6 karakter"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs font-mono focus:outline-none"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPassword(!showResetPassword)}
+                    title={showResetPassword ? 'Sembunyikan' : 'Tampilkan'}
+                    className="absolute right-3 p-1 text-gray-400 hover:text-gray-200 transition-colors">
+                    <EyeIcon show={showResetPassword} className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Password acak telah dibuatkan otomatis. Anda dapat mengacak ulang atau mengubahnya manual.
+                </p>
               </div>
 
               <div className="flex gap-2 pt-2">
@@ -660,7 +896,7 @@ export default function UserManagementPage() {
                   type="submit" disabled={resetting || newPassword.length < 6}
                   className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90"
                   style={{ background: 'var(--accent-blue)', opacity: resetting || newPassword.length < 6 ? 0.5 : 1 }}>
-                  {resetting ? 'Menyimpan...' : 'Reset Password'}
+                  {resetting ? 'Menyimpan...' : 'Reset & Salin'}
                 </button>
               </div>
             </form>
@@ -674,13 +910,14 @@ export default function UserManagementPage() {
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setCreateModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center"
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
-              ✕
+              <CloseIcon className="w-4 h-4" />
             </button>
 
             <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              ➕ Buat Akun Pengguna Baru
+              <UserPlusIcon className="w-4 h-4 text-blue-400 flex-shrink-0" />
+              <span>Buat Akun Pengguna Baru</span>
             </h3>
 
             <form onSubmit={handleCreateUser} className="space-y-3 pt-2">
@@ -719,13 +956,39 @@ export default function UserManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Password Awal</label>
-                <input
-                  type="password" required placeholder="Minimal 6 karakter"
-                  value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>
+                    Password Awal
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNewUser(prev => ({ ...prev, password: generateStrongPassword(10) }))}
+                    className="text-[10px] font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5 transition-colors">
+                    <RefreshIcon className="w-3 h-3" />
+                    <span>Acak Password</span>
+                  </button>
+                </div>
+                <div className="relative flex items-center">
+                  <input
+                    type={showNewUserPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Minimal 6 karakter"
+                    value={newUser.password}
+                    onChange={e => setNewUser({ ...newUser, password: e.target.value })}
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs font-mono focus:outline-none"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewUserPassword(!showNewUserPassword)}
+                    title={showNewUserPassword ? 'Sembunyikan' : 'Tampilkan'}
+                    className="absolute right-3 p-1 text-gray-400 hover:text-gray-200 transition-colors">
+                    <EyeIcon show={showNewUserPassword} className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Password kuat telah dibuat otomatis. Anda dapat mengacak ulang atau mengubahnya manual.
+                </p>
               </div>
 
               <div className="flex gap-2 pt-3">
@@ -736,13 +999,165 @@ export default function UserManagementPage() {
                   Batal
                 </button>
                 <button
-                  type="submit" disabled={creating}
+                  type="submit" disabled={creating || !newUser.username || !newUser.password}
                   className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90"
-                  style={{ background: 'var(--accent-blue)', opacity: creating ? 0.5 : 1 }}>
-                  {creating ? 'Membuat...' : 'Buat Akun'}
+                  style={{ background: 'var(--accent-blue)', opacity: creating || !newUser.username || !newUser.password ? 0.5 : 1 }}>
+                  {creating ? 'Membuat...' : 'Buat & Salin Akun'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SUKSES & SALIN KREDENSIAL */}
+      {createdAccountModal && (
+        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}>
+          <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+            <button
+              onClick={() => setCreatedAccountModal(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: 'var(--bg-elevated)' }}>
+              <CloseIcon className="w-4 h-4" />
+            </button>
+
+            {/* Header */}
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: createdAccountModal.isReset ? 'rgba(245, 158, 11, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                  color: createdAccountModal.isReset ? '#f59e0b' : '#22c55e',
+                }}>
+                {createdAccountModal.isReset ? <KeyIcon className="w-5 h-5" /> : <CheckCircleIcon className="w-5 h-5" />}
+              </div>
+              <div>
+                <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {createdAccountModal.isReset ? 'Password Berhasil Di-reset!' : 'Akun Berhasil Dibuat!'}
+                </h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Salin kredensial di bawah untuk langsung diberikan ke pengguna.
+                </p>
+              </div>
+            </div>
+
+            {/* Credential Details Card */}
+            <div className="p-3.5 rounded-xl border space-y-2.5" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Username</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-bold" style={{ color: 'var(--text-primary)' }}>{createdAccountModal.username}</span>
+                  <button
+                    type="button"
+                    onClick={() => copySingleField(createdAccountModal.username, 'username')}
+                    className="px-2 py-0.5 text-[10px] rounded border hover:bg-white/10 transition-colors"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                    {copiedField === 'username' ? (
+                      <span className="flex items-center gap-1 text-emerald-400">
+                        <CheckIcon className="w-3 h-3" />
+                        <span>Tersalin</span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <CopyIcon className="w-3 h-3" />
+                        <span>Salin</span>
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-[1px] w-full" style={{ background: 'var(--border-subtle)' }} />
+
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  {createdAccountModal.isReset ? 'Password Baru' : 'Password Awal'}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/30">
+                    {createdAccountModal.password}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copySingleField(createdAccountModal.password, 'password')}
+                    className="px-2 py-0.5 text-[10px] rounded border hover:bg-white/10 transition-colors"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                    {copiedField === 'password' ? (
+                      <span className="flex items-center gap-1 text-emerald-400">
+                        <CheckIcon className="w-3 h-3" />
+                        <span>Tersalin</span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <CopyIcon className="w-3 h-3" />
+                        <span>Salin</span>
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-[1px] w-full" style={{ background: 'var(--border-subtle)' }} />
+
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Role Hak Akses</span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md"
+                  style={{
+                    background: `${ROLE_COLORS[createdAccountModal.role] || '#60A5FA'}20`,
+                    color: ROLE_COLORS[createdAccountModal.role] || '#60A5FA',
+                    border: `1px solid ${ROLE_COLORS[createdAccountModal.role] || '#60A5FA'}40`
+                  }}>
+                  {createdAccountModal.role}
+                </span>
+              </div>
+
+              {createdAccountModal.email && (
+                <>
+                  <div className="h-[1px] w-full" style={{ background: 'var(--border-subtle)' }} />
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Email</span>
+                    <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>{createdAccountModal.email}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Note */}
+            <div className="p-2.5 rounded-xl text-[11px] flex items-start gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-300">
+              <InfoIcon className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-400" />
+              <span>
+                {createdAccountModal.isReset
+                  ? 'Password baru ini langsung aktif. Pengguna dapat login langsung dengan password ini.'
+                  : 'Pengguna baru ditandai status perlu ganti password saat login pertama kali.'}
+              </span>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => copyCredentialsToClipboard(createdAccountModal.username, createdAccountModal.password, createdAccountModal.role, createdAccountModal.email)}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-md hover:opacity-90"
+                style={{ background: copiedCreds ? '#16a34a' : 'var(--accent-blue)' }}>
+                {copiedCreds ? (
+                  <span className="flex items-center gap-1.5">
+                    <CheckIcon className="w-4 h-4" />
+                    <span>Kredensial Berhasil Disalin!</span>
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <CopyIcon className="w-4 h-4" />
+                    <span>Salin Format Pesan Lengkap (WA / Email)</span>
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedAccountModal(null)}
+                className="w-full py-2 rounded-xl text-xs font-bold border hover:bg-white/5 transition-colors"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                Selesai / Tutup
+              </button>
+            </div>
           </div>
         </div>
       )}

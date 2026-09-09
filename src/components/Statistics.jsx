@@ -39,10 +39,11 @@ export default function Statistics() {
   const { kpis } = useDataWarehouse();
   return (
     <section id="statistics" className="max-w-7xl mx-auto px-6 py-16">
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] mb-2 text-center" style={{ color: 'var(--text-muted)' }}>
+      {/* S1 FIX: spacing rhythm — mb-3 label, mb-8 heading untuk proporsi seimbang */}
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] mb-3 text-center" style={{ color: 'var(--text-muted)' }}>
         Data Real-Time
       </p>
-      <h2 className="font-playfair text-3xl text-center mb-10 font-bold" style={{ color: 'var(--text-primary)' }}>
+      <h2 className="font-playfair text-3xl text-center mb-8 font-bold" style={{ color: 'var(--text-primary)' }}>
         Statistik Program MBG
       </h2>
 
