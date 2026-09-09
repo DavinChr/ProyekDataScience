@@ -161,7 +161,7 @@ export default function LoginPage() {
                   margin: '-4px',
                 }} />
               {/* C3 FIX: var(--bg-elevated) agar adaptif di dark mode */}
-              <div className="w-20 h-20 rounded-full flex items-center justify-center"
+              <div className="w-24 h-24 rounded-full flex items-center justify-center"
                 style={{
                   background: 'var(--bg-elevated)',
                   border: '2px solid var(--border-subtle)',
