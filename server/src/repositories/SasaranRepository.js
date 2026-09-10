@@ -138,4 +138,18 @@ async function upsertBatch(client, rows) {
   return { inserted, updated };
 }
 
-module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch };
+// Menghapus lunak (soft-delete) banyak data sasaran sekaligus berdasarkan array ID
+async function bulkSoftDelete(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return { deleted: 0, ids: [] };
+  const intIds = ids.map(id => parseInt(id)).filter(id => !isNaN(id));
+  if (!intIds.length) return { deleted: 0, ids: [] };
+
+  const result = await pool.query(
+    'UPDATE sasaran SET datedeleted = NOW(), isactive = FALSE WHERE id_sasaran = ANY($1::int[]) AND datedeleted IS NULL RETURNING id_sasaran',
+    [intIds]
+  );
+  return { deleted: result.rowCount, ids: result.rows.map(r => r.id_sasaran) };
+}
+
+module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
+

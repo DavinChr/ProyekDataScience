@@ -146,6 +146,57 @@ exports.deletePasar = handle(async (req, res) => {
 // BURUAN SAE
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Helper: simpan komoditas Buruan SAE ke tabel bahan_baku + buruan_sae_bahan_baku
+// Setiap komoditas dengan nama baru di-upsert ke bahan_baku, lalu relasi ke buruan disimpan.
+async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
+  if (!Array.isArray(komoditi) || komoditi.length === 0) return;
+
+  // Hapus dulu seluruh relasi komoditi lama (hard delete baris junction)
+  await client.query(
+    'DELETE FROM buruan_sae_bahan_baku WHERE id_buruan = $1',
+    [id_buruan]
+  );
+
+  for (const k of komoditi) {
+    const namaBahan = (k.nama || k.komoditi || k.nama_komoditi || '').trim();
+    if (!namaBahan) continue;
+    const jenisBahan = k.jenis || null;
+    const rata2produksi = parseFloat(k.rata2produksi ?? k.total ?? k.volume) || null;
+    const is_kg = k.is_kg != null ? k.is_kg : true;
+
+    // Cari atau buat entri di tabel master bahan_baku (find-or-create)
+    let bahanRes = await client.query(
+      `SELECT id_bahan FROM bahan_baku WHERE LOWER(TRIM(nama)) = LOWER(TRIM($1)) AND datedeleted IS NULL LIMIT 1`,
+      [namaBahan]
+    );
+    if (!bahanRes.rows.length) {
+      bahanRes = await client.query(
+        `INSERT INTO bahan_baku (nama, jenis) VALUES ($1, $2) RETURNING id_bahan`,
+        [namaBahan, jenisBahan]
+      );
+    } else if (jenisBahan) {
+      // Update jenis jika sudah ada dan jenis baru diberikan
+      await client.query(
+        `UPDATE bahan_baku SET jenis = $1 WHERE id_bahan = $2`,
+        [jenisBahan, bahanRes.rows[0].id_bahan]
+      );
+    }
+
+    const id_bahan = bahanRes.rows[0]?.id_bahan;
+    if (!id_bahan) continue;
+
+    // Simpan relasi buruan ↔ bahan_baku
+    await client.query(`
+      INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (id_buruan, id_bahan) DO UPDATE SET
+        rata2produksi = EXCLUDED.rata2produksi,
+        is_kg         = EXCLUDED.is_kg,
+        datedeleted   = NULL
+    `, [id_buruan, id_bahan, rata2produksi, is_kg]);
+  }
+}
+
 // Menambah atau memperbarui (upsert) titik Buruan SAE beserta daftar komoditi tanamannya
 exports.createBuruanSae = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, id_kelurahan, komoditi } = req.body;
@@ -170,21 +221,8 @@ exports.createBuruanSae = handle(async (req, res) => {
 
     const buruan = result.rows[0];
 
-    // 2. Simpan daftar komoditi pangan terkait jika disertakan
-    if (Array.isArray(komoditi) && komoditi.length > 0) {
-      for (const k of komoditi) {
-        if (!k.nama_komoditi) continue;
-        await client.query(`
-          INSERT INTO buruan_sae_komoditi (id_buruan, nama_komoditi, jenis, volume, satuan)
-          VALUES ($1, $2, $3, $4, $5)
-          ON CONFLICT (id_buruan, LOWER(TRIM(nama_komoditi))) WHERE datedeleted IS NULL
-          DO UPDATE SET
-            jenis   = COALESCE(EXCLUDED.jenis, buruan_sae_komoditi.jenis),
-            volume  = COALESCE(EXCLUDED.volume, buruan_sae_komoditi.volume),
-            satuan  = COALESCE(EXCLUDED.satuan, buruan_sae_komoditi.satuan)
-        `, [buruan.id_buruan, k.nama_komoditi.trim(), k.jenis || null, parseFloat(k.volume) || null, k.satuan || null]);
-      }
-    }
+    // 2. Simpan daftar komoditi pangan terkait ke tabel yang benar (bahan_baku + buruan_sae_bahan_baku)
+    await upsertKomoditasBuruan(client, buruan.id_buruan, komoditi);
 
     await client.query('COMMIT');
     return res.status(buruan.is_insert ? 201 : 200).json(buruan);
@@ -196,32 +234,53 @@ exports.createBuruanSae = handle(async (req, res) => {
   }
 });
 
-// Memperbarui data titik Buruan SAE berdasarkan ID
+// Memperbarui data titik Buruan SAE beserta komoditi berdasarkan ID
 exports.updateBuruanSae = handle(async (req, res) => {
   const { id } = req.params;
-  const { nama, alamat, latitude, longitude, id_kelurahan, isactive } = req.body;
+  const { nama, alamat, latitude, longitude, id_kelurahan, isactive, komoditi } = req.body;
 
-  const result = await pool.query(`
-    UPDATE buruan_sae SET
-      nama            = COALESCE($1, nama),
-      alamat          = COALESCE($2, alamat),
-      latitude        = COALESCE($3, latitude),
-      longitude       = COALESCE($4, longitude),
-      id_kelurahan    = COALESCE($5, id_kelurahan),
-      isactive        = COALESCE($6, isactive),
-      statuschangedat = NOW()
-    WHERE id_buruan = $7 AND datedeleted IS NULL
-    RETURNING *
-  `, [
-    nama?.trim() || null, alamat || null,
-    parseCoord(latitude), parseCoord(longitude),
-    id_kelurahan || null,
-    isactive != null ? isactive : null,
-    id
-  ]);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
 
-  if (!result.rows.length) return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
-  res.json(result.rows[0]);
+    // 1. Update data induk Buruan SAE
+    const result = await client.query(`
+      UPDATE buruan_sae SET
+        nama            = COALESCE($1, nama),
+        alamat          = COALESCE($2, alamat),
+        latitude        = COALESCE($3, latitude),
+        longitude       = COALESCE($4, longitude),
+        id_kelurahan    = COALESCE($5, id_kelurahan),
+        isactive        = COALESCE($6, isactive),
+        statuschangedat = NOW()
+      WHERE id_buruan = $7 AND datedeleted IS NULL
+      RETURNING *
+    `, [
+      nama?.trim() || null, alamat || null,
+      parseCoord(latitude), parseCoord(longitude),
+      id_kelurahan || null,
+      isactive != null ? isactive : null,
+      id
+    ]);
+
+    if (!result.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
+    }
+
+    // 2. Perbarui daftar komoditi jika disertakan dalam request
+    if (komoditi !== undefined) {
+      await upsertKomoditasBuruan(client, parseInt(id), komoditi);
+    }
+
+    await client.query('COMMIT');
+    res.json(result.rows[0]);
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 });
 
 // Menghapus lunak (soft-delete) data Buruan SAE

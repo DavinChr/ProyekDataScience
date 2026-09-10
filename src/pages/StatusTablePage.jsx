@@ -2,6 +2,7 @@
 // Dilengkapi dengan filter pencarian, pengurutan kolom, paginasi, indikator status, serta fitur penghapusan data massal (Bulk Delete)
 
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api/apiClient';
@@ -483,8 +484,8 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
       </div>
 
       {/* Confirmation Modal Bulk Delete SPPG */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+      {showConfirmModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
           {/* #2: modal-enter — fade-in + scale entrance */}
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/30 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
             <h3 className="text-sm font-bold text-red-500 flex items-center gap-2">
@@ -509,7 +510,8 @@ function SPPGStatusTable({ sppgData = [], sppgBebanMap = {} }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -858,8 +860,8 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
       </div>
 
       {/* Confirmation Modal Bulk Delete Sekolah */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+      {showConfirmModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/30 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
             <h3 className="text-sm font-bold text-red-500 flex items-center gap-2">
               🚨 Konfirmasi Hapus Massal Sekolah / Sasaran
@@ -883,7 +885,8 @@ function SekolahStatusTable({ sekolahData = [], sppgData = [] }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

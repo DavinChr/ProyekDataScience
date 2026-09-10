@@ -54,6 +54,8 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -208,7 +210,7 @@ export default function LoginPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPass ? 'text' : 'password'}
+                    type={showNewPass ? 'text' : 'password'}
                     value={newPassword}
                     onChange={e => { setNewPassword(e.target.value); setError(''); }}
                     placeholder="Minimal 8 karakter"
@@ -221,10 +223,10 @@ export default function LoginPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPass(p => !p)}
+                    onClick={() => setShowNewPass(p => !p)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
                     style={{ color: 'var(--text-muted)' }}>
-                    <EyeIcon show={showPass} />
+                    <EyeIcon show={showNewPass} />
                   </button>
                 </div>
               </div>
@@ -237,7 +239,7 @@ export default function LoginPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPass ? 'text' : 'password'}
+                    type={showConfirmPass ? 'text' : 'password'}
                     value={confirmPass}
                     onChange={e => { setConfirmPass(e.target.value); setError(''); }}
                     placeholder="Ketik ulang password baru"
@@ -248,6 +250,13 @@ export default function LoginPage() {
                       color: 'var(--text-primary)',
                     }}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPass(p => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+                    style={{ color: 'var(--text-muted)' }}>
+                    <EyeIcon show={showConfirmPass} />
+                  </button>
                 </div>
               </div>
 
