@@ -17,8 +17,7 @@ import metrikRaw from '../data/perbaikan_metrik.csv?raw';
 import outlierRaw from '../data/outlier_sekolah.csv?raw';
 import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
 import fsvaRaw from '../data/fsva.csv?raw';
-import buruanRaw from '../data/buruan_sae.csv?raw';
-import { mergeBuruanSaeData } from '../utils/dataMerger';
+// buruan_sae.csv dan mergeBuruanSaeData tidak lagi digunakan — data 100% dari DB
 
 const DataWarehouseContext = createContext(null);
 
@@ -140,14 +139,49 @@ export function DataWarehouseProvider({ children }) {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  // SPPG Data (dari PostgreSQL)
+  // Helper: pencarian id_kelurahan secara fleksibel dari nama kelurahan & kecamatan
+  const resolveKelurahanId = useCallback((kelName, kecName) => {
+    if (!kelName || !kelurahanList || kelurahanList.length === 0) return null;
+    const cleanKel = String(kelName).trim().toLowerCase();
+    const cleanKec = kecName ? String(kecName).trim().toLowerCase() : null;
+
+    // 1. Cari exact match kelurahan + kecamatan
+    if (cleanKec) {
+      const found = kelurahanList.find(k => {
+        const kKel = (k.nama || k.kelurahan_nama || '').trim().toLowerCase();
+        const kKec = (k.kecamatan_nama || '').trim().toLowerCase();
+        return kKel === cleanKel && kKec === cleanKec;
+      });
+      if (found) return found.id_kelurahan;
+    }
+
+    // 2. Cari exact match kelurahan saja
+    const foundKel = kelurahanList.find(k => {
+      const kKel = (k.nama || k.kelurahan_nama || '').trim().toLowerCase();
+      return kKel === cleanKel;
+    });
+    if (foundKel) return foundKel.id_kelurahan;
+
+    // 3. Cari partial match (misal kelurahan ada prefix 'Kel. ')
+    const foundPartial = kelurahanList.find(k => {
+      const kKel = (k.nama || k.kelurahan_nama || '').trim().toLowerCase();
+      return kKel.includes(cleanKel) || cleanKel.includes(kKel);
+    });
+    return foundPartial ? foundPartial.id_kelurahan : null;
+  }, [kelurahanList]);
+
+  // SPPG Data (dari PostgreSQL) — termasuk kolom yayasan & kelurahan
   const sppgData = useMemo(() =>
     rawSPPG.map(s => ({
       id: s.id_sppg,
       nama: s.nama,
       namaKa: s.nama_kepala || '',
+      namaYayasan: s.nama_yayasan || '',
+      emailKa: s.email_kepala || '',
+      nohpKa: s.nohp_kepala || '',
       kecamatan: s.kecamatan_nama || '',
       kelurahan: s.kelurahan_nama || '',
+      id_kelurahan: s.id_kelurahan || null,
       alamat: s.alamat || '',
       lat: toFloat(s.latitude) || NaN,
       lng: toFloat(s.longitude) || NaN,
@@ -158,7 +192,7 @@ export function DataWarehouseProvider({ children }) {
     })),
     [rawSPPG]);
 
-  // Sasaran/Sekolah Data (dari PostgreSQL)
+  // Sasaran/Sekolah Data (dari PostgreSQL) — termasuk tanggal pemberian & kelurahan
   const sekolahData = useMemo(() =>
     rawSasaran.map(s => ({
       id: s.id_sasaran,
@@ -167,10 +201,14 @@ export function DataWarehouseProvider({ children }) {
       lat: toFloat(s.latitude) || NaN,
       lng: toFloat(s.longitude) || NaN,
       namaSPPG: s.sppg_nama || '',
+      id_sppg: s.id_sppg || null,
       jumlahSiswa: parseInt(s.jumlahporsi) || 0,
+      tanggalPemberian: s.tanggal_pemberian || null,
       isActive: s.isactive,
+      isactive: s.isactive,
       kecamatan: s.kecamatan_nama || '',
       kelurahan: s.kelurahan_nama || '',
+      id_kelurahan: s.id_kelurahan || null,
       imageUrl: null,
       custom: false,
     })),
@@ -293,6 +331,7 @@ export function DataWarehouseProvider({ children }) {
       id: p.id_pasar, nama: p.nama, alamat: p.alamat || '',
       lat: toFloat(p.latitude) || NaN, lng: toFloat(p.longitude) || NaN,
       kecamatan: p.kecamatan_nama || '', kelurahan: p.kelurahan_nama || '',
+      id_kelurahan: p.id_kelurahan || null,
     })), [rawPasar]
   );
 
@@ -301,10 +340,48 @@ export function DataWarehouseProvider({ children }) {
       id: k.id_koperasi, nama: k.nama, alamat: k.alamat || '',
       lat: toFloat(k.latitude) || NaN, lng: toFloat(k.longitude) || NaN,
       kecamatan: k.kecamatan_nama || '', kelurahan: k.kelurahan_nama || '',
+      id_kelurahan: k.id_kelurahan || null,
     })), [rawKoperasi]
   );
 
-  const buruanSaeData = useMemo(() => mergeBuruanSaeData(buruanRaw, rawBuruanSae), [rawBuruanSae]);
+  // Buruan SAE 100% dari DB — tidak ada penggabungan dengan CSV statis
+  // Kolom keterangan dihitung berdasarkan kelengkapan koordinat & komoditas
+  const buruanSaeData = useMemo(() =>
+    rawBuruanSae.map(b => {
+      const hasKoord = b.latitude != null && b.longitude != null &&
+        !isNaN(parseFloat(b.latitude)) && !isNaN(parseFloat(b.longitude));
+      const komoditi = Array.isArray(b.bahan_baku) ? b.bahan_baku : [];
+      const hasKomoditi = komoditi.length > 0;
+
+      let keterangan;
+      if (hasKoord && hasKomoditi)       keterangan = 'LENGKAP';
+      else if (!hasKoord && !hasKomoditi) keterangan = 'BELUM LENGKAP';
+      else if (!hasKoord)                keterangan = 'TITIK KOORDINAT BELUM';
+      else                               keterangan = 'KOMODITAS BELUM';
+
+      const komoditas = komoditi.map(k => k.nama).filter(Boolean).join(', ');
+
+      return {
+        id: b.id_buruan,
+        nama: b.nama,
+        namaKelom: b.nama,
+        alamat: b.alamat || '',
+        lat: toFloat(b.latitude) || NaN,
+        lng: toFloat(b.longitude) || NaN,
+        kecamatan: b.kecamatan_nama || '',
+        kelurahan: b.kelurahan_nama || '',
+        id_kelurahan: b.id_kelurahan || null,
+        isActive: b.isactive,
+        komoditi,
+        komoditas,
+        keterangan,
+        rw: b.rw || '-',
+        tahun: b.tahun || '-',
+        penyuluh: b.penyuluh || '-',
+      };
+    }),
+    [rawBuruanSae]
+  );
 
   const fsvaData = useMemo(() => parseCSV(fsvaRaw), []);
 
@@ -358,7 +435,7 @@ export function DataWarehouseProvider({ children }) {
           alamat: entry.alamat || '',
           latitude: toFloat(entry.lat) || null,
           longitude: toFloat(entry.lng) || null,
-          id_kelurahan: entry.id_kelurahan || null,
+          id_kelurahan: entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan),
         }),
       });
       addToast(`✅ SPPG "${entry.nama}" berhasil ditambahkan`, 'success');
@@ -376,7 +453,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal menambah SPPG: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   // Update SPPG yang sudah ada
   const updateSPPG = useCallback(async (id, patch) => {
@@ -392,6 +469,8 @@ export function DataWarehouseProvider({ children }) {
           alamat: patch.alamat,
           latitude: toFloat(patch.lat) || null,
           longitude: toFloat(patch.lng) || null,
+          id_kelurahan: patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan),
+          isactive: patch.isactive,
         }),
       });
       addToast(`✅ SPPG berhasil diperbarui`, 'success');
@@ -405,7 +484,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal update SPPG: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   // Soft-delete SPPG
   const deleteSPPG = useCallback(async (id) => {
@@ -446,6 +525,7 @@ export function DataWarehouseProvider({ children }) {
           tanggal_pemberian: entry.tanggalPemberian || null,
           isactive: entry.isactive !== false,
           id_sppg,
+          id_kelurahan: entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan),
         }),
       });
       addToast(`✅ Sekolah "${entry.nama}" berhasil ditambahkan`, 'success');
@@ -463,7 +543,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal menambah Sekolah: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, rawSPPG, addToast]);
+  }, [fetchAll, rawSPPG, addToast, resolveKelurahanId]);
 
   // Update Sasaran/Sekolah
   const updateSekolah = useCallback(async (id, patch) => {
@@ -486,6 +566,7 @@ export function DataWarehouseProvider({ children }) {
           tanggal_pemberian: patch.tanggalPemberian || patch.tanggal_pemberian || null,
           isactive: patch.isactive,
           id_sppg,
+          id_kelurahan: patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan),
         }),
       });
       addToast(`✅ Sekolah berhasil diperbarui`, 'success');
@@ -499,7 +580,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal update Sekolah: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, rawSPPG, addToast]);
+  }, [fetchAll, rawSPPG, addToast, resolveKelurahanId]);
 
   // Soft-delete Sasaran/Sekolah
   const deleteSekolah = useCallback(async (id) => {
@@ -520,8 +601,7 @@ export function DataWarehouseProvider({ children }) {
 
   const addBuruanSae = useCallback(async (entry) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan);
 
       await apiFetch('/buruan-sae', {
         method: 'POST',
@@ -536,12 +616,11 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal menambah Buruan SAE: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const updateBuruanSae = useCallback(async (id, patch) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan);
 
       await apiFetch(`/buruan-sae/${id}`, {
         method: 'PUT',
@@ -555,7 +634,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal update Buruan SAE: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const deleteBuruanSae = useCallback(async (id) => {
     try {
@@ -572,8 +651,7 @@ export function DataWarehouseProvider({ children }) {
 
   const addPasar = useCallback(async (entry) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan);
 
       await apiFetch('/pasar', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
       addToast(`✅ Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
@@ -585,12 +663,11 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal menambah Pasar: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const updatePasar = useCallback(async (id, patch) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan);
 
       await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
       addToast(`✅ Pasar berhasil diperbarui`, 'success');
@@ -601,7 +678,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal update Pasar: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const deletePasar = useCallback(async (id) => {
     try {
@@ -618,8 +695,7 @@ export function DataWarehouseProvider({ children }) {
 
   const addKoperasi = useCallback(async (entry) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === entry.kelurahan || k.kelurahan_nama === entry.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan);
 
       await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
       addToast(`✅ Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
@@ -631,12 +707,11 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal menambah Koperasi: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const updateKoperasi = useCallback(async (id, patch) => {
     try {
-      const kel = kelurahanList.find(k => k.nama === patch.kelurahan || k.kelurahan_nama === patch.kelurahan);
-      const id_kelurahan = kel ? kel.id_kelurahan : null;
+      const id_kelurahan = patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan);
 
       await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
       addToast(`✅ Koperasi berhasil diperbarui`, 'success');
@@ -647,7 +722,7 @@ export function DataWarehouseProvider({ children }) {
       addToast(`❌ Gagal update Koperasi: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
-  }, [fetchAll, addToast]);
+  }, [fetchAll, addToast, resolveKelurahanId]);
 
   const deleteKoperasi = useCallback(async (id) => {
     try {
@@ -792,7 +867,7 @@ export function DataWarehouseProvider({ children }) {
       // Core data (dari PostgreSQL)
       relationsData, sppgData, sekolahData,
       // Referensi wilayah untuk autocomplete dropdown
-      kelurahanList, kecamatanList,
+      kelurahanList, kecamatanList, resolveKelurahanId,
       // Analytics (dari CSV)
       metrikSPPG, outlierData, jarakOptimalData,
       // GIS layers & locations

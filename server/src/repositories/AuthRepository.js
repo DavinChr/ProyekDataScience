@@ -85,10 +85,10 @@ async function isTokenBlacklisted(jti) {
   return result.rowCount > 0;
 }
 
-// Mengambil profil pengguna berdasarkan ID user
+// Mengambil profil pengguna berdasarkan ID user (termasuk password untuk verifikasi kata sandi lama)
 async function findUserById(userId) {
   const result = await pool.query(
-    `SELECT u.id_user, u.username, u.email, u.isactive, u.is_first_login,
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
             r.nama AS role_nama
      FROM users u
      LEFT JOIN roles r ON u.id_role = r.id_role

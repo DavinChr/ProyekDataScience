@@ -96,7 +96,66 @@ Seluruh dokumentasi teknis, arsitektur, API, dan manual penggunaan tersedia pada
 
 ---
 
+---
+
 ## 📜 Lisensi & Tim Pengembang
 
 Hak Cipta © 2026 Tim Data Science MBG Kota Bandung.  
 Dikembangkan untuk mendukung Program Makan Bergizi Gratis (MBG) Kota Bandung.
+
+---
+
+## 🗒️ Version History / Changelog
+
+### v2.1.0 — Perbaikan Bug Major & Stabilisasi Produksi (10 September 2026)
+
+**🐛 Perbaikan Bug Backend**
+
+- **[Fix] Data hilang saat Add/Edit (SPPG, Sekolah, Pasar, Koperasi, Buruan SAE)**:
+  - `SPPGController` & `SPPGService`: field `nama_yayasan`, `email_kepala`, `nohp_kepala` kini diteruskan saat create dan update.
+  - `SasaranController` & `SasaranService`: field `tanggal_pemberian` dan `isactive` kini diteruskan saat create dan update.
+  - Semua operasi CRUD kini secara eksplisit memetakan dan menyimpan `id_kelurahan` ke basis data PostgreSQL.
+- **[Fix] Komoditas Buruan SAE tidak tersimpan** (`LocationMutationController`):
+  - Penyimpanan komoditas diperbaiki dari tabel `buruan_sae_komoditi` (tidak ada) ke relasi junction table yang benar: `bahan_baku` + `buruan_sae_bahan_baku`.
+  - Normalisasi penerimaan payload komoditas (`komoditi` / `nama`, `rata2produksi` / `total`).
+  - Update Buruan SAE kini memperbarui daftar komoditas (hapus lama, simpan baru) dalam satu transaksi atomik.
+- **[Fix] Export/Import Excel V3.0 Template** (`excel.js`, `ExcelService`, `LocationRepository`):
+  - File hasil export kini menghasilkan 4 sheet aktif (`Distribusi`, `Buruan_Sae`, `Pasar`, `Koperasi`) + 1 sheet tersembunyi (`Metadata`) sehingga 100% kompatibel dijadikan acuan template import resmi.
+  - Ditambahkan endpoint khusus `/api/import/template` untuk mengunduh format template resmi V3.0.
+- **[Fix] Bulk Delete gagal di server** (`SasaranRepository`, `SPPGRepository`):
+  - Ditambahkan fungsi parameterized `bulkSoftDelete(ids)` menggunakan `ANY($1::int[])` di `SasaranRepository` dan `SPPGRepository`.
+  - Ditambahkan endpoint dan handler `bulkDeleteSasaran` dan `bulkDeleteSPPG` di layer Service dan Controller.
+- **[Fix] Backup/Restore tidak berfungsi di Railway** (`BackupService`):
+  - Penyimpanan snapshot dipindahkan dari filesystem lokal (ephemeral di cloud Railway) ke tabel `system_backups` di PostgreSQL menggunakan format JSONB.
+  - Super Admin kini dapat melihat dan merestore snapshot yang dibuat oleh Admin manapun.
+  - Logika restore ditingkatkan menggunakan `ON CONFLICT DO UPDATE` untuk seluruh entitas termasuk `buruan_sae_bahan_baku`.
+- **[Fix] Ubah Password — verifikasi password lama** (`AuthController`, `AuthService`, `AuthRepository`):
+  - Password lama kini diverifikasi menggunakan bcrypt sebelum perubahan disimpan.
+  - Jika tidak cocok, dikembalikan pesan error `"Password lama tidak sesuai"` (HTTP 401).
+
+**🐛 Perbaikan Bug Frontend**
+
+- **[Fix] Data Buruan SAE — sumber data & konsistensi** (`DataWarehouse.jsx`):
+  - `buruanSaeData` kini 100% bersumber dari PostgreSQL; ketergantungan pada CSV statis `buruan_sae.csv` dihapus tuntas.
+  - Status kelengkapan data (`keterangan`) dihitung dinamis dan akurat: `LENGKAP`, `TITIK KOORDINAT BELUM`, `KOMODITAS BELUM`, `BELUM LENGKAP`.
+  - Kompatibilitas field ditambahkan (`namaKelom`, `komoditas`, `rw`, `tahun`, `penyuluh`).
+- **[Fix] Tabel Menu Database & Visualisasi Komoditas** (`AdminDashboard.jsx`):
+  - Tabel Buruan SAE kini menampilkan daftar komoditas dalam bentuk tag/badge elegan (bukan sekadar jumlah jenis).
+  - Kolom Kelurahan kini ditampilkan di seluruh tabel Menu Database (SPPG, Sekolah, Buruan SAE, Pasar, Koperasi).
+  - Search filter terpadu kini dapat mencari berdasarkan Nama, Kecamatan, Kelurahan, dan Komoditas.
+  - Ditambahkan tombol "Template Excel" berdampingan dengan tombol "Import Data".
+- **[Fix] Form Modal Add/Edit Data** (`AdminDashboard.jsx`):
+  - Resolusi otomatis `id_kelurahan` dari nama Kelurahan & Kecamatan.
+  - Dukungan multi-komoditas dengan filter kategori (`Sayuran`, `Buah`, `Ternak/Ikan`, dll.) dan input kuantitas non-negatif.
+  - Penggunaan `SPPGCombobox` untuk relasi sekolah ke SPPG.
+- **[Fix] Tombol toggle password hilang saat focus** (`ProfilePage.jsx` & `LoginPage.jsx`):
+  - Setiap field password (Lama, Baru, Konfirmasi) memiliki state toggle show/hide yang independen.
+  - Dihapus: manipulasi `onFocus`/`onBlur` `Object.assign` yang menyebabkan tombol toggle hilang/rusak.
+  - Pada halaman login pertama (`LoginPage.jsx`), field konfirmasi kata sandi baru kini memiliki tombol toggle sendiri.
+- **[Fix] Modal Overlay Tertutup Header / Sticky Nav** (`StatusTablePage.jsx`, `UserManagementPage.jsx`, `AdminDashboard.jsx`):
+  - Seluruh modal konfirmasi dan form dialihkan ke `document.body` menggunakan React `createPortal` dengan z-index `z-[9999]`.
+
+### v2.0.0 — Rilis Produksi Awal
+- Sistem informasi spasial MBG Kota Bandung versi pertama.
+- Fitur: peta interaktif, CRUD data lokasi, import/export Excel, manajemen pengguna RBAC, backup & restore.
+

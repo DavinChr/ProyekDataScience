@@ -54,7 +54,19 @@ async function login(username, password) {
 }
 
 // Mengganti kata sandi pengguna (menggunakan salt bcrypt round 12)
-async function changePassword(userId, newPassword) {
+// Jika oldPassword diberikan (dari form Ubah Password), cocokkan dengan hash lama sebelum menyimpan yang baru
+async function changePassword(userId, newPassword, oldPassword = null) {
+  // Jika oldPassword diberikan, verifikasi kecocokan dengan hash yang tersimpan di DB
+  if (oldPassword !== null && oldPassword !== undefined && oldPassword !== '') {
+    const userRow = await AuthRepo.findUserById(userId);
+    if (!userRow) return { error: 'Pengguna tidak ditemukan', status: 404 };
+
+    const isMatch = await verifyPassword(oldPassword, userRow.password);
+    if (!isMatch) {
+      return { error: 'Password lama tidak sesuai', status: 401 };
+    }
+  }
+
   const hashedPw = await hash(newPassword, 12);
   await AuthRepo.updatePassword(userId, hashedPw);
   return { success: true };
@@ -129,7 +141,7 @@ async function seedDevelopmentData() {
       const exists = await AuthRepo.findUserByUsernameLight(client, du.username);
       if (exists) {
         await client.query(
-          'UPDATE users SET id_role = $1, password = $2, is_first_login = FALSE WHERE id_user = $3',
+          'UPDATE users SET id_role = $1, password = $2, is_first_login = FALSE, isactive = TRUE WHERE id_user = $3',
           [roleIds[du.role], hashedPw, exists.id_user]
         );
         results.push({ username: du.username, status: 'exists (role + password + first_login reset)', role: du.role });

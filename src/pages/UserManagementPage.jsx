@@ -1,6 +1,7 @@
 // Halaman manajemen akun pengguna, jejak audit (audit trail), dan manajemen backup data snapshot untuk Super Admin
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api/apiClient';
 
@@ -734,8 +735,8 @@ export default function UserManagementPage() {
       )}
 
       {/* AUDIT LOG DETAIL */}
-      {selectedLogDetail && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+      {selectedLogDetail && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
           {/* #2: modal-enter — fade-in + scale(0.96→1) entrance */}
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 border shadow-2xl overflow-hidden" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
@@ -762,12 +763,13 @@ export default function UserManagementPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* RESTORE VERIFIKASI (WARNING) */}
-      {restoreModalSnapshot && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
+      {restoreModalSnapshot && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/50 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setRestoreModalSnapshot(null)}
@@ -828,12 +830,13 @@ export default function UserManagementPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* RESET PASSWORD USER */}
-      {resetModalUser && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+      {resetModalUser && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           {/* #2: modal-enter — fade-in + scale entrance */}
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
@@ -901,12 +904,13 @@ export default function UserManagementPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* TAMBAH USER BARU */}
-      {createModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+      {createModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setCreateModal(false)}
@@ -934,7 +938,7 @@ export default function UserManagementPage() {
               <div>
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Email (Opsional)</label>
                 <input
-                  type="email" placeholder="Contoh: user@mbg.local"
+                  type="email" placeholder="admin@example.com"
                   value={newUser.email} onChange={e => setNewUser({ ...newUser, email: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none"
                   style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -942,15 +946,15 @@ export default function UserManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Role Hak Akses</label>
+                <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Role Akses</label>
                 <select
                   value={newUser.role} onChange={e => setNewUser({ ...newUser, role: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none cursor-pointer"
                   style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
                   <option value="Admin">Admin</option>
-                  <option value="Super Admin">Super Admin</option>
                   <option value="Editor">Editor</option>
                   <option value="Kepala SPPG">Kepala SPPG</option>
+                  <option value="Super Admin">Super Admin</option>
                   <option value="Guest">Guest</option>
                 </select>
               </div>
@@ -965,7 +969,7 @@ export default function UserManagementPage() {
                     onClick={() => setNewUser(prev => ({ ...prev, password: generateStrongPassword(10) }))}
                     className="text-[10px] font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5 transition-colors">
                     <RefreshIcon className="w-3 h-3" />
-                    <span>Acak Password</span>
+                    <span>Acak Ulang</span>
                   </button>
                 </div>
                 <div className="relative flex items-center">
@@ -1007,12 +1011,13 @@ export default function UserManagementPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL SUKSES & SALIN KREDENSIAL */}
-      {createdAccountModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}>
+      {createdAccountModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}>
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setCreatedAccountModal(null)}
@@ -1073,9 +1078,16 @@ export default function UserManagementPage() {
                   {createdAccountModal.isReset ? 'Password Baru' : 'Password Awal'}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/30">
-                    {createdAccountModal.password}
+                  <span className="text-xs font-mono font-bold text-amber-400">
+                    {showModalPassword ? createdAccountModal.password : '••••••••••••'}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowModalPassword(!showModalPassword)}
+                    className="p-1 text-gray-400 hover:text-gray-200 transition-colors"
+                    title={showModalPassword ? 'Sembunyikan' : 'Lihat'}>
+                    <EyeIcon show={showModalPassword} className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => copySingleField(createdAccountModal.password, 'password')}
@@ -1159,7 +1171,8 @@ export default function UserManagementPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
