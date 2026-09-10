@@ -40,8 +40,8 @@ async function process(client, rows, sheetName = 'Pasar') {
         mapped.push({
           nama,
           alamat: String(raw['Alamat'] || '').trim() || null,
-          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
-          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          latitude: sanitizeCoord(raw['Latitude'] || raw['Lat'], true),
+          longitude: sanitizeCoord(raw['Longitude'] || raw['Lng'], false),
           id_kelurahan: kelCache.get(kelNama) || null,
         });
       } catch (err) {
