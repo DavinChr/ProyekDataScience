@@ -2,6 +2,7 @@
 
 const SPPGRepo = require('../../../repositories/SPPGRepository');
 const { CHUNK_SIZE } = require('../../../config/import');
+const { sanitizeCoord } = require('../../../utils/coordHelper');
 
 const REQUIRED_HEADERS = ['Nama SPPG', 'Alamat', 'Latitude', 'Longitude'];
 
@@ -44,8 +45,8 @@ async function process(client, rows, sheetName = 'SPPG') {
           nama,
           nama_kepala: String(raw['Nama Kepala'] || raw['Nama Ka'] || '').trim() || null,
           alamat: String(raw['Alamat'] || '').trim() || null,
-          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
-          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          latitude: sanitizeCoord(raw['Latitude'] || raw['Lat'], true),
+          longitude: sanitizeCoord(raw['Longitude'] || raw['Lng'], false),
           id_kelurahan: kelCache.get(kelNama) || null,
         });
       } catch (err) {

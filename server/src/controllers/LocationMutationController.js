@@ -3,11 +3,11 @@
 
 const { handle } = require('../middleware/errorHandler');
 const pool = require('../database/connection');
+const { sanitizeCoord } = require('../utils/coordHelper');
 
 // Helper: konversi nilai koordinat lintang/bujur menjadi tipe floating point yang aman
-function parseCoord(v) {
-  const n = parseFloat(v);
-  return isNaN(n) ? null : n;
+function parseCoord(v, isLat = true) {
+  return sanitizeCoord(v, isLat);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ exports.createKoperasi = handle(async (req, res) => {
       longitude       = COALESCE(EXCLUDED.longitude, koperasi.longitude),
       statuschangedat = NOW()
     RETURNING *, (xmax = 0) AS is_insert
-  `, [nama.trim(), alamat || null, parseCoord(latitude), parseCoord(longitude), id_kelurahan || null]);
+  `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
   const row = result.rows[0];
   return res.status(row.is_insert ? 201 : 200).json(row);
@@ -53,7 +53,7 @@ exports.updateKoperasi = handle(async (req, res) => {
     RETURNING *
   `, [
     nama?.trim() || null, alamat || null,
-    parseCoord(latitude), parseCoord(longitude),
+    parseCoord(latitude, true), parseCoord(longitude, false),
     id_kelurahan || null,
     isactive != null ? isactive : null,
     id
@@ -95,7 +95,7 @@ exports.createPasar = handle(async (req, res) => {
       longitude       = COALESCE(EXCLUDED.longitude, pasar.longitude),
       statuschangedat = NOW()
     RETURNING *, (xmax = 0) AS is_insert
-  `, [nama.trim(), alamat || null, parseCoord(latitude), parseCoord(longitude), id_kelurahan || null]);
+  `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
   const row = result.rows[0];
   return res.status(row.is_insert ? 201 : 200).json(row);
@@ -119,7 +119,7 @@ exports.updatePasar = handle(async (req, res) => {
     RETURNING *
   `, [
     nama?.trim() || null, alamat || null,
-    parseCoord(latitude), parseCoord(longitude),
+    parseCoord(latitude, true), parseCoord(longitude, false),
     id_kelurahan || null,
     isactive != null ? isactive : null,
     id
@@ -160,8 +160,9 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
   for (const k of komoditi) {
     const namaBahan = (k.nama || k.komoditi || k.nama_komoditi || '').trim();
     if (!namaBahan) continue;
-    const jenisBahan = k.jenis || null;
-    const rata2produksi = parseFloat(k.rata2produksi ?? k.total ?? k.volume) || null;
+    const rawProd = k.rata2produksi ?? k.total ?? k.volume;
+    const parsedProd = rawProd != null ? parseFloat(String(rawProd).replace(',', '.')) : null;
+    const rata2produksi = parsedProd != null && !isNaN(parsedProd) ? parsedProd : null;
     const is_kg = k.is_kg != null ? k.is_kg : true;
 
     // Cari atau buat entri di tabel master bahan_baku (find-or-create)
@@ -217,7 +218,7 @@ exports.createBuruanSae = handle(async (req, res) => {
         longitude       = COALESCE(EXCLUDED.longitude, buruan_sae.longitude),
         statuschangedat = NOW()
       RETURNING *, (xmax = 0) AS is_insert
-    `, [nama.trim(), alamat || null, parseCoord(latitude), parseCoord(longitude), id_kelurahan || null]);
+    `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
     const buruan = result.rows[0];
 
@@ -257,7 +258,7 @@ exports.updateBuruanSae = handle(async (req, res) => {
       RETURNING *
     `, [
       nama?.trim() || null, alamat || null,
-      parseCoord(latitude), parseCoord(longitude),
+      parseCoord(latitude, true), parseCoord(longitude, false),
       id_kelurahan || null,
       isactive != null ? isactive : null,
       id

@@ -3,6 +3,7 @@
 
 const ExcelJS = require('exceljs');
 const XLSX = require('xlsx');
+const { sanitizeCoord } = require('../../utils/coordHelper');
 
 // Pembaca buffer Excel dasar
 function readExcelBuffer(buffer) {
@@ -253,16 +254,16 @@ async function generateExcel(params = {}) {
         r.sppg_nama || '',
         r.sppg_nama_yayasan || '',
         r.sppg_alamat || '',
-        r.sppg_latitude != null ? parseFloat(r.sppg_latitude) : null,
-        r.sppg_longitude != null ? parseFloat(r.sppg_longitude) : null,
+        r.sppg_latitude != null ? sanitizeCoord(r.sppg_latitude, true) : null,
+        r.sppg_longitude != null ? sanitizeCoord(r.sppg_longitude, false) : null,
         r.sppg_email_kepala || '',
         r.sppg_nohp_kepala || '',
         r.sppg_kecamatan || '',
         r.sppg_kelurahan || '',
         r.sasaran_nama || '',
         r.sasaran_alamat || '',
-        r.sasaran_latitude != null ? parseFloat(r.sasaran_latitude) : null,
-        r.sasaran_longitude != null ? parseFloat(r.sasaran_longitude) : null,
+        r.sasaran_latitude != null ? sanitizeCoord(r.sasaran_latitude, true) : null,
+        r.sasaran_longitude != null ? sanitizeCoord(r.sasaran_longitude, false) : null,
         r.sasaran_kecamatan || '',
         r.sasaran_kelurahan || '',
         r.sasaran_jumlah_porsi != null ? parseInt(r.sasaran_jumlah_porsi) : 0,
@@ -272,6 +273,10 @@ async function generateExcel(params = {}) {
       ]);
       row.height = 20;
       for (let c = 1; c <= distHeaders.length; c++) styleDataCellV3(row.getCell(c));
+      row.getCell(5).numFmt = '0.000000';
+      row.getCell(6).numFmt = '0.000000';
+      row.getCell(13).numFmt = '0.000000';
+      row.getCell(14).numFmt = '0.000000';
     });
 
     // 3. Sheet Buruan_Sae
@@ -305,14 +310,16 @@ async function generateExcel(params = {}) {
           b.alamat || '',
           b.kelurahan_nama || '',
           b.kecamatan_nama || '',
-          b.latitude != null ? parseFloat(b.latitude) : null,
-          b.longitude != null ? parseFloat(b.longitude) : null,
+          b.latitude != null ? sanitizeCoord(b.latitude, true) : null,
+          b.longitude != null ? sanitizeCoord(b.longitude, false) : null,
           k ? (k.jenis || '') : '',
           k ? (k.nama || '') : '',
-          k && k.rata2produksi != null ? parseFloat(k.rata2produksi) : null,
+          k && k.rata2produksi != null ? parseFloat(String(k.rata2produksi).replace(',', '.')) : null,
         ]);
         row.height = 20;
         for (let c = 1; c <= bsHeaders.length; c++) styleDataCellV3(row.getCell(c));
+        row.getCell(6).numFmt = '0.000000';
+        row.getCell(7).numFmt = '0.000000';
       });
       bsRowNo++;
     });
@@ -340,11 +347,13 @@ async function generateExcel(params = {}) {
         p.alamat || '',
         p.kecamatan_nama || '',
         p.kelurahan_nama || '',
-        p.latitude != null ? parseFloat(p.latitude) : null,
-        p.longitude != null ? parseFloat(p.longitude) : null,
+        p.latitude != null ? sanitizeCoord(p.latitude, true) : null,
+        p.longitude != null ? sanitizeCoord(p.longitude, false) : null,
       ]);
       row.height = 20;
       for (let c = 1; c <= pasarHeaders.length; c++) styleDataCellV3(row.getCell(c));
+      row.getCell(6).numFmt = '0.000000';
+      row.getCell(7).numFmt = '0.000000';
     });
 
     // 5. Sheet Koperasi
@@ -361,11 +370,13 @@ async function generateExcel(params = {}) {
         k.alamat || '',
         k.kecamatan_nama || '',
         k.kelurahan_nama || '',
-        k.latitude != null ? parseFloat(k.latitude) : null,
-        k.longitude != null ? parseFloat(k.longitude) : null,
+        k.latitude != null ? sanitizeCoord(k.latitude, true) : null,
+        k.longitude != null ? sanitizeCoord(k.longitude, false) : null,
       ]);
       row.height = 20;
       for (let c = 1; c <= pasarHeaders.length; c++) styleDataCellV3(row.getCell(c));
+      row.getCell(6).numFmt = '0.000000';
+      row.getCell(7).numFmt = '0.000000';
     });
 
     const buffer = await wb.xlsx.writeBuffer();
