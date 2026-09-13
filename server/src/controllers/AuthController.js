@@ -37,10 +37,11 @@ const login = handle(async (req, res) => {
 
 // Mengubah kata sandi pengguna (biasanya dipanggil pada alur login pertama atau reset kata sandi)
 const changePassword = handle(async (req, res) => {
-  const { userId, newPassword } = req.body;
+  const { userId, newPassword, oldPassword } = req.body;
   if (!userId || !newPassword) return res.status(400).json({ error: 'Data tidak lengkap' });
-  
-  await AuthService.changePassword(userId, newPassword);
+
+  const result = await AuthService.changePassword(userId, newPassword, oldPassword);
+  if (result.error) return res.status(result.status || 400).json({ error: result.error });
   res.json({ success: true, message: 'Password berhasil diubah, silakan login kembali.' });
 });
 

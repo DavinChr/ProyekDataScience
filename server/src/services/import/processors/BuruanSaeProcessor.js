@@ -3,16 +3,7 @@
 
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
-
-// Sanitasi koordinat: kembalikan null jika di luar range valid atau bukan angka
-function sanitizeCoord(val, isLat = true) {
-  if (val === null || val === undefined || val === '') return null;
-  const n = parseFloat(val);
-  if (isNaN(n)) return null;
-  if (isLat && (n < -90 || n > 90)) return null;
-  if (!isLat && (n < -180 || n > 180)) return null;
-  return n;
-}
+const { sanitizeCoord } = require('../../../utils/coordHelper');
 
 
 exports.process = async (client, rows) => {
@@ -137,7 +128,8 @@ exports.process = async (client, rows) => {
       const bahan = bahanMap.get(kKey);
       if (bahan?.id_bahan) {
         const relKey = `${id_buruan}_${bahan.id_bahan}`;
-        const total = komo.total != null && !isNaN(komo.total) ? parseFloat(komo.total) : 0;
+        const totalParsed = komo.total != null ? parseFloat(String(komo.total).replace(',', '.')) : 0;
+        const total = isNaN(totalParsed) ? 0 : totalParsed;
         relMap.set(relKey, [id_buruan, bahan.id_bahan, total, true]);
       }
     }

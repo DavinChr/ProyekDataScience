@@ -15,7 +15,7 @@ const getAll = handle(async (req, res) => {
 // Menambahkan data sasaran baru (nama sekolah, jumlah porsi siswa, relasi ke SPPG dan Kelurahan)
 const create = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, jumlahporsi,
-    id_sppg, id_kelurahan, id_lokasi } = req.body;
+    id_sppg, id_kelurahan, id_lokasi, tanggal_pemberian, isactive } = req.body;
 
   const errors = validateSasaranInput(req.body);
   if (errors.length > 0) {
@@ -29,6 +29,8 @@ const create = handle(async (req, res) => {
   const result = await SasaranService.createSasaran({
     id_sppg, id_kelurahan, id_lokasi, nama, alamat,
     latitude, longitude, jumlahporsi,
+    tanggal_pemberian: tanggal_pemberian || null,
+    isactive: isactive !== false,
     userId: req.userId || null,
     ip_address: req.ip || req.headers['x-forwarded-for'] || null,
   });
@@ -41,14 +43,14 @@ const create = handle(async (req, res) => {
 const update = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, jumlahporsi,
-    id_sppg, id_kelurahan, isactive } = req.body;
+    id_sppg, id_kelurahan, isactive, tanggal_pemberian } = req.body;
 
   const fieldError = validateSasaranUpdateFields({ latitude, longitude, jumlahporsi });
   if (fieldError) return res.status(400).json(fieldError);
 
   const result = await SasaranService.updateSasaran(id, {
     nama, alamat, latitude, longitude, jumlahporsi,
-    id_sppg, id_kelurahan, isactive,
+    id_sppg, id_kelurahan, isactive, tanggal_pemberian,
   }, {
     userId: req.userId,
     ip_address: req.ip || req.headers['x-forwarded-for'] || null,
@@ -77,10 +79,7 @@ const bulkDelete = handle(async (req, res) => {
   if (ids.length > 500) {
     return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
   }
-  const result = await SasaranService.bulkDeleteSasaran(ids, {
-    userId: req.userId,
-    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
-  });
+  const result = await SasaranService.bulkDeleteSasaran(ids);
   res.json({ success: true, deleted: result.deleted, ids: result.ids });
 });
 

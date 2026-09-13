@@ -149,4 +149,18 @@ async function upsertBatch(client, rows) {
   return { inserted, updated };
 }
 
-module.exports = { findAll, findDuplicateByName, create, update, softDelete, findAllForExport, upsertBatch };
+// Menghapus lunak (soft-delete) banyak data SPPG sekaligus berdasarkan array ID
+async function bulkSoftDelete(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return { deleted: 0, ids: [] };
+  const intIds = ids.map(id => parseInt(id)).filter(id => !isNaN(id));
+  if (!intIds.length) return { deleted: 0, ids: [] };
+
+  const result = await pool.query(
+    'UPDATE sppg SET datedeleted = NOW(), isactive = FALSE WHERE id_sppg = ANY($1::int[]) AND datedeleted IS NULL RETURNING id_sppg',
+    [intIds]
+  );
+  return { deleted: result.rowCount, ids: result.rows.map(r => r.id_sppg) };
+}
+
+module.exports = { findAll, findDuplicateByName, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
+

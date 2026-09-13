@@ -5,18 +5,7 @@
 
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
-
-// Sanitasi nilai koordinat — kembalikan null jika di luar range valid lat/lng
-// Mencegah numeric field overflow dari serial tanggal Excel atau nilai anomali
-function sanitizeCoord(val, isLat = true) {
-  if (val === null || val === undefined || val === '') return null;
-  const n = parseFloat(val);
-  if (isNaN(n)) return null;
-  // Latitude: -90..90, Longitude: -180..180
-  if (isLat && (n < -90 || n > 90)) return null;
-  if (!isLat && (n < -180 || n > 180)) return null;
-  return n;
-}
+const { sanitizeCoord } = require('../../../utils/coordHelper');
 
 // Sanitasi nilai integer porsi — kembalikan 0 jika null/NaN/overflow
 function sanitizeInt(val) {

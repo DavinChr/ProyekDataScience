@@ -3,17 +3,7 @@
 
 const pool = require('../database/connection');
 const { chunkArray, buildMultiRowValues } = require('../utils/dbBatchHelper');
-
-// Sanitasi koordinat: kembalikan null jika di luar range valid atau bukan angka
-// Mencegah numeric field overflow dari serial tanggal Excel atau nilai anomali lainnya
-function sanitizeCoord(val, isLat = true) {
-  if (val === null || val === undefined || val === '') return null;
-  const n = parseFloat(val);
-  if (isNaN(n)) return null;
-  if (isLat && (n < -90 || n > 90)) return null;
-  if (!isLat && (n < -180 || n > 180)) return null;
-  return n;
-}
+const { sanitizeCoord } = require('../utils/coordHelper');
 
 
 // Mengambil seluruh data Kecamatan di Kota Bandung yang aktif
@@ -40,6 +30,7 @@ async function findAllPasar() {
   const result = await pool.query(`
     SELECT
       p.id_pasar, p.nama, p.alamat, p.latitude, p.longitude, p.isactive,
+      p.id_kelurahan,
       kel.nama AS kelurahan_nama,
       kec.nama AS kecamatan_nama
     FROM pasar p
@@ -56,6 +47,7 @@ async function findAllBuruanSae() {
   const result = await pool.query(`
     SELECT
       b.id_buruan, b.nama, b.alamat, b.latitude, b.longitude, b.isactive,
+      b.id_kelurahan,
       kel.nama AS kelurahan_nama,
       kec.nama AS kecamatan_nama,
       COALESCE(
@@ -76,7 +68,7 @@ async function findAllBuruanSae() {
     LEFT JOIN buruan_sae_bahan_baku bbb ON b.id_buruan = bbb.id_buruan
     LEFT JOIN bahan_baku bb ON bbb.id_bahan = bb.id_bahan
     WHERE b.datedeleted IS NULL
-    GROUP BY b.id_buruan, kel.nama, kec.nama
+    GROUP BY b.id_buruan, b.id_kelurahan, kel.nama, kec.nama
     ORDER BY b.nama
   `);
   return result.rows;
@@ -87,6 +79,7 @@ async function findAllKoperasi() {
   const result = await pool.query(`
     SELECT
       k.id_koperasi, k.nama, k.alamat, k.latitude, k.longitude, k.isactive,
+      k.id_kelurahan,
       kel.nama AS kelurahan_nama,
       kec.nama AS kecamatan_nama
     FROM koperasi k
@@ -164,17 +157,32 @@ async function findAllRelations() {
 async function findRelationsForExport() {
   const result = await pool.query(`
     SELECT
-      sp.nama AS "namaSPPG", sp.nama_kepala AS "namaKaSPPG",
-      kec.nama AS "kecamatan", sp.alamat AS "alamatDapur",
-      sp.latitude AS "latSPPG", sp.longitude AS "lngSPPG",
-      sa.nama AS "namaSekolah", sa.alamat AS "alamatSekolah",
-      sa.latitude AS "latSek", sa.longitude AS "lngSek",
-      sa.jumlahporsi AS "jumlahSiswa", sa.isactive AS "isActive"
-    FROM sasaran sa
-    INNER JOIN sppg sp ON sa.id_sppg = sp.id_sppg
-    LEFT JOIN kelurahan kel ON sp.id_kelurahan = kel.id_kelurahan
-    LEFT JOIN kecamatan kec ON kel.id_kecamatan = kec.id_kecamatan
-    WHERE sa.datedeleted IS NULL AND sp.datedeleted IS NULL
+      sp.nama AS "sppg_nama",
+      sp.nama_yayasan AS "sppg_nama_yayasan",
+      sp.alamat AS "sppg_alamat",
+      sp.latitude AS "sppg_latitude",
+      sp.longitude AS "sppg_longitude",
+      sp.email_kepala AS "sppg_email_kepala",
+      sp.nohp_kepala AS "sppg_nohp_kepala",
+      kec_sp.nama AS "sppg_kecamatan",
+      kel_sp.nama AS "sppg_kelurahan",
+      sa.nama AS "sasaran_nama",
+      sa.alamat AS "sasaran_alamat",
+      sa.latitude AS "sasaran_latitude",
+      sa.longitude AS "sasaran_longitude",
+      kec_sa.nama AS "sasaran_kecamatan",
+      kel_sa.nama AS "sasaran_kelurahan",
+      sa.jumlahporsi AS "sasaran_jumlah_porsi",
+      COALESCE(SUM(sa.jumlahporsi) OVER (PARTITION BY sp.id_sppg), 0) AS "sppg_total_siswa",
+      TO_CHAR(sa.tanggal_pemberian, 'YYYY-MM-DD') AS "sasaran_tanggal_pemberian",
+      CASE WHEN sa.isactive = FALSE THEN 'Tidak' ELSE 'Ya' END AS "sasaran_isactive"
+    FROM sppg sp
+    LEFT JOIN kelurahan kel_sp ON sp.id_kelurahan = kel_sp.id_kelurahan
+    LEFT JOIN kecamatan kec_sp ON kel_sp.id_kecamatan = kec_sp.id_kecamatan
+    LEFT JOIN sasaran sa ON sp.id_sppg = sa.id_sppg AND sa.datedeleted IS NULL
+    LEFT JOIN kelurahan kel_sa ON sa.id_kelurahan = kel_sa.id_kelurahan
+    LEFT JOIN kecamatan kec_sa ON kel_sa.id_kecamatan = kec_sa.id_kecamatan
+    WHERE sp.datedeleted IS NULL
     ORDER BY sp.nama, sa.nama
   `);
   return result.rows;
@@ -255,8 +263,8 @@ async function upsertBuruanSae(client, rows) {
         row.id_kelurahan || null,
         row.nama,
         row.alamat || row.nama,
-        lat != null && !isNaN(lat) ? parseFloat(lat) : null,
-        lng != null && !isNaN(lng) ? parseFloat(lng) : null,
+        sanitizeCoord(lat, true),
+        sanitizeCoord(lng, false),
         true
       ];
     });

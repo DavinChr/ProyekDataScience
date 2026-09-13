@@ -2,6 +2,7 @@
 
 const SasaranRepo = require('../../../repositories/SasaranRepository');
 const { CHUNK_SIZE } = require('../../../config/import');
+const { sanitizeCoord } = require('../../../utils/coordHelper');
 
 const REQUIRED_HEADERS = ['Nama Sekolah', 'SPPG Pengirim', 'Alamat', 'Jumlah Siswa', 'Latitude', 'Longitude'];
 
@@ -46,8 +47,8 @@ async function process(client, rows, sheetName = 'Sekolah') {
         mapped.push({
           nama,
           alamat: String(raw['Alamat'] || '').trim() || null,
-          latitude: parseFloat(raw['Latitude'] || raw['Lat'] || ''),
-          longitude: parseFloat(raw['Longitude'] || raw['Lng'] || ''),
+          latitude: sanitizeCoord(raw['Latitude'] || raw['Lat'], true),
+          longitude: sanitizeCoord(raw['Longitude'] || raw['Lng'], false),
           jumlahporsi: parseInt(raw['Jumlah Siswa'] || raw['Jumlah Porsi'] || '') || null,
           id_sppg: sppgCache.get(sppgNama) || null,
           id_kelurahan: kelCache.get(kelNama) || null,

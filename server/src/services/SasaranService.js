@@ -1,4 +1,4 @@
-// Layanan logika bisnis untuk domain Sasaran/Sekolah (validasi nama + SPPG duplikat, CRUD)
+// Layanan logika bisnis untuk domain Sasaran/Sekolah (validasi nama + SPPG duplikat, CRUD, bulk delete)
 
 const SasaranRepo = require('../repositories/SasaranRepository');
 
@@ -9,7 +9,7 @@ async function getAll(aktif, id_sppg) {
 
 // Menambahkan sasaran sekolah baru dengan pengecekan ganda pada SPPG yang sama
 async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
-  latitude, longitude, jumlahporsi }) {
+  latitude, longitude, jumlahporsi, tanggal_pemberian, isactive }) {
   const existing = await SasaranRepo.findDuplicate(nama, id_sppg);
   if (existing) {
     return {
@@ -31,6 +31,8 @@ async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
     latitude: latitude || null,
     longitude: longitude || null,
     jumlahporsi: jumlahporsi || null,
+    tanggal_pemberian: tanggal_pemberian || null,
+    isactive: isactive !== false,
   });
   return { data: row };
 }
@@ -47,4 +49,10 @@ async function deleteSasaran(id) {
   await SasaranRepo.softDelete(id);
 }
 
-module.exports = { getAll, createSasaran, updateSasaran, deleteSasaran };
+// Menghapus banyak data sasaran sekaligus (bulk soft-delete)
+async function bulkDeleteSasaran(ids) {
+  const result = await SasaranRepo.bulkSoftDelete(ids);
+  return result;
+}
+
+module.exports = { getAll, createSasaran, updateSasaran, deleteSasaran, bulkDeleteSasaran };

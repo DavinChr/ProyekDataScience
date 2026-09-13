@@ -15,7 +15,8 @@ const getAll = handle(async (req, res) => {
 const create = handle(async (req, res) => {
   const { nama, nama_kepala, alamat, latitude, longitude,
     id_kelurahan, waktu_masak, waktu_mulai_distribusi,
-    waktu_selesai_distribusi, id_user } = req.body;
+    waktu_selesai_distribusi, id_user,
+    nama_yayasan, email_kepala, nohp_kepala } = req.body;
 
   const errors = validateSPPGInput(req.body);
   if (errors.length > 0) {
@@ -31,6 +32,9 @@ const create = handle(async (req, res) => {
     id_kelurahan, nama, nama_kepala, alamat,
     latitude, longitude, waktu_masak,
     waktu_mulai_distribusi, waktu_selesai_distribusi,
+    nama_yayasan: nama_yayasan || null,
+    email_kepala: email_kepala || null,
+    nohp_kepala: nohp_kepala || null,
     ip_address: req.ip || req.headers['x-forwarded-for'] || null,
   });
 
@@ -43,7 +47,8 @@ const update = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, nama_kepala, alamat, latitude, longitude,
     id_kelurahan, waktu_masak, waktu_mulai_distribusi,
-    waktu_selesai_distribusi, isactive } = req.body;
+    waktu_selesai_distribusi, isactive,
+    nama_yayasan, email_kepala, nohp_kepala } = req.body;
 
   const coordError = validateCoordinatesOnly({ latitude, longitude });
   if (coordError) return res.status(400).json(coordError);
@@ -52,7 +57,8 @@ const update = handle(async (req, res) => {
     id,
     {
       nama, nama_kepala, alamat, latitude, longitude, id_kelurahan,
-      waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, isactive
+      waktu_masak, waktu_mulai_distribusi, waktu_selesai_distribusi, isactive,
+      nama_yayasan, email_kepala, nohp_kepala,
     },
     {
       userRole: req.userRole,
@@ -85,10 +91,7 @@ const bulkDelete = handle(async (req, res) => {
   if (ids.length > 500) {
     return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
   }
-  const result = await SPPGService.bulkDeleteSPPG(ids, {
-    userId: req.userId,
-    ip_address: req.ip || req.headers['x-forwarded-for'] || null,
-  });
+  const result = await SPPGService.bulkDeleteSPPG(ids);
   res.json({ success: true, deleted: result.deleted, ids: result.ids });
 });
 

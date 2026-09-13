@@ -1,7 +1,8 @@
 // Halaman utama Dasbor Administrator (AdminDashboard.jsx)
 // Mengintegrasikan manajemen database (CRUD SPPG, Sekolah, Pasar, Koperasi), grafik analitik, impor/ekspor Excel, log impor, serta snapshot database
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -75,6 +76,10 @@ function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Keti
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
+  useEffect(() => {
+    setQuery(value || '');
+  }, [value]);
+
   const filtered = useMemo(() => {
     if (!query || query.length < 2) return [];
     const q = query.toLowerCase();
@@ -86,13 +91,13 @@ function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Keti
   const handleSelect = (item) => {
     const nama = item.nama || item.kecamatan_nama || '';
     setQuery(nama);
-    onChange(nama);
+    onChange(nama, item);
     setOpen(false);
   };
 
   const handleInputChange = (e) => {
     setQuery(e.target.value);
-    onChange(e.target.value);
+    onChange(e.target.value, null);
     setOpen(true);
   };
 
@@ -116,7 +121,6 @@ function KecamatanCombobox({ value, onChange, kecamatanList, placeholder = 'Keti
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
           background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
           borderRadius: 10, marginTop: 2, padding: 4,
-          /* B3 FIX: single shadow \u2192 layered shadow, tidak terasa plastik */
           boxShadow: '0 4px 6px rgba(0,0,0,0.07), 0 10px 24px rgba(0,0,0,0.12)', maxHeight: 220, overflowY: 'auto',
           listStyle: 'none',
         }}>
@@ -142,6 +146,10 @@ function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, pl
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
+  useEffect(() => {
+    setQuery(value || '');
+  }, [value]);
+
   const filtered = useMemo(() => {
     if (!query || query.length < 2) return [];
     const q = query.toLowerCase();
@@ -156,13 +164,13 @@ function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, pl
   const handleSelect = (item) => {
     const nama = item.nama || item.kelurahan_nama || '';
     setQuery(nama);
-    onChange(nama);
+    onChange(nama, item);
     setOpen(false);
   };
 
   const handleInputChange = (e) => {
     setQuery(e.target.value);
-    onChange(e.target.value);
+    onChange(e.target.value, null);
     setOpen(true);
   };
 
@@ -213,14 +221,130 @@ function KelurahanCombobox({ value, onChange, kelurahanList, filterKecamatan, pl
   );
 }
 
+// SPPG Autocomplete Combobox untuk form Sekolah
+function SPPGCombobox({ value, onChange, sppgList, placeholder = 'Cari atau pilih SPPG pengirim...' }) {
+  const [query, setQuery] = useState(value || '');
+  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    setQuery(value || '');
+  }, [value]);
+
+  const filtered = useMemo(() => {
+    if (!query) return (sppgList || []).slice(0, 10);
+    const q = query.toLowerCase();
+    return (sppgList || [])
+      .filter(s => (s.nama || '').toLowerCase().includes(q) || (s.kecamatan || '').toLowerCase().includes(q))
+      .slice(0, 10);
+  }, [query, sppgList]);
+
+  const handleSelect = (item) => {
+    setQuery(item.nama);
+    onChange(item.nama, item);
+    setOpen(false);
+  };
+
+  const handleInputChange = (e) => {
+    setQuery(e.target.value);
+    onChange(e.target.value, null);
+    setOpen(true);
+  };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        value={query}
+        onChange={handleInputChange}
+        onFocus={() => { setFocused(true); setOpen(true); }}
+        onBlur={() => setTimeout(() => { setOpen(false); setFocused(false); }, 150)}
+        placeholder={placeholder}
+        className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none transition-all"
+        style={{
+          background: 'var(--bg-elevated)',
+          border: `1px solid ${focused ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
+          color: 'var(--text-primary)',
+        }}
+      />
+      {open && filtered.length > 0 && (
+        <ul style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 999,
+          background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
+          borderRadius: 10, marginTop: 2, padding: 4,
+          boxShadow: '0 4px 6px rgba(0,0,0,0.07), 0 10px 24px rgba(0,0,0,0.12)', maxHeight: 220, overflowY: 'auto',
+          listStyle: 'none',
+        }}>
+          {filtered.map((item, i) => (
+            <li key={i}
+              onMouseDown={() => handleSelect(item)}
+              style={{ padding: '7px 12px', cursor: 'pointer', borderRadius: 7, fontSize: 12, color: 'var(--text-primary)' }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(59,130,246,0.10)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              <strong>{item.nama}</strong>
+              {item.kecamatan && (
+                <span style={{ color: 'var(--text-muted)', marginLeft: 6, fontSize: 11 }}>
+                  · {item.kecamatan}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// Peta filter komoditas spesifik per jenis tanaman
+const KOMODITAS_BY_JENIS = {
+  'Sayuran': ['Bayam', 'Kangkung', 'Sawi', 'Tomat', 'Cabai Rawit', 'Cabai Merah', 'Terong', 'Kacang Panjang', 'Mentimun', 'Pakcoy', 'Selada', 'Buncis', 'Wortel', 'Bawang Merah', 'Bawang Putih', 'Daun Bawang', 'Seledri'],
+  'Buah': ['Pisang', 'Pepaya', 'Jambu', 'Mangga', 'Jeruk', 'Alpukat', 'Melon', 'Semangka'],
+  'Toga': ['Jahe', 'Kunyit', 'Kencur', 'Temulawak', 'Serai', 'Lengkuas'],
+  'Peternakan': ['Telur Ayam', 'Daging Ayam', 'Daging Puyuh', 'Telur Puyuh', 'Daging Kelinci'],
+  'Perikanan': ['Ikan Lele', 'Ikan Nila', 'Ikan Mas', 'Ikan Patin', 'Ikan Gurame'],
+};
+
 // Add/Edit Modal with inline validation
 function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, kecamatanList }) {
-  const [form, setForm] = useState(initial || {
-    nama: '', alamat: '', kelurahan: '', kecamatan: '', lat: '', lng: '',
-    namaSPPG: '', jumlahSiswa: '', kapasitas: '', namaKa: '', emailKa: '', nohpKa: '',
-    namaYayasan: '', tanggalPemberian: '', isactive: true,
-    komoditi: [{ jenis: '', komoditi: '', total: '' }]
+  const [form, setForm] = useState(() => {
+    if (!initial) {
+      return {
+        nama: '', alamat: '', kelurahan: '', kecamatan: '', lat: '', lng: '',
+        namaSPPG: '', jumlahSiswa: '', kapasitas: '', namaKa: '', emailKa: '', nohpKa: '',
+        namaYayasan: '', tanggalPemberian: '', isactive: true, id_kelurahan: null, id_sppg: null,
+        komoditi: [{ jenis: '', komoditi: '', total: '' }]
+      };
+    }
+    const initialKomoditi = Array.isArray(initial.komoditi) && initial.komoditi.length > 0
+      ? initial.komoditi.map(k => ({
+          jenis: k.jenis || '',
+          komoditi: k.komoditi || k.nama || '',
+          total: k.total ?? k.rata2produksi ?? ''
+        }))
+      : [{ jenis: '', komoditi: '', total: '' }];
+
+    return {
+      nama: initial.nama || '',
+      alamat: initial.alamat || '',
+      kelurahan: initial.kelurahan || '',
+      kecamatan: initial.kecamatan || '',
+      lat: initial.lat != null && !isNaN(initial.lat) ? String(initial.lat) : '',
+      lng: initial.lng != null && !isNaN(initial.lng) ? String(initial.lng) : '',
+      namaSPPG: initial.namaSPPG || initial.sppg_nama || '',
+      id_sppg: initial.id_sppg || null,
+      jumlahSiswa: initial.jumlahSiswa != null ? String(initial.jumlahSiswa) : '',
+      kapasitas: initial.kapasitas != null ? String(initial.kapasitas) : '',
+      namaKa: initial.namaKa || initial.nama_kepala || '',
+      emailKa: initial.emailKa || initial.email_kepala || '',
+      nohpKa: initial.nohpKa || initial.nohp_kepala || '',
+      namaYayasan: initial.namaYayasan || initial.nama_yayasan || '',
+      tanggalPemberian: initial.tanggalPemberian ? String(initial.tanggalPemberian).slice(0, 10) : '',
+      isactive: initial.isactive !== false && initial.isActive !== false,
+      id_kelurahan: initial.id_kelurahan || null,
+      komoditi: initialKomoditi,
+    };
   });
+
   const [fieldErrors, setFieldErrors] = useState({});
   const [fieldWarnings, setFieldWarnings] = useState({});
   const [saving, setSaving] = useState(false);
@@ -228,12 +352,6 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     setForm(p => ({ ...p, [k]: v }));
     if (fieldErrors[k]) setFieldErrors(p => { const n = { ...p }; delete n[k]; return n; });
   };
-
-  let fields = [];
-  if (type === 'SPPG') fields = ['nama', 'namaKa', 'emailKa', 'nohpKa', 'alamat', 'lat', 'lng', 'namaYayasan'];
-  else if (type === 'Sekolah') fields = ['nama', 'alamat', 'lat', 'lng', 'jumlahSiswa', 'tanggalPemberian', 'isactive'];
-  else if (type === 'Pasar' || type === 'Koperasi') fields = ['nama', 'alamat', 'lat', 'lng'];
-  else if (type === 'Buruan SAE') fields = ['nama', 'alamat', 'lat', 'lng'];
 
   const handleSave = async () => {
     const errors = {};
@@ -253,11 +371,23 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     setFieldWarnings(warnings);
     if (Object.keys(errors).length > 0) return;
 
+    // Normalisasi komoditas Buruan SAE
+    const normalizedKomoditi = (form.komoditi || [])
+      .filter(k => (k.komoditi || k.nama || '').trim())
+      .map(k => ({
+        jenis: k.jenis || '',
+        nama: (k.komoditi || k.nama || '').trim(),
+        komoditi: (k.komoditi || k.nama || '').trim(),
+        total: k.total !== '' ? parseFloat(k.total) : null,
+        rata2produksi: k.total !== '' ? parseFloat(k.total) : null,
+      }));
+
     setSaving(true);
     await onSave({
       ...form,
       lat: form.lat ? String(form.lat).replace(',', '.') : '',
-      lng: form.lng ? String(form.lng).replace(',', '.') : ''
+      lng: form.lng ? String(form.lng).replace(',', '.') : '',
+      komoditi: normalizedKomoditi,
     });
     setSaving(false);
   };
@@ -267,9 +397,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     lat: 'Latitude', lng: 'Longitude', jumlahSiswa: 'Jumlah Siswa',
   };
 
-  return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      {/* #2: modal-enter — fade-in + scale entrance */}
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="modal-enter w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
         <h2 className="text-lg font-bold mb-6" style={{ color: 'var(--text-primary)' }}>
           {initial ? 'Edit' : 'Tambah'} {type}
@@ -318,7 +447,16 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
           </div>
           <div className="col-span-1">
             <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Kelurahan</label>
-            <KelurahanCombobox value={form.kelurahan || ''} onChange={v => set('kelurahan', v)} kelurahanList={kelurahanList || []} filterKecamatan={form.kecamatan} />
+            <KelurahanCombobox
+              value={form.kelurahan || ''}
+              onChange={(nama, item) => {
+                set('kelurahan', nama);
+                if (item?.id_kelurahan) set('id_kelurahan', item.id_kelurahan);
+                if (item?.kecamatan_nama && !form.kecamatan) set('kecamatan', item.kecamatan_nama);
+              }}
+              kelurahanList={kelurahanList || []}
+              filterKecamatan={form.kecamatan}
+            />
           </div>
 
           <div className="col-span-1">
@@ -341,8 +479,14 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               </div>
               <div className="col-span-1">
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>SPPG Pengirim</label>
-                <input list="sppg-list" value={form.namaSPPG || ''} onChange={e => set('namaSPPG', e.target.value)} placeholder="Cari SPPG..." className="w-full px-4 py-2.5 text-sm rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-                <datalist id="sppg-list">{sppgList.map(s => <option key={s.id} value={s.nama}>{s.nama}</option>)}</datalist>
+                <SPPGCombobox
+                  value={form.namaSPPG || ''}
+                  onChange={(nama, item) => {
+                    set('namaSPPG', nama);
+                    if (item?.id) set('id_sppg', item.id);
+                  }}
+                  sppgList={sppgList || []}
+                />
               </div>
               <div className="col-span-1">
                 <label className="block text-[10px] uppercase tracking-widest mb-1 font-black" style={{ color: 'var(--text-muted)' }}>Tanggal Pemberian</label>
@@ -365,38 +509,45 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               <button onClick={() => set('komoditi', [...(form.komoditi || []), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
             </div>
             <div className="space-y-2 max-h-40 overflow-y-auto">
-              {(form.komoditi || []).map((kom, idx) => (
-                <div key={idx} className="flex gap-2">
-                  <select value={kom.jenis} onChange={e => {
-                    const newK = [...form.komoditi];
-                    newK[idx].jenis = e.target.value;
-                    set('komoditi', newK);
-                  }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                    <option value="">Pilih Jenis</option>
-                    {JENIS_KOMODITAS.map(j => <option key={j} value={j}>{j}</option>)}
-                  </select>
+              {(form.komoditi || []).map((kom, idx) => {
+                const availableKomoditas = kom.jenis && KOMODITAS_BY_JENIS[kom.jenis]
+                  ? KOMODITAS_BY_JENIS[kom.jenis]
+                  : DAFTAR_KOMODITAS;
 
-                  <select value={kom.komoditi} onChange={e => {
-                    const newK = [...form.komoditi];
-                    newK[idx].komoditi = e.target.value;
-                    set('komoditi', newK);
-                  }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                    <option value="">Pilih Komoditas</option>
-                    {DAFTAR_KOMODITAS.map(k => <option key={k} value={k}>{k}</option>)}
-                  </select>
+                return (
+                  <div key={idx} className="flex gap-2">
+                    <select value={kom.jenis} onChange={e => {
+                      const newK = [...form.komoditi];
+                      newK[idx].jenis = e.target.value;
+                      newK[idx].komoditi = '';
+                      set('komoditi', newK);
+                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                      <option value="">Pilih Jenis</option>
+                      {JENIS_KOMODITAS.map(j => <option key={j} value={j}>{j}</option>)}
+                    </select>
 
-                  <input value={kom.total} onChange={e => {
-                    const newK = [...form.komoditi];
-                    newK[idx].total = e.target.value;
-                    set('komoditi', newK);
-                  }} placeholder="Total (kg)" type="number" className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-                  <button onClick={() => {
-                    const newK = [...form.komoditi];
-                    newK.splice(idx, 1);
-                    set('komoditi', newK);
-                  }} className="w-6 h-6 text-red-500 text-sm flex items-center justify-center bg-red-500/10 rounded-full mt-1.5">×</button>
-                </div>
-              ))}
+                    <select value={kom.komoditi} onChange={e => {
+                      const newK = [...form.komoditi];
+                      newK[idx].komoditi = e.target.value;
+                      set('komoditi', newK);
+                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                      <option value="">Pilih Komoditas</option>
+                      {availableKomoditas.map(k => <option key={k} value={k}>{k}</option>)}
+                    </select>
+
+                    <input value={kom.total} min="0" onChange={e => {
+                      const newK = [...form.komoditi];
+                      newK[idx].total = e.target.value;
+                      set('komoditi', newK);
+                    }} placeholder="Total (kg)" type="number" className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                    <button onClick={() => {
+                      const newK = [...form.komoditi];
+                      newK.splice(idx, 1);
+                      set('komoditi', newK);
+                    }} className="w-6 h-6 text-red-500 text-sm flex items-center justify-center bg-red-500/10 rounded-full mt-1.5">×</button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -418,7 +569,8 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -732,17 +884,31 @@ export default function AdminDashboard() {
 
   const filteredBuruan = useMemo(() => {
     const q = dbSearchBuruan.toLowerCase();
-    return q ? buruanSaeData.filter(b => b.nama.toLowerCase().includes(q) || b.kecamatan.toLowerCase().includes(q)) : buruanSaeData;
+    return q ? buruanSaeData.filter(b => 
+      (b.nama || '').toLowerCase().includes(q) || 
+      (b.kecamatan || '').toLowerCase().includes(q) ||
+      (b.kelurahan || '').toLowerCase().includes(q) ||
+      (b.komoditas || '').toLowerCase().includes(q) ||
+      (b.komoditi || []).some(k => (k.komoditi || k.nama || '').toLowerCase().includes(q))
+    ) : buruanSaeData;
   }, [buruanSaeData, dbSearchBuruan]);
 
   const filteredPasar = useMemo(() => {
     const q = dbSearchPasar.toLowerCase();
-    return q ? pasarData.filter(p => p.nama.toLowerCase().includes(q) || p.kecamatan.toLowerCase().includes(q)) : pasarData;
+    return q ? pasarData.filter(p => 
+      (p.nama || '').toLowerCase().includes(q) || 
+      (p.kecamatan || '').toLowerCase().includes(q) ||
+      (p.kelurahan || '').toLowerCase().includes(q)
+    ) : pasarData;
   }, [pasarData, dbSearchPasar]);
 
   const filteredKoperasi = useMemo(() => {
     const q = dbSearchKoperasi.toLowerCase();
-    return q ? koperasiData.filter(k => k.nama.toLowerCase().includes(q) || k.kecamatan.toLowerCase().includes(q)) : koperasiData;
+    return q ? koperasiData.filter(k => 
+      (k.nama || '').toLowerCase().includes(q) || 
+      (k.kecamatan || '').toLowerCase().includes(q) ||
+      (k.kelurahan || '').toLowerCase().includes(q)
+    ) : koperasiData;
   }, [koperasiData, dbSearchKoperasi]);
 
   const totalPagesBuruan = Math.ceil(filteredBuruan.length / PAGE_SIZE);
@@ -757,13 +923,23 @@ export default function AdminDashboard() {
   const filteredSPPG = useMemo(() => {
     const q = dbSearchSPPG.toLowerCase();
     const src = isKepala ? visibleSPPG : sppgData;
-    return q ? src.filter(s => s.nama.toLowerCase().includes(q) || (s.kecamatan || '').toLowerCase().includes(q)) : src;
+    return q ? src.filter(s => 
+      (s.nama || '').toLowerCase().includes(q) || 
+      (s.kecamatan || '').toLowerCase().includes(q) ||
+      (s.kelurahan || '').toLowerCase().includes(q) ||
+      (s.nama_yayasan || s.namaYayasan || '').toLowerCase().includes(q)
+    ) : src;
   }, [isKepala, visibleSPPG, sppgData, dbSearchSPPG]);
 
   const filteredSek = useMemo(() => {
     const q = dbSearchSek.toLowerCase();
     const src = isKepala ? visibleSekolah : sekolahData;
-    return q ? src.filter(s => s.nama.toLowerCase().includes(q) || (s.namaSPPG || '').toLowerCase().includes(q)) : src;
+    return q ? src.filter(s => 
+      (s.nama || '').toLowerCase().includes(q) || 
+      (s.namaSPPG || '').toLowerCase().includes(q) ||
+      (s.kecamatan || '').toLowerCase().includes(q) ||
+      (s.kelurahan || '').toLowerCase().includes(q)
+    ) : src;
   }, [isKepala, visibleSekolah, sekolahData, dbSearchSek]);
 
   const totalPagesSPPG = Math.ceil(filteredSPPG.length / PAGE_SIZE);
@@ -1199,6 +1375,7 @@ export default function AdminDashboard() {
                 </label>
               </RBACGuard>
 
+
               {/* Tombol Log Riwayat Impor — Admin & Super Admin */}
               {(isAdmin || user?.role === 'Super Admin') && (
                 <button id="btn-import-log" onClick={handleOpenImportLog}
@@ -1252,7 +1429,7 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama SPPG', 'Kecamatan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {['Nama SPPG', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
                   ))}
                 </tr></thead>
@@ -1260,7 +1437,8 @@ export default function AdminDashboard() {
                   {pageSPPGData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                       <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{s.kecamatan}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
                       {(can('update') || can('delete')) && (
@@ -1300,7 +1478,7 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama Sekolah', 'SPPG Pengirim', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {['Nama Sekolah', 'SPPG Pengirim', 'Kecamatan', 'Kelurahan', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
                   ))}
                 </tr></thead>
@@ -1308,7 +1486,9 @@ export default function AdminDashboard() {
                   {pageSekData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                       <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                      <td className="py-3 px-3 max-w-[170px] truncate" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 max-w-[170px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
                       {(can('update') || can('delete')) && (
@@ -1348,31 +1528,52 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama', 'Kecamatan', 'Komoditi', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {['Nama', 'Kecamatan', 'Kelurahan', 'Komoditas', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500">{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
-                  {pageBuruanData.map((b, i) => (
-                    <tr key={b.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-emerald-400">{b.nama}</td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{b.kecamatan}</td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{b.komoditi?.length || 0} jenis</td>
-                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{b.lat?.toFixed(4)}, {b.lng?.toFixed(4)}</td>
-                      {(can('update') || can('delete')) && (
-                        <td className="py-3 px-3">
-                          <div className="flex gap-2">
-                            <RBACGuard requires="update">
-                              <button onClick={() => setModal({ type: 'Buruan SAE', initial: b })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all">Edit</button>
-                            </RBACGuard>
-                            <RBACGuard requires="delete">
-                              <button onClick={() => { if (confirm(`Hapus Buruan SAE "${b.nama}"?`)) deleteBuruanSae(b.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
-                            </RBACGuard>
-                          </div>
+                  {pageBuruanData.map((b, i) => {
+                    const komoditasStr = b.komoditas || (b.komoditi || []).map(k => k.komoditi || k.nama).filter(Boolean).join(', ');
+                    return (
+                      <tr key={b.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <td className="py-3 px-3 max-w-[180px] truncate font-medium text-emerald-400" title={b.nama}>{b.nama}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kecamatan || '—'}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kelurahan || '—'}</td>
+                        <td className="py-3 px-3 max-w-[220px]" style={{ color: 'var(--text-muted)' }}>
+                          {komoditasStr ? (
+                            <div className="flex flex-wrap gap-1 max-w-[220px]">
+                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).slice(0, 3).map((km, ki) => (
+                                <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]" title={km.trim()}>
+                                  {km.trim()}
+                                </span>
+                              ))}
+                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).length > 3 && (
+                                <span className="text-[10px] text-emerald-600 font-bold self-center" title={komoditasStr}>
+                                  +{komoditasStr.split(/[,/|]\s*/).filter(Boolean).length - 3}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs italic text-gray-400">Belum ada komoditas</span>
+                          )}
                         </td>
-                      )}
-                    </tr>
-                  ))}
+                        <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{b.lat?.toFixed(4)}, {b.lng?.toFixed(4)}</td>
+                        {(can('update') || can('delete')) && (
+                          <td className="py-3 px-3">
+                            <div className="flex gap-2">
+                              <RBACGuard requires="update">
+                                <button onClick={() => setModal({ type: 'Buruan SAE', initial: b })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all">Edit</button>
+                              </RBACGuard>
+                              <RBACGuard requires="delete">
+                                <button onClick={() => { if (confirm(`Hapus Buruan SAE "${b.nama}"?`)) deleteBuruanSae(b.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              </RBACGuard>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               <Pagination current={dbPageBuruan} total={totalPagesBuruan} onSet={setDbPageBuruan} color="#10b981" />
@@ -1398,7 +1599,7 @@ export default function AdminDashboard() {
                 </div>
                 <table className="w-full text-sm">
                   <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    {['Nama', 'Kecamatan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    {['Nama', 'Kecamatan', 'Kelurahan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                       <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500">{h}</th>
                     ))}
                   </tr></thead>
@@ -1406,7 +1607,8 @@ export default function AdminDashboard() {
                     {pagePasarData.map((p, i) => (
                       <tr key={p.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                         <td className="py-3 px-3 max-w-[150px] truncate font-medium text-amber-500">{p.nama}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan || '—'}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kelurahan || '—'}</td>
                         {(can('update') || can('delete')) && (
                           <td className="py-3 px-3">
                             <div className="flex gap-2">
@@ -1443,7 +1645,7 @@ export default function AdminDashboard() {
                 </div>
                 <table className="w-full text-sm">
                   <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    {['Nama', 'Kecamatan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    {['Nama', 'Kecamatan', 'Kelurahan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                       <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500">{h}</th>
                     ))}
                   </tr></thead>
@@ -1451,7 +1653,8 @@ export default function AdminDashboard() {
                     {pageKoperasiData.map((k, i) => (
                       <tr key={k.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                         <td className="py-3 px-3 max-w-[150px] truncate font-medium text-indigo-400">{k.nama}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan || '—'}</td>
+                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kelurahan || '—'}</td>
                         {(can('update') || can('delete')) && (
                           <td className="py-3 px-3">
                             <div className="flex gap-2">

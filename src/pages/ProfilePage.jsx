@@ -8,10 +8,6 @@ const INPUT_STYLE = {
   border: '1px solid var(--border-subtle)',
   color: 'var(--text-primary)',
 };
-const FOCUS_STYLE = {
-  ...INPUT_STYLE,
-  border: '1px solid var(--accent-blue)',
-};
 
 function FieldRow({ label, value }) {
   return (
@@ -19,6 +15,20 @@ function FieldRow({ label, value }) {
       <p className="text-[10px] uppercase tracking-widest font-black w-32 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>{label}</p>
       <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{value || '—'}</p>
     </div>
+  );
+}
+
+// Ikon mata untuk toggle visibilitas password
+function EyeIcon({ open }) {
+  return open ? (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+  ) : (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+    </svg>
   );
 }
 
@@ -30,6 +40,11 @@ export default function ProfilePage() {
   const [confirmPass, setConfirmPass] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
+
+  // State toggle visibilitas password (terpisah per field agar tidak saling mengganggu)
+  const [showOldPass, setShowOldPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   // Menangani pengiriman formulir ganti kata sandi
   const handleChangePassword = async (e) => {
@@ -56,6 +71,7 @@ export default function ProfilePage() {
       } else {
         setStatus({ type: 'success', msg: 'Password berhasil diubah! Harap login ulang jika diperlukan.' });
         setOldPass(''); setNewPass(''); setConfirmPass('');
+        setShowOldPass(false); setShowNewPass(false); setShowConfirmPass(false);
       }
     } catch (err) {
       setStatus({ type: 'error', msg: 'Gagal terhubung ke server.' });
@@ -68,12 +84,33 @@ export default function ProfilePage() {
     'Admin': '#60A5FA', 'Super Admin': '#A855F7', 'Editor': '#34D399', 'Kepala SPPG': '#F59E0B',
   };
 
+  // Konfigurasi tiap field password (value, setter, show state, toggle)
+  const passwordFields = [
+    {
+      label: 'Password Lama',
+      val: oldPass, set: setOldPass,
+      show: showOldPass, toggle: () => setShowOldPass(v => !v),
+      placeholder: 'Masukkan password saat ini',
+    },
+    {
+      label: 'Password Baru',
+      val: newPass, set: setNewPass,
+      show: showNewPass, toggle: () => setShowNewPass(v => !v),
+      placeholder: 'Minimal 8 karakter',
+    },
+    {
+      label: 'Konfirmasi Password Baru',
+      val: confirmPass, set: setConfirmPass,
+      show: showConfirmPass, toggle: () => setShowConfirmPass(v => !v),
+      placeholder: 'Ketik ulang password baru',
+    },
+  ];
+
   return (
     <div className="space-y-6 max-w-2xl">
       {/* Kartu Informasi Profil Akun */}
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-4 mb-6">
-          {/* S4 FIX: text-xl → text-2xl untuk proporsi yang lebih pas di container */}
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-black"
             style={{ background: 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))', color: '#fff' }}>
             {(user?.nama || user?.username || '?')[0].toUpperCase()}
@@ -94,7 +131,6 @@ export default function ProfilePage() {
 
       {/* Kartu Ubah Kata Sandi */}
       <div className="glass-card rounded-2xl p-6">
-        {/* T4 FIX: ganti emoji 🔐 dengan SVG LockIcon — inkonsisten dengan design system */}
         <h3 className="text-sm font-bold mb-1 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
           <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -113,7 +149,6 @@ export default function ProfilePage() {
               border: `1px solid ${status.type === 'success' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
               color: status.type === 'success' ? '#16a34a' : '#ef4444',
             }}>
-            {/* F3 FIX: SVG icons menggantikan unicode ✓/✕ */}
             {status.type === 'success' ? (
               <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -128,20 +163,30 @@ export default function ProfilePage() {
         )}
 
         <form onSubmit={handleChangePassword} className="space-y-4">
-          {[
-            { label: 'Password Lama', val: oldPass, set: setOldPass, placeholder: 'Masukkan password saat ini' },
-            { label: 'Password Baru', val: newPass, set: setNewPass, placeholder: 'Minimal 8 karakter' },
-            { label: 'Konfirmasi Password Baru', val: confirmPass, set: setConfirmPass, placeholder: 'Ketik ulang password baru' },
-          ].map(({ label, val, set, placeholder }) => (
+          {passwordFields.map(({ label, val, set, show, toggle, placeholder }) => (
             <div key={label}>
               <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black" style={{ color: 'var(--text-muted)' }}>{label}</label>
-              <input type="password" value={val} onChange={e => { set(e.target.value); setStatus(null); }}
-                placeholder={placeholder}
-                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
-                style={INPUT_STYLE}
-                onFocus={e => Object.assign(e.target.style, FOCUS_STYLE)}
-                onBlur={e => Object.assign(e.target.style, INPUT_STYLE)}
-              />
+              <div className="relative">
+                <input
+                  type={show ? 'text' : 'password'}
+                  value={val}
+                  onChange={e => { set(e.target.value); setStatus(null); }}
+                  placeholder={placeholder}
+                  className="w-full px-4 py-3 pr-11 rounded-xl text-sm focus:outline-none transition-all"
+                  style={INPUT_STYLE}
+                />
+                {/* Tombol toggle visibilitas — independent per field, tidak terpengaruh focus/blur */}
+                <button
+                  type="button"
+                  onClick={toggle}
+                  tabIndex={-1}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity hover:opacity-100 opacity-50"
+                  style={{ color: 'var(--text-muted)' }}
+                  aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}
+                >
+                  <EyeIcon open={show} />
+                </button>
+              </div>
             </div>
           ))}
           <button type="submit" disabled={saving}

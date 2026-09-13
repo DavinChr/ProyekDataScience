@@ -1,17 +1,9 @@
 // Layanan backup dan restore data basis data (Point-in-Time Restore via Snapshot JSON)
-// Menyimpan snapshot JSON dari seluruh entitas aktif ke storage dan menyediakan mekanisme restore dengan audit trail
+// Menyimpan snapshot JSONB seluruh entitas aktif ke tabel PostgreSQL system_backups
+// sehingga data tidak hilang saat Railway melakukan redeploy/restart
 
-const fs   = require('fs');
-const path = require('path');
 const pool = require('../database/connection');
 const AuditLog = require('../repositories/AuditLogRepository');
-
-const BACKUP_DIR = path.join(__dirname, '../../storage/backups');
-
-// Pastikan direktori penyimpanan snapshot backup tersedia
-if (!fs.existsSync(BACKUP_DIR)) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-}
 
 // Daftar entitas data yang disertakan dalam snapshot backup
 const ENTITIES = [
@@ -20,20 +12,40 @@ const ENTITIES = [
   { name: 'koperasi',   query: 'SELECT * FROM koperasi WHERE datedeleted IS NULL ORDER BY id_koperasi' },
   { name: 'pasar',      query: 'SELECT * FROM pasar WHERE datedeleted IS NULL ORDER BY id_pasar' },
   { name: 'buruan_sae', query: 'SELECT * FROM buruan_sae WHERE datedeleted IS NULL ORDER BY id_buruan' },
+  { name: 'buruan_sae_bahan_baku', query: 'SELECT * FROM buruan_sae_bahan_baku ORDER BY id_buruan, id_bahan' },
 ];
 
-// Membuat snapshot JSON dari seluruh data aktif di database
+// Pastikan tabel system_backups tersedia di database saat service dijalankan
+async function ensureBackupTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS system_backups (
+      id            SERIAL PRIMARY KEY,
+      snapshot_id   TEXT UNIQUE NOT NULL,
+      created_at    TIMESTAMPTZ DEFAULT NOW(),
+      created_by    INTEGER REFERENCES users(id_user) ON DELETE SET NULL,
+      size_bytes    INTEGER,
+      record_counts JSONB,
+      snapshot_data JSONB NOT NULL
+    )
+  `);
+}
+
+// Inisialisasi: buat tabel system_backups jika belum ada
+ensureBackupTable().catch(err =>
+  console.error('[BackupService] Gagal memastikan tabel system_backups:', err.message)
+);
+
+// Membuat snapshot JSONB dari seluruh data aktif di database dan menyimpannya ke PostgreSQL
 async function createSnapshot(triggeredBy = null, ip_address = null) {
-  const timestamp  = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const filename   = `backup_${timestamp}.json`;
-  const filepath   = path.join(BACKUP_DIR, filename);
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const snapshotId = `backup_${timestamp}`;
 
   const snapshot = {
     metadata: {
-      snapshotId:   filename,
-      createdAt:    new Date().toISOString(),
-      createdBy:    triggeredBy,
-      version:      '1.0',
+      snapshotId,
+      createdAt: new Date().toISOString(),
+      createdBy: triggeredBy,
+      version: '2.0',
     },
     data: {},
   };
@@ -45,8 +57,17 @@ async function createSnapshot(triggeredBy = null, ip_address = null) {
     counts[entity.name] = res.rowCount;
   }
 
-  fs.writeFileSync(filepath, JSON.stringify(snapshot, null, 2), 'utf8');
-  const size = fs.statSync(filepath).size;
+  const sizeBytes = Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
+
+  // Simpan snapshot ke tabel PostgreSQL (tidak ada ketergantungan pada filesystem)
+  await pool.query(`
+    INSERT INTO system_backups (snapshot_id, created_by, size_bytes, record_counts, snapshot_data)
+    VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (snapshot_id) DO UPDATE SET
+      snapshot_data  = EXCLUDED.snapshot_data,
+      record_counts  = EXCLUDED.record_counts,
+      size_bytes     = EXCLUDED.size_bytes
+  `, [snapshotId, triggeredBy || null, sizeBytes, JSON.stringify(counts), JSON.stringify(snapshot)]);
 
   // Catat log aktivitas backup ke tabel audit_logs
   await AuditLog.createLog({
@@ -54,62 +75,68 @@ async function createSnapshot(triggeredBy = null, ip_address = null) {
     action: 'IMPORT',
     entity_type: 'backup',
     ip_address,
-    note: `Snapshot dibuat: ${filename} (${(size / 1024).toFixed(1)} KB), records: ${JSON.stringify(counts)}`,
+    note: `Snapshot dibuat: ${snapshotId} (${(sizeBytes / 1024).toFixed(1)} KB), records: ${JSON.stringify(counts)}`,
   });
 
-  return { snapshotId: filename, filename, size, counts };
+  return { snapshotId, filename: snapshotId, size: sizeBytes, sizeKb: (sizeBytes / 1024).toFixed(1), counts };
 }
 
-// Mengambil daftar seluruh berkas snapshot yang tersedia di folder penyimpanan
-function listSnapshots() {
-  if (!fs.existsSync(BACKUP_DIR)) return [];
+// Mengambil daftar seluruh snapshot yang tersimpan di tabel system_backups
+async function listSnapshots() {
+  const result = await pool.query(`
+    SELECT
+      sb.id,
+      sb.snapshot_id,
+      sb.snapshot_id AS filename,
+      sb.created_at,
+      sb.size_bytes,
+      sb.record_counts,
+      u.username AS created_by_username,
+      sb.created_by
+    FROM system_backups sb
+    LEFT JOIN users u ON sb.created_by = u.id_user
+    ORDER BY sb.created_at DESC
+  `);
 
-  return fs.readdirSync(BACKUP_DIR)
-    .filter(f => f.startsWith('backup_') && f.endsWith('.json'))
-    .map(filename => {
-      const filepath = path.join(BACKUP_DIR, filename);
-      const stat     = fs.statSync(filepath);
-
-      let metadata = {};
-      try {
-        const content  = JSON.parse(fs.readFileSync(filepath, 'utf8'));
-        metadata = content.metadata || {};
-      } catch (_) {}
-
-      return {
-        snapshotId: filename,
-        filename,
-        size:       stat.size,
-        sizeKb:     (stat.size / 1024).toFixed(1),
-        createdAt:  metadata.createdAt || stat.mtime.toISOString(),
-        createdBy:  metadata.createdBy || null,
-      };
-    })
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return result.rows.map(r => ({
+    snapshotId:       r.snapshot_id,
+    filename:         r.filename,
+    size:             r.size_bytes,
+    sizeKb:           r.size_bytes ? (r.size_bytes / 1024).toFixed(1) : '?',
+    createdAt:        r.created_at,
+    createdBy:        r.created_by,
+    createdByUsername: r.created_by_username || `User #${r.created_by}` || 'System',
+    recordCounts:     r.record_counts,
+  }));
 }
 
-// Merestore database dari berkas snapshot tertentu (Operasi destruktif khusus Super Admin)
+// Merestore database dari snapshot tertentu yang tersimpan di tabel system_backups
+// Operasi destruktif — hanya dapat dilakukan oleh Super Admin
 async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = null) {
   // 1. Verifikasi teks konfirmasi
   if (confirmation !== 'KONFIRMASI RESTORE') {
     throw new Error('Teks konfirmasi tidak valid. Ketik "KONFIRMASI RESTORE" persis untuk melanjutkan.');
   }
 
-  const filepath = path.join(BACKUP_DIR, snapshotId);
-  if (!fs.existsSync(filepath)) {
+  // 2. Baca snapshot dari database
+  const snapResult = await pool.query(
+    'SELECT snapshot_data FROM system_backups WHERE snapshot_id = $1',
+    [snapshotId]
+  );
+  if (!snapResult.rows.length) {
     throw new Error(`Snapshot "${snapshotId}" tidak ditemukan.`);
   }
 
-  const snapshot = JSON.parse(fs.readFileSync(filepath, 'utf8'));
-  if (!snapshot.data) {
+  const snapshot = snapResult.rows[0].snapshot_data;
+  if (!snapshot?.data) {
     throw new Error('Format snapshot tidak valid.');
   }
 
-  // 2. Buat backup darurat sebelum menjalankan restore
+  // 3. Buat backup darurat sebelum menjalankan restore
   const emergencyBackup = await createSnapshot(adminId, ip_address);
 
   const restored = {};
-  const client   = await pool.connect();
+  const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
@@ -118,27 +145,42 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
       const rows = snapshot.data[entity.name] || [];
 
       // Tandai soft-delete seluruh data aktif saat ini
-      await client.query(`UPDATE ${entity.name} SET datedeleted = NOW(), isactive = FALSE WHERE datedeleted IS NULL`);
+      if (['sppg', 'sasaran', 'koperasi', 'pasar', 'buruan_sae'].includes(entity.name)) {
+        await client.query(`UPDATE ${entity.name} SET datedeleted = NOW(), isactive = FALSE WHERE datedeleted IS NULL`);
+      } else if (entity.name === 'buruan_sae_bahan_baku') {
+        await client.query(`DELETE FROM buruan_sae_bahan_baku`);
+      }
 
-      // Masukkan ulang data dari berkas snapshot
-      let insertedCount = 0;
+      // Masukkan ulang data dari snapshot menggunakan ON CONFLICT DO UPDATE (upsert)
+      let restoredCount = 0;
       for (const row of rows) {
-        const keys   = Object.keys(row).filter(k => k !== 'datedeleted' && k !== 'statuschangedat');
-        const cols   = keys.join(', ');
+        const keys = Object.keys(row).filter(k => k !== 'statuschangedat');
+        const cols = keys.join(', ');
         const params = keys.map((_, i) => `$${i + 1}`).join(', ');
-        const vals   = keys.map(k => row[k]);
+        const vals = keys.map(k => row[k]);
+
+        // Dapatkan nama kolom primary key untuk ON CONFLICT
+        const conflictCols = getConflictCols(entity.name);
+        const updateSet = keys
+          .filter(k => !conflictCols.includes(k) && k !== 'datedeleted')
+          .map((k, i) => `${k} = EXCLUDED.${k}`)
+          .join(', ');
 
         try {
           await client.query(
-            `INSERT INTO ${entity.name} (${cols}) VALUES (${params}) ON CONFLICT DO NOTHING`,
+            `INSERT INTO ${entity.name} (${cols}) VALUES (${params})
+             ON CONFLICT (${conflictCols.join(', ')}) DO UPDATE SET
+               ${updateSet || 'datedeleted = NULL'},
+               datedeleted = NULL`,
             vals
           );
-          insertedCount++;
-        } catch (_) {
-          // Lewati baris yang conflict
+          restoredCount++;
+        } catch (rowErr) {
+          // Lewati baris yang gagal (constraint atau FK)
+          console.warn(`[Restore] Skip row in ${entity.name}:`, rowErr.message);
         }
       }
-      restored[entity.name] = { soft_deleted: 'all_active', restored: insertedCount };
+      restored[entity.name] = { restored: restoredCount };
     }
 
     await client.query('COMMIT');
@@ -149,16 +191,29 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
       action: 'RESTORE',
       entity_type: 'backup',
       ip_address,
-      note: `Database di-restore ke snapshot: ${snapshotId}. Emergency backup: ${emergencyBackup.filename}. Restored: ${JSON.stringify(restored)}`,
+      note: `Database di-restore ke snapshot: ${snapshotId}. Emergency backup: ${emergencyBackup.snapshotId}. Restored: ${JSON.stringify(restored)}`,
     });
 
-    return { success: true, restoredFrom: snapshotId, emergencyBackup: emergencyBackup.filename, restored };
+    return { success: true, restoredFrom: snapshotId, emergencyBackup: emergencyBackup.snapshotId, restored };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
   } finally {
     client.release();
   }
+}
+
+// Helper: mendapatkan nama kolom primary key / conflict key per entitas
+function getConflictCols(entityName) {
+  const map = {
+    sppg:                  ['id_sppg'],
+    sasaran:               ['id_sasaran'],
+    koperasi:              ['id_koperasi'],
+    pasar:                 ['id_pasar'],
+    buruan_sae:            ['id_buruan'],
+    buruan_sae_bahan_baku: ['id_buruan', 'id_bahan'],
+  };
+  return map[entityName] || ['id'];
 }
 
 module.exports = { createSnapshot, listSnapshots, restoreSnapshot };

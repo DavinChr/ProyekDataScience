@@ -190,15 +190,59 @@ const SIMPLE_MAP = {
   'Lng': 'longitude',
 };
 
+function cleanCoordValue(val, isLat = true) {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val === 'number') {
+    if (isNaN(val)) return null;
+    if (isLat && Math.abs(val) > 90) {
+      const s = String(val);
+      if (s.startsWith('-6') || s.startsWith('-7')) {
+        const f = parseFloat(s.slice(0, 2) + '.' + s.slice(2));
+        if (!isNaN(f) && f >= -90 && f <= 90) return f;
+      }
+    } else if (!isLat && Math.abs(val) > 180) {
+      const s = String(val);
+      if (s.startsWith('107') || s.startsWith('106') || s.startsWith('108')) {
+        const f = parseFloat(s.slice(0, 3) + '.' + s.slice(3));
+        if (!isNaN(f) && f >= -180 && f <= 180) return f;
+      }
+    }
+    return val;
+  }
+  const clean = String(val).trim().replace(',', '.');
+  let n = parseFloat(clean);
+  if (isNaN(n)) return null;
+  if (isLat && Math.abs(n) > 90) {
+    const raw = clean.replace(/[^0-9-]/g, '');
+    if (raw.startsWith('-6') || raw.startsWith('-7')) {
+      const f = parseFloat(raw.slice(0, 2) + '.' + raw.slice(2));
+      if (!isNaN(f) && f >= -90 && f <= 90) n = f;
+    }
+  } else if (!isLat && Math.abs(n) > 180) {
+    const raw = clean.replace(/[^0-9]/g, '');
+    if (raw.startsWith('107') || raw.startsWith('106') || raw.startsWith('108')) {
+      const f = parseFloat(raw.slice(0, 3) + '.' + raw.slice(3));
+      if (!isNaN(f) && f >= -180 && f <= 180) n = f;
+    }
+  }
+  return isNaN(n) ? null : n;
+}
+
 function mapKeys(rows, mapDef) {
+  const coordFieldsLat = new Set(['latitude', 'sppg_latitude', 'sasaran_latitude']);
+  const coordFieldsLng = new Set(['longitude', 'sppg_longitude', 'sasaran_longitude']);
+
   return rows.map(row => {
     const newRow = {};
     for (const key in row) {
-      if (mapDef[key]) {
-        newRow[mapDef[key]] = row[key];
-      } else {
-        newRow[key] = row[key];
+      const targetKey = mapDef[key] || key;
+      let val = row[key];
+      if (coordFieldsLat.has(targetKey)) {
+        val = cleanCoordValue(val, true);
+      } else if (coordFieldsLng.has(targetKey)) {
+        val = cleanCoordValue(val, false);
       }
+      newRow[targetKey] = val;
     }
     return newRow;
   });
@@ -221,8 +265,8 @@ export async function parseExcelFile(file) {
 
   if (templateVersion && templateVersion !== '3.0') {
     warnings.push(
-      `Template versi "${templateVersion}" terdeteksi. Sistem ini menggunakan template v3.0. ` +
-      `Download template terbaru dari tombol "Template" untuk hasil terbaik.`
+      `Template versi "${templateVersion}" terdeteksi. Sistem ini menggunakan format v3.0. ` +
+      `Gunakan file hasil "Export XLSX" sebagai acuan template untuk hasil terbaik.`
     );
   }
 
