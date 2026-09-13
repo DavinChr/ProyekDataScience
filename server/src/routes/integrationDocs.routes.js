@@ -1,0 +1,68 @@
+// Rute dokumentasi Swagger UI dan spesifikasi OpenAPI
+// Terbuka untuk umum (tidak memerlukan X-API-Key) agar mitra dapat membaca panduan integrasi
+
+const express = require('express');
+const router = express.Router();
+const swaggerUiDist = require('swagger-ui-dist');
+const openApiSpec = require('../config/openapi');
+
+// Endpoint spesifikasi OpenAPI format JSON
+router.get('/openapi.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.json(openApiSpec);
+});
+
+// HTML template mandiri untuk Swagger UI (offline & zero CDN dependency)
+const swaggerHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBG Bandung — External Integration API Docs</title>
+  <link rel="stylesheet" type="text/css" href="/api/v1/integration/docs/swagger-ui.css" />
+  <link rel="icon" type="image/png" href="/api/v1/integration/docs/favicon-32x32.png" sizes="32x32" />
+  <style>
+    html { box-sizing: border-box; overflow-y: scroll; }
+    *, *:before, *:after { box-sizing: inherit; }
+    body { margin: 0; background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .topbar { display: none !important; }
+    .swagger-ui .info { margin: 25px 0; }
+    .swagger-ui .info .title { color: #0f172a; font-weight: 700; }
+    .swagger-ui .btn.authorize { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .swagger-ui .btn.authorize svg { fill: #fff; }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="/api/v1/integration/docs/swagger-ui-bundle.js" charset="UTF-8"></script>
+  <script src="/api/v1/integration/docs/swagger-ui-standalone-preset.js" charset="UTF-8"></script>
+  <script>
+    window.onload = function() {
+      window.ui = SwaggerUIBundle({
+        url: '/api/v1/integration/openapi.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        plugins: [
+          SwaggerUIBundle.plugins.DownloadUrl
+        ],
+        layout: 'BaseLayout'
+      });
+    };
+  </script>
+</body>
+</html>`;
+
+// Sajikan HTML dokumentasi baik di /docs maupun /docs/
+router.get('/docs', (req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.send(swaggerHtml);
+});
+
+// Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist
+router.use('/docs', express.static(swaggerUiDist.getAbsoluteFSPath()));
+
+module.exports = router;

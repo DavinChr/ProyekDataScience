@@ -23,6 +23,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import ProfilePage from './ProfilePage';
 import AnalisisPage from './AnalisisPage';
 import UserManagementPage from './UserManagementPage';
+import ApiKeysPage from './ApiKeysPage';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -498,9 +499,12 @@ export default function AdminDashboard() {
     if (user?.role === 'Super Admin') {
       base.push('Manajemen User');
     }
+    if (isAdmin || user?.role === 'Super Admin') {
+      base.push('API Keys');
+    }
     base.push('Profil');
     return base;
-  }, [can, isKepala, user]);
+  }, [can, isAdmin, isKepala, user]);
 
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState(null); // { payload, warnings }
@@ -1097,6 +1101,8 @@ export default function AdminDashboard() {
       case 'Analisis Lanjutan': return <AnalisisPage />;
 
       case 'Manajemen User': return <UserManagementPage />;
+
+      case 'API Keys': return <ApiKeysPage />;
 
       case 'Database': return (
         <div className="space-y-6">
