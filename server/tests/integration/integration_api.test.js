@@ -182,11 +182,42 @@ async function main() {
       assert(Boolean(resSpec.body?.paths?.['/koperasi']), 'Path /koperasi terdefinisi di spesifikasi');
       assert(Boolean(resSpec.body?.paths?.['/pasar']), 'Path /pasar terdefinisi di spesifikasi');
       assert(Boolean(resSpec.body?.paths?.['/buruan-sae']), 'Path /buruan-sae terdefinisi di spesifikasi');
+      assert(
+        Boolean(resSpec.headers['cache-control']?.includes('max-age=300')),
+        'Header Cache-Control terpasang pada /openapi.json (max-age=300)'
+      );
 
       // 3.2 Swagger UI HTML
       const resDocs = await makeRequest(baseUrl, '/api/v1/integration/docs/');
       assert(resDocs.status === 200, 'GET /api/v1/integration/docs/ mengembalikan status 200');
       assert(typeof resDocs.body === 'string' && resDocs.body.includes('swagger-ui'), 'Halaman memuat elemen Swagger UI');
+      assert(
+        Boolean(resDocs.headers['cache-control']?.includes('max-age=300')),
+        'Header Cache-Control terpasang pada /docs/ (max-age=300)'
+      );
+
+      // 3.3 Rate Limiting Dokumentasi (Max 30 req/menit)
+      console.log('    Menguji batas laju (rate limit) dokumentasi (30 req)...');
+      let rateLimitHit = false;
+      for (let i = 0; i < 35; i++) {
+        const checkLimit = await makeRequest(baseUrl, '/api/v1/integration/openapi.json');
+        if (checkLimit.status === 429) {
+          rateLimitHit = true;
+          assert(
+            checkLimit.body?.error?.code === 'DOCS_RATE_LIMIT_EXCEEDED',
+            'Response 429 memuat error code DOCS_RATE_LIMIT_EXCEEDED'
+          );
+          break;
+        }
+      }
+      assert(rateLimitHit, 'Dokumentasi memicu HTTP 429 setelah melebihi kuota 30 request/menit');
+
+      // 3.4 Pastikan rate limit dokumentasi TIDAK memblokir data endpoint
+      const resDataAfterDocsLimit = await makeRequest(baseUrl, '/api/v1/integration/sppg', { headers: authHeader });
+      assert(
+        resDataAfterDocsLimit.status === 200,
+        'ISOLASI RATE LIMIT TERJAMIN: Endpoint data /sppg tetap 200 dan tidak terblokir limit dokumentasi'
+      );
     }
 
     // ── Suite 4: Strict Read-Only Enforcement ───────────────────────────────

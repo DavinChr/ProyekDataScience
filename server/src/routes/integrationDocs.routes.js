@@ -1,14 +1,20 @@
 // Rute dokumentasi Swagger UI dan spesifikasi OpenAPI
-// Terbuka untuk umum (tidak memerlukan X-API-Key) agar mitra dapat membaca panduan integrasi
+// Terbuka untuk umum (tidak memerlukan X-API-Key) namun dilindungi docsLimiter secara terisolasi
 
 const express = require('express');
 const router = express.Router();
 const swaggerUiDist = require('swagger-ui-dist');
 const openApiSpec = require('../config/openapi');
+const { docsLimiter } = require('../config/rateLimit');
 
-// Endpoint spesifikasi OpenAPI format JSON
+// Terapkan rate limiter KHUSUS untuk endpoint dokumentasi (/openapi.json, /docs, dan static assets)
+// Memastikan endpoint data (/sppg, /sekolah, dll) TIDAK terpengaruh kuota docsLimiter
+router.use(['/docs', '/openapi.json'], docsLimiter);
+
+// Endpoint spesifikasi OpenAPI format JSON (dilengkapi caching 5 menit)
 router.get('/openapi.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.json(openApiSpec);
 });
 
@@ -56,13 +62,17 @@ const swaggerHtml = `<!DOCTYPE html>
 </body>
 </html>`;
 
-// Sajikan HTML dokumentasi baik di /docs maupun /docs/
+// Sajikan HTML dokumentasi di /docs
 router.get('/docs', (req, res) => {
   res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.send(swaggerHtml);
 });
 
-// Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist
-router.use('/docs', express.static(swaggerUiDist.getAbsoluteFSPath()));
+// Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist dengan caching 1 jam
+router.use('/docs', express.static(swaggerUiDist.getAbsoluteFSPath(), {
+  maxAge: '1h',
+  etag: true,
+}));
 
 module.exports = router;

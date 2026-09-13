@@ -1,10 +1,10 @@
-// tests/integration/api_keys.test.js — Test API Key Management & Validation
+// tests/integration/api_keys.test.js — Test API Key Management & Validation (HMAC-SHA256)
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
 const pool = require('../../src/database/connection');
 const ApiKeyService = require('../../src/services/ApiKeyService');
 const ApiKeyRepo = require('../../src/repositories/ApiKeyRepository');
-const { sha256 } = require('../../src/lib/crypto/hash');
+const { hmacSha256, getApiKeyHmacSecret } = require('../../src/lib/crypto/hash');
 
 let passed = 0;
 let failed = 0;
@@ -20,7 +20,7 @@ function assert(condition, label) {
 }
 
 async function main() {
-  console.log('\n[API Key Management Integration Tests]');
+  console.log('\n[API Key Management Integration Tests (HMAC-SHA256)]');
   console.log('Membutuhkan koneksi DB aktif (DATABASE_URL)\n');
 
   let testUserId = null;
@@ -39,21 +39,53 @@ async function main() {
     }
     testUserId = userRes.rows[0].id_user;
 
-    // ── Suite 1: Generate API Key ───────────────────────────────────────────
-    console.log('[Suite 1] Generate API Key');
-    const createdKey = await ApiKeyService.createKey(testUserId, 'Key Pengujian Integrasi');
+    // ── Suite 0: Validasi Konfigurasi HMAC Secret ────────────────────────────
+    console.log('[Suite 0] Validasi Konfigurasi API_KEY_HMAC_SECRET');
+    {
+      const currentSecret = getApiKeyHmacSecret();
+      assert(Boolean(currentSecret), 'API_KEY_HMAC_SECRET terdefinisi');
+      assert(currentSecret.length >= 32, 'Panjang API_KEY_HMAC_SECRET minimal 32 karakter');
+
+      // Test secret validation failure behavior
+      const origSecret = process.env.API_KEY_HMAC_SECRET;
+      try {
+        delete process.env.API_KEY_HMAC_SECRET;
+        let threwMissing = false;
+        try {
+          getApiKeyHmacSecret();
+        } catch (e) {
+          threwMissing = e.message.includes('API_KEY_HMAC_SECRET wajib dikonfigurasi');
+        }
+        assert(threwMissing, 'Server menolak jika API_KEY_HMAC_SECRET tidak dikonfigurasi');
+
+        process.env.API_KEY_HMAC_SECRET = 'short_secret_under_32_bytes';
+        let threwShort = false;
+        try {
+          getApiKeyHmacSecret();
+        } catch (e) {
+          threwShort = e.message.includes('minimal 32 karakter');
+        }
+        assert(threwShort, 'Server menolak jika API_KEY_HMAC_SECRET kurang dari 32 karakter');
+      } finally {
+        process.env.API_KEY_HMAC_SECRET = origSecret;
+      }
+    }
+
+    // ── Suite 1: Generate API Key dengan HMAC-SHA256 ────────────────────────
+    console.log('\n[Suite 1] Generate API Key (HMAC-SHA256)');
+    const createdKey = await ApiKeyService.createKey(testUserId, 'Key Pengujian Integrasi HMAC');
 
     assert(Boolean(createdKey.key), 'Plaintext key dikembalikan saat generate');
     assert(createdKey.key.startsWith('mbg_'), 'Format key diawali prefix mbg_');
     assert(createdKey.key.length >= 64, 'Panjang key memenuhi standar keamanan (>= 64 chars)');
     assert(createdKey.key_prefix === createdKey.key.substring(0, 12), 'Key prefix tersimpan dengan benar (12 char pertama)');
     assert(createdKey.status === 'active', 'Status default key adalah active');
-    assert(createdKey.name === 'Key Pengujian Integrasi', 'Label nama key tersimpan');
+    assert(createdKey.name === 'Key Pengujian Integrasi HMAC', 'Label nama key tersimpan');
 
-    // Pastikan plaintext key TIDAK tersimpan di database
+    // Pastikan plaintext key TIDAK tersimpan di database, melainkan HMAC-SHA256
     const dbRecord = await pool.query('SELECT * FROM api_keys WHERE id = $1', [createdKey.id]);
     assert(dbRecord.rows.length === 1, 'Record key ditemukan di tabel api_keys');
-    assert(dbRecord.rows[0].key_hash === sha256(createdKey.key), 'Kolom key_hash berisi SHA-256 dari plaintext key');
+    assert(dbRecord.rows[0].key_hash === hmacSha256(createdKey.key), 'Kolom key_hash berisi HMAC-SHA256 dari plaintext key');
     assert(!('key' in dbRecord.rows[0]), 'Tabel DB tidak memiliki kolom plaintext "key"');
 
     // ── Suite 2: Validasi API Key ───────────────────────────────────────────

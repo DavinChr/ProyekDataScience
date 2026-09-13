@@ -244,9 +244,14 @@ export default function ApiKeysPage() {
 
       {/* Quick API Endpoints Guide */}
       <div className="glass-card rounded-2xl p-5" style={{ border: '1px solid var(--border-subtle)' }}>
-        <h3 className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
-          Daftar Endpoint Integrasi (Header: <code className="text-blue-500">X-API-Key: &lt;kunci_anda&gt;</code>)
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            Daftar Endpoint Integrasi (Header: <code className="px-1.5 py-0.5 rounded font-mono font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">X-API-Key: &lt;kunci_anda&gt;</code>)
+          </h3>
+          <span className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+            Status: <span className="text-emerald-500 font-bold">● Aktif (Read-Only)</span>
+          </span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
           {[
             { tag: 'GET', path: '/api/v1/integration/sppg', label: 'Dapur / SPPG' },
@@ -255,18 +260,30 @@ export default function ApiKeysPage() {
             { tag: 'GET', path: '/api/v1/integration/pasar', label: 'Pasar' },
             { tag: 'GET', path: '/api/v1/integration/buruan-sae', label: 'Buruan SAE' },
           ].map((ep) => (
-            <div key={ep.path} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50 space-y-1">
+            <div
+              key={ep.path}
+              className="p-3.5 rounded-xl transition-all duration-200 hover:shadow-md space-y-2"
+              style={{
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
               <div className="flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-500">
+                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider bg-blue-600 text-white shadow-sm">
                   {ep.tag}
                 </span>
-                <span className="font-medium text-[11px] truncate" style={{ color: 'var(--text-primary)' }}>
+                <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
                   {ep.label}
                 </span>
               </div>
-              <code className="text-[10px] block truncate text-slate-500 dark:text-slate-400">
-                {ep.path}
-              </code>
+              <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900/90 border border-slate-300/80 dark:border-slate-700/80 flex items-center justify-between gap-1">
+                <code
+                  className="text-[11px] font-mono font-medium truncate text-slate-800 dark:text-slate-100 select-all"
+                  title={ep.path}
+                >
+                  {ep.path}
+                </code>
+              </div>
             </div>
           ))}
         </div>

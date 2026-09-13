@@ -3,7 +3,7 @@
 // Plaintext key hanya dikembalikan sekali saat generate/regenerate — tidak disimpan di server
 
 const crypto = require('crypto');
-const { sha256 } = require('../lib/crypto/hash');
+const { hmacSha256 } = require('../lib/crypto/hash');
 const ApiKeyRepo = require('../repositories/ApiKeyRepository');
 
 const KEY_PREFIX_LABEL = 'mbg_';
@@ -23,7 +23,7 @@ function extractPrefix(rawKey) {
 // Returns: { key (plaintext — hanya sekali), metadata }
 async function createKey(userId, name) {
   const rawKey = generateRawKey();
-  const keyHash = sha256(rawKey);
+  const keyHash = hmacSha256(rawKey);
   const keyPrefix = extractPrefix(rawKey);
 
   const record = await ApiKeyRepo.create({ userId, keyHash, keyPrefix, name });
@@ -37,7 +37,7 @@ async function validateKey(rawKey) {
     return { valid: false, reason: 'INVALID_FORMAT' };
   }
 
-  const keyHash = sha256(rawKey);
+  const keyHash = hmacSha256(rawKey);
   const record = await ApiKeyRepo.findByHash(keyHash);
 
   if (!record) {
