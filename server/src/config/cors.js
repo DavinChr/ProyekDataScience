@@ -47,6 +47,7 @@ const corsOptions = {
     'Content-Type',
     'Authorization',
     'X-Request-ID',
+    'X-API-Key',
     'bypass-tunnel-reminder',
     'ngrok-skip-browser-warning'
   ]
