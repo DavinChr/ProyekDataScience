@@ -133,7 +133,10 @@ export async function apiFetch(path, options = {}) {
     }
     
     const errBody = await res.json().catch(() => ({ error: res.statusText }));
-    const error = new Error(errBody.error || `HTTP Error ${res.status}`);
+    const errorMsg = typeof errBody.error === 'string'
+      ? errBody.error
+      : (errBody.error?.message || errBody.message || `HTTP Error ${res.status}`);
+    const error = new Error(errorMsg);
     
     error.status = res.status;
     error.detail = errBody.detail || null;

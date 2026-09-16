@@ -100,10 +100,23 @@ export default function ApiKeysPage() {
     e.preventDefault();
     setCreating(true);
     try {
-      const res = await apiFetch('/api-keys/generate', {
-        method: 'POST',
-        body: JSON.stringify({ name: newKeyName.trim() || undefined }),
-      });
+      let res;
+      try {
+        res = await apiFetch('/api-keys/generate', {
+          method: 'POST',
+          body: JSON.stringify({ name: newKeyName.trim() || undefined }),
+        });
+      } catch (firstErr) {
+        // Fallback jika backend mengekspos endpoint root POST /api-keys
+        if (firstErr.status === 404) {
+          res = await apiFetch('/api-keys', {
+            method: 'POST',
+            body: JSON.stringify({ name: newKeyName.trim() || undefined }),
+          });
+        } else {
+          throw firstErr;
+        }
+      }
       setShowCreateModal(false);
       setNewKeyName('');
       setNewlyCreatedKey(res.data);

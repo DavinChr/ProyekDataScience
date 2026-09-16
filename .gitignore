@@ -63,6 +63,7 @@ firebase-service-account.json
 .agents
 .agents-env
 .claude
+.agents/rules/antigravity-rtk-rules.md
 
 # audit
 animation_audit.md

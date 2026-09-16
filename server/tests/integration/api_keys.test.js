@@ -1,10 +1,13 @@
 // tests/integration/api_keys.test.js — Test API Key Management & Validation (HMAC-SHA256)
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 
+const http = require('http');
+const app = require('../../app');
 const pool = require('../../src/database/connection');
 const ApiKeyService = require('../../src/services/ApiKeyService');
 const ApiKeyRepo = require('../../src/repositories/ApiKeyRepository');
 const { hmacSha256, getApiKeyHmacSecret } = require('../../src/lib/crypto/hash');
+const { signAccessToken } = require('../../src/lib/crypto/jwt');
 
 let passed = 0;
 let failed = 0;
@@ -142,6 +145,67 @@ async function main() {
 
       const checkRevoked = await ApiKeyService.validateKey(newKeyObj.key);
       assert(checkRevoked.valid === false && checkRevoked.reason === 'REVOKED', 'Validasi key yang di-revoke mengembalikan REVOKED');
+    }
+
+    // ── Suite 6: HTTP Endpoints (/api/api-keys) ─────────────────────────────
+    console.log('\n[Suite 6] HTTP Endpoints (/api/api-keys/generate, list, revoke)');
+    const testServer = http.createServer(app);
+    await new Promise((resolve) => testServer.listen(0, '127.0.0.1', resolve));
+    const port = testServer.address().port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const { token: adminToken } = signAccessToken({ id: testUserId, role: 'Admin' });
+    let createdHttpKeyId = null;
+
+    try {
+      // Test POST /api/api-keys/generate
+      const postRes = await fetch(`${baseUrl}/api/api-keys/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ name: 'HTTP Generated Key' }),
+      });
+      assert(postRes.status === 201, 'POST /api/api-keys/generate mengembalikan status 201');
+      const postBody = await postRes.json();
+      assert(postBody.success === true, 'POST /api/api-keys/generate success === true');
+      assert(Boolean(postBody.data && postBody.data.key), 'POST /api/api-keys/generate mengembalikan plaintext key');
+      createdHttpKeyId = postBody.data.id;
+
+      // Test POST /api/api-keys (endpoint root create)
+      const postRootRes = await fetch(`${baseUrl}/api/api-keys`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ name: 'HTTP Root Key' }),
+      });
+      assert(postRootRes.status === 201, 'POST /api/api-keys mengembalikan status 201');
+      const postRootBody = await postRootRes.json();
+      assert(postRootBody.success === true, 'POST /api/api-keys success === true');
+      if (postRootBody.data?.id) {
+        await pool.query('DELETE FROM api_keys WHERE id = $1', [postRootBody.data.id]);
+      }
+
+      // Test GET /api/api-keys
+      const getRes = await fetch(`${baseUrl}/api/api-keys`, {
+        headers: {
+          'Authorization': `Bearer ${adminToken}`,
+        },
+      });
+      assert(getRes.status === 200, 'GET /api/api-keys mengembalikan status 200');
+      const getBody = await getRes.json();
+      assert(getBody.success === true, 'GET /api/api-keys success === true');
+      assert(Array.isArray(getBody.data), 'GET /api/api-keys data berupa array');
+      const foundInList = getBody.data.find((k) => k.id === createdHttpKeyId);
+      assert(Boolean(foundInList), 'Key HTTP yang dibuat ada di list');
+    } finally {
+      await new Promise((resolve) => testServer.close(resolve));
+      if (createdHttpKeyId) {
+        await pool.query('DELETE FROM api_keys WHERE id = $1', [createdHttpKeyId]);
+      }
     }
 
     // Cleanup: hapus key pengujian
