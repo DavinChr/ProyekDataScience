@@ -5,9 +5,11 @@ const router = require('express').Router();
 const ApiKeyController = require('../controllers/ApiKeyController');
 const { requireAdminOnly } = require('../middleware/authenticate');
 
+router.post('/',                  requireAdminOnly, ApiKeyController.generate);
 router.post('/generate',          requireAdminOnly, ApiKeyController.generate);
 router.get('/',                   requireAdminOnly, ApiKeyController.list);
 router.post('/:id/revoke',        requireAdminOnly, ApiKeyController.revoke);
+router.delete('/:id',             requireAdminOnly, ApiKeyController.revoke);
 router.post('/:id/regenerate',    requireAdminOnly, ApiKeyController.regenerate);
 
 module.exports = router;

@@ -22,6 +22,7 @@ router.use('/seed',           seedRoutes);
 router.use('/sppg',           sppgRoutes);
 router.use('/sasaran',        sasaranRoutes);
 router.use('/api-keys',       apiKeyRoutes);
+router.use('/v1/api-keys',    apiKeyRoutes);
 router.use('/v1/integration', integrationDocsRoutes);
 router.use('/v1/integration', integrationRoutes);
 router.use('/',               dashboardRoutes);

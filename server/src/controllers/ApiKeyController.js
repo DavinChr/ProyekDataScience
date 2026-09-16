@@ -47,14 +47,14 @@ const revoke = async (req, res, next) => {
   try {
     const id = parseInt(req.params.id);
     if (!id || isNaN(id)) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'ID tidak valid.' } });
+      return res.status(400).json({ success: false, error: 'ID tidak valid.' });
     }
 
     const result = await ApiKeyService.revokeKey(id, req.userId);
     if (!result) {
       return res.status(404).json({
         success: false,
-        error: { code: 'NOT_FOUND', message: 'API Key tidak ditemukan atau sudah di-revoke.' },
+        error: 'API Key tidak ditemukan atau sudah di-revoke.',
       });
     }
 
@@ -70,14 +70,14 @@ const regenerate = async (req, res, next) => {
   try {
     const id = parseInt(req.params.id);
     if (!id || isNaN(id)) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'ID tidak valid.' } });
+      return res.status(400).json({ success: false, error: 'ID tidak valid.' });
     }
 
     const result = await ApiKeyService.regenerateKey(id, req.userId);
     if (!result) {
       return res.status(404).json({
         success: false,
-        error: { code: 'NOT_FOUND', message: 'API Key tidak ditemukan.' },
+        error: 'API Key tidak ditemukan.',
       });
     }
 
