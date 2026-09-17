@@ -2,6 +2,7 @@
 // Translates natural language requests / tool calls into interactive map operations
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { sendMapAssistantMessage } from '../api/map.api';
 
 // Quick suggestions chips
 const SUGGESTIONS = [
@@ -33,6 +34,7 @@ export default function MapChatWidget({
   const [isProcessing, setIsProcessing] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const sessionIdRef = useRef(globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
 
   // Auto-scroll to bottom of messages
   useEffect(() => {
@@ -47,23 +49,6 @@ export default function MapChatWidget({
       setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [isOpen]);
-
-
-  // // Call backend
-  // const response = await fetch('/api/map-assistant', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ message: userText }),
-  // });
-
-  // const result = await response.json();
-
-  // for (const toolCall of result.toolCalls) {
-  //   const name = toolCall.function.name;
-  //   const args = JSON.parse(toolCall.function.arguments);
-
-  //   executeToolCall(name, args);
-  // }
 
   /**
    * Controller that maps tool calls to map operations
@@ -122,93 +107,37 @@ export default function MapChatWidget({
     }
   }, [onToggleLayer, onSetOnlyLayer, onSearchLocation, onDisplayLocationInfo, onRefreshMap, isInfoPanelOpen]);
 
-  /**
-   * Natural Language Intent Parser (fallback/mock controller before remote LLM is wired)
-   */
   const processUserPrompt = useCallback(async (userText) => {
-    const text = userText.toLowerCase().trim();
     setIsProcessing(true);
-
-    // Simulate brief thinking delay
-    await new Promise((r) => setTimeout(r, 400));
-
-    let reply = '';
-    let toolExecuted = null;
-
-    // Pattern matching rules for tool invocation
-    if (text.includes('reset') || text.includes('refresh') || text.includes('awal') || text.includes('tutup info') || text.includes('tutup panel')) {
-      toolExecuted = { name: 'refresh_map', params: {} };
-      reply = executeToolCall('refresh_map');
-    } else if (text.includes('hanya') || text.includes('cuma')) {
-      let layerKey = null;
-      if (text.includes('sekolah')) layerKey = 'Sekolah';
-      else if (text.includes('sppg')) layerKey = 'SPPG';
-      else if (text.includes('buruan') || text.includes('sae')) layerKey = 'BuruanSae';
-      else if (text.includes('pasar')) layerKey = 'Pasar';
-      else if (text.includes('koperasi')) layerKey = 'Koperasi';
-      else if (text.includes('pangan') || text.includes('fsva')) layerKey = 'FSVA';
-
-      if (layerKey) {
-        toolExecuted = { name: 'toggle_layer', params: { layer: layerKey, only: true } };
-        reply = executeToolCall('toggle_layer', { layer: layerKey, only: true });
-      } else {
-        reply = 'Mohon sebutkan layer yang ingin ditampilkan (SPPG, Sekolah, Buruan SAE, Pasar, Koperasi, atau FSVA).';
-      }
-    } else if (text.startsWith('tampilkan') || text.startsWith('buka layer') || text.startsWith('nyalakan')) {
-      let layerKey = null;
-      if (text.includes('sekolah')) layerKey = 'Sekolah';
-      else if (text.includes('sppg')) layerKey = 'SPPG';
-      else if (text.includes('buruan') || text.includes('sae')) layerKey = 'BuruanSae';
-      else if (text.includes('pasar')) layerKey = 'Pasar';
-      else if (text.includes('koperasi')) layerKey = 'Koperasi';
-      else if (text.includes('fsva') || text.includes('pangan')) layerKey = 'FSVA';
-
-      if (layerKey) {
-        toolExecuted = { name: 'toggle_layer', params: { layer: layerKey, state: true } };
-        reply = executeToolCall('toggle_layer', { layer: layerKey, state: true });
-      } else {
-        reply = 'Layer tidak dikenali. Pilih: SPPG, Sekolah, Buruan SAE, Pasar, Koperasi, atau FSVA.';
-      }
-    } else if (text.includes('detail') || text.includes('informasi') || text.includes('info')) {
-      // Extract target name
-      const cleanName = userText.replace(/detail|informasi|info|tentang|mengenai/gi, '').trim();
-      if (cleanName.length > 1) {
-        toolExecuted = { name: 'display_location_info', params: { name: cleanName } };
-        reply = executeToolCall('display_location_info', { name: cleanName });
-      } else {
-        reply = 'Sebutkan nama lokasi yang ingin Anda lihat informasinya.';
-      }
-    } else if (text.includes('cari') || text.includes('zoom') || text.includes('ke ') || text.includes('lokasi')) {
-      const cleanName = userText.replace(/cari|zoom|tunjukkan|pergi ke|ke lokasi|ke/gi, '').trim();
-      if (cleanName.length > 1) {
-        toolExecuted = { name: 'search_location', params: { name: cleanName } };
-        reply = executeToolCall('search_location', { name: cleanName });
-      } else {
-        reply = 'Ketikkan nama lokasi yang ingin Anda cari di peta.';
-      }
-    } else {
-      // Default fallback: attempt location search
-      const res = onSearchLocation ? onSearchLocation(userText) : null;
-      if (res?.found) {
-        toolExecuted = { name: 'search_location', params: { name: userText } };
-        reply = `Menemukan "${res.item?.nama}" dan mengarahkan kamera peta ke titik tersebut.`;
-      } else {
-        reply = 'Saya dapat membantu Anda navigasi peta. Coba katakan "Hanya sekolah", "Cari SMPN 1", atau "Reset peta".';
-      }
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
+    try {
+      const result = await sendMapAssistantMessage(userText, sessionIdRef.current);
+      const toolCalls = result.toolCalls || [];
+      toolCalls.forEach((toolCall) => {
+        try {
+          executeToolCall(toolCall.function.name, JSON.parse(toolCall.function.arguments || '{}'));
+        } catch (error) {
+          console.error('Invalid map tool call:', error);
+        }
+      });
+      setMessages((prev) => [...prev, {
         id: Date.now(),
         sender: 'bot',
-        text: reply,
-        toolCall: toolExecuted,
+        text: result.message || 'Permintaan peta diproses.',
+        toolCall: toolCalls[0] ? {
+          name: toolCalls[0].function.name,
+          params: JSON.parse(toolCalls[0].function.arguments || '{}'),
+        } : null,
         timestamp: new Date(),
-      },
-    ]);
-    setIsProcessing(false);
-  }, [executeToolCall, onSearchLocation]);
+      }]);
+    } catch (error) {
+      setMessages((prev) => [...prev, {
+        id: Date.now(), sender: 'bot',
+        text: error.message || 'Asisten peta sedang tidak tersedia.', timestamp: new Date(),
+      }]);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [executeToolCall]);
 
   const handleSendMessage = (textToSend) => {
     const text = (textToSend || inputValue).trim();
