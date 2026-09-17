@@ -5,6 +5,8 @@
  * dan membuka listening port pada antarmuka jaringan 0.0.0.0.
  * @module Server
  */
+//import groq
+const Groq = require('groq-sdk');
 
 require('dotenv').config();
 
@@ -31,6 +33,37 @@ process.on('unhandledRejection', (reason) => {
   process.exit(1);
 });
 
+
+/* 
+  Endpoint ke groq 
+*/
+app.post('/api/map-assistant', async (req, res) => {
+  try {
+    const groq = new Groq({
+      apiKey: process.env.GROQ_API_KEY,
+    });
+
+    const completion = await groq.chat.completions.create({
+      model: 'openai/gpt-oss-120b',
+      messages: [
+        {
+          role: 'user',
+          content: req.body.message,
+        },
+      ],
+    });
+
+    res.json({
+      message: completion.choices[0].message.content,
+      toolCalls: completion.choices[0].message.tool_calls || [],
+    });
+  } catch (error) {
+    console.error('Groq request failed:', error);
+    res.status(500).json({ error: 'Groq request failed' });
+  }
+});
+
+
 /**
  * Menjalankan server HTTP Express.
  * Mendengarkan koneksi pada host 0.0.0.0 agar dapat diakses dari dalam container Docker maupun jaringan luar.
@@ -39,3 +72,5 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`MBG Bandung API Server running on http://0.0.0.0:${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });
+
+
