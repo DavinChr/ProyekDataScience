@@ -12,6 +12,7 @@
     "test:auth": "node tests/integration/auth_first_login.test.js",
     "test:apikeys": "node tests/integration/api_keys.test.js",
     "test:integration": "node tests/integration/integration_api.test.js",
+    "test:map-assistant": "node tests/integration/map_assistant.test.js",
     "test": "npm run test:excel"
   },
   "dependencies": {
