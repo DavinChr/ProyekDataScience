@@ -7,6 +7,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
+import MapChatWidget from './MapChatWidget';
 import Papa from 'papaparse';
 
 // No longer importing CSV, data comes from API via DataWarehouse
@@ -119,7 +120,7 @@ export default function MapSection({ isAdmin = false }) {
   const {
     sppgData, sekolahData, relationsData, fsvaData,
     pasarData, koperasiData, buruanSaeData,
-    setSelectedEntity, clearSelected, theme,
+    selectedEntity, setSelectedEntity, clearSelected, theme,
     dataVersion, lastMutationEvent,
   } = useDataWarehouse();
 
@@ -176,6 +177,150 @@ export default function MapSection({ isAdmin = false }) {
     });
     setTimeout(() => mapRef.current?.resize(), 50);
   }, []);
+
+  // Handler untuk MapChatWidget
+  // START HERE
+  const handleSetOnlyLayer = useCallback((layerKey) => {
+    setFilters({
+      SPPG: layerKey === 'SPPG',
+      Sekolah: layerKey === 'Sekolah',
+      BuruanSae: layerKey === 'BuruanSae',
+      Pasar: layerKey === 'Pasar',
+      Koperasi: layerKey === 'Koperasi',
+      FSVA: layerKey === 'FSVA',
+    });
+  }, []);
+
+  const handleSearchByName = useCallback((queryStr) => {
+    if (!queryStr) return { found: false };
+    const lower = queryStr.toLowerCase().trim();
+    let hit = sppgData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (!hit) hit = sekolahData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (!hit) hit = buruanSaeData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (!hit) hit = pasarData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (!hit) hit = koperasiData.find(d => d.nama?.toLowerCase().includes(lower));
+
+    if (hit && !isNaN(hit.lat) && !isNaN(hit.lng)) {
+      jumpTo(hit.lat, hit.lng, hit.nama);
+      return { found: true, item: hit };
+    }
+    return { found: false };
+  }, [sppgData, sekolahData, buruanSaeData, pasarData, koperasiData, jumpTo]);
+
+  const handleDisplayByName = useCallback((queryStr) => {
+    if (!queryStr) return { success: false };
+    const lower = queryStr.toLowerCase().trim();
+
+    // 1. SPPG
+    const sppg = sppgData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (sppg) {
+      const rels = relationsData.filter(
+        r => r.namaSPPG === sppg.nama && !isNaN(r.latSek) && !isNaN(r.lngSek) && !isNaN(r.latSPPG) && !isNaN(r.lngSPPG)
+      );
+      const lines = [];
+      const related = new Set();
+      rels.forEach(r => {
+        lines.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: [[r.lngSPPG, r.latSPPG], [r.lngSek, r.latSek]] },
+          properties: { namaSekolah: r.namaSekolah },
+        });
+        const sek = sekolahData.find(s => s.nama === r.namaSekolah);
+        if (sek) related.add(`Sekolah:${sek.id}`);
+      });
+      setSelectedId(`SPPG:${sppg.id}`);
+      setRelatedIds(related);
+      setDistributionLines(lines.length > 0 ? { type: 'FeatureCollection', features: lines } : null);
+      setSelectedEntity({ type: 'SPPG', data: sppg, lineCount: lines.length });
+      if (!isNaN(sppg.lat) && !isNaN(sppg.lng)) {
+        jumpTo(sppg.lat, sppg.lng, sppg.nama);
+      }
+      return { success: true, item: sppg, type: 'SPPG' };
+    }
+
+    // 2. Sekolah
+    const sek = sekolahData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (sek) {
+      const rels = relationsData.filter(
+        r => r.namaSekolah === sek.nama && !isNaN(r.latSPPG) && !isNaN(r.lngSPPG) && !isNaN(r.latSek) && !isNaN(r.lngSek)
+      );
+      const lines = [];
+      const related = new Set();
+      rels.forEach(r => {
+        lines.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: [[r.lngSPPG, r.latSPPG], [r.lngSek, r.latSek]] },
+          properties: { namaSPPG: r.namaSPPG },
+        });
+        const sp = sppgData.find(s => s.nama === r.namaSPPG);
+        if (sp) related.add(`SPPG:${sp.id}`);
+      });
+      setSelectedId(`Sekolah:${sek.id}`);
+      setRelatedIds(related);
+      setDistributionLines(lines.length > 0 ? { type: 'FeatureCollection', features: lines } : null);
+      setSelectedEntity({ type: 'Sekolah', data: sek, lineCount: lines.length });
+      if (!isNaN(sek.lat) && !isNaN(sek.lng)) {
+        jumpTo(sek.lat, sek.lng, sek.nama);
+      }
+      return { success: true, item: sek, type: 'Sekolah' };
+    }
+
+    // 3. Buruan SAE
+    const bsae = buruanSaeData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (bsae) {
+      setSelectedId(`BuruanSAE:${bsae.id}`);
+      setRelatedIds(new Set());
+      setDistributionLines(null);
+      setSelectedEntity({ type: 'BuruanSAE', data: bsae, lineCount: 0 });
+      if (!isNaN(bsae.lat) && !isNaN(bsae.lng)) {
+        jumpTo(bsae.lat, bsae.lng, bsae.nama);
+      }
+      return { success: true, item: bsae, type: 'BuruanSAE' };
+    }
+
+    // 4. Pasar
+    const pasar = pasarData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (pasar) {
+      setSelectedId(`Pasar:${pasar.id}`);
+      setRelatedIds(new Set());
+      setDistributionLines(null);
+      setSelectedEntity({ type: 'Pasar', data: pasar, lineCount: 0 });
+      if (!isNaN(pasar.lat) && !isNaN(pasar.lng)) {
+        jumpTo(pasar.lat, pasar.lng, pasar.nama);
+      }
+      return { success: true, item: pasar, type: 'Pasar' };
+    }
+
+    // 5. Koperasi
+    const kop = koperasiData.find(d => d.nama?.toLowerCase().includes(lower));
+    if (kop) {
+      setSelectedId(`Koperasi:${kop.id}`);
+      setRelatedIds(new Set());
+      setDistributionLines(null);
+      setSelectedEntity({ type: 'Koperasi', data: kop, lineCount: 0 });
+      if (!isNaN(kop.lat) && !isNaN(kop.lng)) {
+        jumpTo(kop.lat, kop.lng, kop.nama);
+      }
+      return { success: true, item: kop, type: 'Koperasi' };
+    }
+
+    return { success: false };
+  }, [sppgData, sekolahData, buruanSaeData, pasarData, koperasiData, relationsData, setSelectedEntity, jumpTo]);
+
+  const handleChatRefresh = useCallback(() => {
+    handleRefreshMap();
+
+    // gen
+    // if (selectedEntity || selectedId) {
+    //   clearSelected();
+    //   setSelectedId(null);
+    //   setRelatedIds(new Set());
+    //   setDistributionLines(null);
+    // } else {
+    //   handleRefreshMap();
+    // }
+  }, [selectedEntity, selectedId, clearSelected, handleRefreshMap]);
+// END HERE
 
   useEffect(() => {
     if (dataVersion === 0 || !mapRef.current) return;
@@ -722,12 +867,24 @@ export default function MapSection({ isAdmin = false }) {
         </div>
       )}
 
-      {/* Buruan SAE count badge */}
+      {/* Buruan SAE count badge (shifted to bottom-10 right-4 to clear MapLibre attribution) */}
       {filters.BuruanSae && (
-        <div className="absolute bottom-4 right-4 z-20 px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold"
+        <div className="absolute bottom-10 right-4 z-20 px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold"
           style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#10b981', backdropFilter: 'blur(12px)' }}>
           🌿 {buruanSaeData.length} Buruan SAE
         </div>
+      )}
+
+      {/* Floating Collapsible Map Navigation Chat Assistant (hidden in AdminDashboard) */}
+      {!isAdmin && (
+        <MapChatWidget
+          onToggleLayer={toggleFilter}
+          onSetOnlyLayer={handleSetOnlyLayer}
+          onSearchLocation={handleSearchByName}
+          onDisplayLocationInfo={handleDisplayByName}
+          onRefreshMap={handleChatRefresh}
+          isInfoPanelOpen={Boolean(selectedEntity || selectedId)} //Cek lagi
+        />
       )}
 
       {/* Floating info panel */}
@@ -736,3 +893,74 @@ export default function MapSection({ isAdmin = false }) {
     </div>
   );
 }
+
+prompt = ""
+const mapTools = [
+  {
+    type: 'function',
+    function: {
+      name: 'toggle_layer',
+      description: 'This function can toggle layers on or off the map. Example: there are 3 categories of layers which are Sekolah, SPPG, and Buruan_SAE but User only wanted to see Buruan SAE markers. Then this function supposed to turn Schools and SPPG layer off while keep Buruan SAE layer on.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: {
+            type: 'string',
+            description: 'The layer name to toggle',
+          },
+        },
+        required: ['name'],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_location',
+      description: 'This function can search for a map location by name.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: {
+            type: 'string',
+            description: 'The location name to search for',
+          },
+        },
+        required: ['name'],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'display_location_info',
+      description: 'This function can open the information panel for a location.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: {
+            type: 'string',
+            description: 'The location name to open its details for',
+          },
+        },
+        required: ['name'],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'refresh_map()',
+      description: 'This function can reset the map back to default view.',
+      parameters: {
+        type: 'object',
+        properties: {
+        },
+        additionalProperties: false,
+      },
+    },
+  }
+];
