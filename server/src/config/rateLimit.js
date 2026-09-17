@@ -20,7 +20,39 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Rate limiter terdedikasi untuk External Integration API (default 60 request / 15 menit per IP)
+const integrationLimiter = rateLimit({
+  windowMs: parseInt(process.env.INTEGRATION_RATE_LIMIT_WINDOW_MS, 10) || 15 * 60 * 1000,
+  max: parseInt(process.env.INTEGRATION_RATE_LIMIT_MAX, 10) || 60,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'Batas kuota panggilan API terlampaui. Coba lagi dalam beberapa menit.',
+    },
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Rate limiter khusus untuk dokumentasi Swagger UI dan OpenAPI spec (default 30 request / 1 menit per IP)
+const docsLimiter = rateLimit({
+  windowMs: parseInt(process.env.INTEGRATION_DOCS_RATE_LIMIT_WINDOW_MS, 10) || 60 * 1000,
+  max: parseInt(process.env.INTEGRATION_DOCS_RATE_LIMIT_MAX, 10) || 30,
+  message: {
+    success: false,
+    error: {
+      code: 'DOCS_RATE_LIMIT_EXCEEDED',
+      message: 'Batas kuota akses dokumentasi API terlampaui. Coba lagi dalam 1 menit.',
+    },
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   generalLimiter,
   authLimiter,
+  integrationLimiter,
+  docsLimiter,
 };
