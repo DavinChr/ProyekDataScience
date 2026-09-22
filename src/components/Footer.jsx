@@ -1,16 +1,79 @@
 // Komponen Footer halaman publik yang memuat logo mitra kerja sama, tautan informasi, dan modal popup kebijakan/kontak
+// Easter egg: klik kata "Kerja" 10x dalam 3 detik untuk memunculkan landing page rahasia
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 
-export default function Footer() {
+export default function Footer({ onEasterEgg }) {
   const [activeModal, setActiveModal] = useState(null);
+  const [clickHint, setClickHint] = useState(0); // 0 = tersembunyi
+  const clickCountRef = useRef(0);
+  const clickTimerRef = useRef(null);
+  const hintTimerRef = useRef(null);
+
+  // Handler klik tersembunyi di kata "Kerja"
+  const handleKerjaClick = () => {
+    clickCountRef.current += 1;
+    const count = clickCountRef.current;
+    clearTimeout(clickTimerRef.current);
+
+    if (count >= 10) {
+      // Trigger easter egg!
+      clickCountRef.current = 0;
+      setClickHint(0);
+      clearTimeout(hintTimerRef.current);
+      onEasterEgg?.();
+    } else {
+      // Tampilkan progress hint mulai dari klik ke-4
+      if (count >= 4) {
+        setClickHint(count);
+        clearTimeout(hintTimerRef.current);
+        hintTimerRef.current = setTimeout(() => setClickHint(0), 1300);
+      }
+      // Reset counter jika tidak ada klik selama 3 detik
+      clickTimerRef.current = setTimeout(() => {
+        clickCountRef.current = 0;
+        setClickHint(0);
+      }, 3000);
+    }
+  };
 
   return (
     <>
       <footer className="max-w-7xl mx-auto py-12 px-6 md:px-12 flex flex-col md:flex-row justify-between items-center gap-8 border-t" id="contact"
         style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="text-center md:text-left">
-          <p className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Hasil Kerja sama antara :</p>
+          <p className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
+            Hasil{' '}
+            <span
+              id="easter-egg-trigger"
+              onClick={handleKerjaClick}
+              style={{ cursor: 'default', userSelect: 'none', position: 'relative' }}
+            >
+              Kerja
+              {/* Progress badge — muncul saat klik ke-4 dan seterusnya */}
+              {clickHint > 0 && (
+                <span style={{
+                  position: 'absolute',
+                  bottom: '130%',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: '#D4851A',
+                  color: 'white',
+                  padding: '3px 10px',
+                  borderRadius: '20px',
+                  fontSize: '10px',
+                  fontFamily: 'monospace',
+                  whiteSpace: 'nowrap',
+                  pointerEvents: 'none',
+                  zIndex: 50,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                }}>
+                  🔥 {clickHint}/10
+                </span>
+              )}
+            </span>
+            {' '}sama antara :
+          </p>
           <div className="flex items-center justify-center md:justify-start space-x-3 mb-4 flex-wrap gap-y-3">
             <a href="https://www.unpar.ac.id/" target="_blank" rel="noopener noreferrer" title="Universitas Katolik Parahyangan" className="hover:opacity-80 transition-opacity">
               <img src="images/Unpar.png" className="h-12 w-auto object-contain" alt="UNPAR Logo" />
