@@ -1,5 +1,6 @@
-// MapChatWidget.jsx — Floating Collapsible Chat UI for Map Navigation
-// Translates natural language requests / tool calls into interactive map operations
+// MapChatWidget.jsx — Floating Collapsible Chat UI untuk membantu navigasi map pada landing page
+// Mengirimkan request dalam natural language ke LLM untuk diubah ke tool call
+// Lalu mengubah tool call menjadi operasi peta
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { sendMapAssistantMessage } from '../api/map.api';
@@ -12,18 +13,60 @@ const SUGGESTIONS = [
   { label: '🔄 Reset Tampilan', prompt: 'Reset tampilan peta' },
 ];
 
+const LOCAL_LAYER_NAMES = [
+  ['buruan sae', 'BuruanSae'],
+  ['sekolah', 'Sekolah'],
+  ['sppg', 'SPPG'],
+  ['pasar', 'Pasar'],
+  ['koperasi', 'Koperasi'],
+  ['fsva', 'FSVA'],
+];
+
+// Mensimulasikan tool call dari LLM
+function parseLocalMapCommand(prompt) {
+  const text = prompt.toLowerCase().trim();
+  const layer = LOCAL_LAYER_NAMES.find(([name]) => text.includes(name))?.[1];
+
+  if (/\b(reset|kembalikan|atur ulang)\b/.test(text)) {
+    return { name: 'refresh_map', params: {}, message: 'Mereset tampilan peta.' };
+  }
+
+  if (layer) {
+    const state = !/\b(matikan|sembunyikan|nonaktifkan)\b/.test(text);
+    const only = /\b(hanya|saja)\b/.test(text);
+    return {
+      name: 'toggle_layer',
+      params: { layer, state, only },
+      message: only ? `Menampilkan hanya layer ${layer}.` : `Layer ${layer} telah diubah.`,
+    };
+  }
+
+  const detailMatch = text.match(/(?:detail|informasi|info)(?: lokasi)?\s+(.+)/);
+  if (detailMatch) {
+    const name = detailMatch[1].trim();
+    return { name: 'display_location_info', params: { name }, message: `Mencari informasi untuk "${name}".` };
+  }
+
+  const searchMatch = text.match(/(?:cari|temukan|zoom ke|arahkan ke)\s+(.+)/);
+  if (searchMatch) {
+    const name = searchMatch[1].trim();
+    return { name: 'search_location', params: { name }, message: `Mencari lokasi "${name}".` };
+  }
+
+  return null;
+}
+
 export default function MapChatWidget({
   onToggleLayer,
   onSetOnlyLayer,
   onSearchLocation,
   onDisplayLocationInfo,
   onRefreshMap,
-  isInfoPanelOpen,
   allEntities = [],
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    {
+    { // Pesan default
       id: 1,
       sender: 'bot',
       text: 'Halo! Saya asisten navigasi NavHelper. Beritahu saya apa yang ingin Anda lihat di peta, misalnya mencari lokasi atau mengatur layer.',
@@ -36,23 +79,22 @@ export default function MapChatWidget({
   const inputRef = useRef(null);
   const sessionIdRef = useRef(globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
 
-  // Auto-scroll to bottom of messages
+  // Auto-scroll ke akhir chat
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
 
-  // Focus input on open
+  // Delay untuk memastikan elemen input sudah di-mount sebelum kursor user lompat (focus) ke textbox
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [isOpen]);
 
-  /**
-   * Controller that maps tool calls to map operations
-   */
+  
+  // Controller yang memetakan tool calls menjadi operasi peta
   const executeToolCall = useCallback((toolName, params = {}) => {
     switch (toolName) {
       case 'toggle_layer': {
@@ -95,9 +137,7 @@ export default function MapChatWidget({
       case 'refresh_map': {
         if (onRefreshMap) {
           onRefreshMap();
-          return isInfoPanelOpen 
-            ? 'Menutup panel detail info lokasi.' 
-            : 'Mereset zoom dan sudut pandang peta ke tampilan awal.';
+          return 'Mereset peta ke tampilan awal.';
         }
         return `Fitur refresh belum terhubung.`;
       }
@@ -105,21 +145,22 @@ export default function MapChatWidget({
       default:
         return `Tool "${toolName}" tidak dikenali.`;
     }
-  }, [onToggleLayer, onSetOnlyLayer, onSearchLocation, onDisplayLocationInfo, onRefreshMap, isInfoPanelOpen]);
+  }, [onToggleLayer, onSetOnlyLayer, onSearchLocation, onDisplayLocationInfo, onRefreshMap]);
 
+  // Mengirimkan pesan user dan menerima output tool call dari LLM.
   const processUserPrompt = useCallback(async (userText) => {
     setIsProcessing(true);
     try {
       const result = await sendMapAssistantMessage(userText, sessionIdRef.current);
       const toolCalls = result.toolCalls || [];
-      toolCalls.forEach((toolCall) => {
+      toolCalls.forEach((toolCall) => { // Eksekusi setiap tool yang dipanggil
         try {
           executeToolCall(toolCall.function.name, JSON.parse(toolCall.function.arguments || '{}'));
         } catch (error) {
           console.error('Invalid map tool call:', error);
         }
       });
-      setMessages((prev) => [...prev, {
+      setMessages((prev) => [...prev, { // Tampilkan jawaban pada chat
         id: Date.now(),
         sender: 'bot',
         text: result.message || 'Permintaan peta diproses.',
@@ -129,7 +170,21 @@ export default function MapChatWidget({
         } : null,
         timestamp: new Date(),
       }]);
-    } catch (error) {
+    } catch (error) { // Fallback ke local parser 
+      const localCommand = parseLocalMapCommand(userText);
+      if (localCommand) {
+        executeToolCall(localCommand.name, localCommand.params);
+        setMessages((prev) => [...prev, {
+          id: Date.now(),
+          sender: 'bot',
+          text: `${localCommand.message} (Mode lokal)`,
+          toolCall: { name: localCommand.name, params: localCommand.params },
+          timestamp: new Date(),
+        }]);
+        return;
+      }
+
+      // Pesan ketika LLM/localparser sama sekali tidak ada 
       setMessages((prev) => [...prev, {
         id: Date.now(), sender: 'bot',
         text: error.message || 'Asisten peta sedang tidak tersedia.', timestamp: new Date(),
@@ -143,7 +198,7 @@ export default function MapChatWidget({
     const text = (textToSend || inputValue).trim();
     if (!text || isProcessing) return;
 
-    // Add user message
+    // Tambah pesan user lalu proses
     setMessages((prev) => [
       ...prev,
       {
@@ -160,7 +215,7 @@ export default function MapChatWidget({
 
   return (
     <>
-      {/* Collapsed State: Floating Action Button placed right above Buruan SAE badge */}
+      {/* Collapsed State: Floating Action Button yang diletakkan di atas Buruan SAE badge */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
@@ -175,7 +230,7 @@ export default function MapChatWidget({
           }}
           title="Buka Asisten Navigasi AI"
         >
-          {/* Pulsing AI sparkle icon */}
+          {/* Chat Icon */}
           <div className="relative flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-md">
             <svg className="w-3.5 h-3.5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -185,7 +240,7 @@ export default function MapChatWidget({
         </button>
       )}
 
-      {/* Expanded State: Floating Chat Window */}
+      {/* Expanded State: Jendela Floating Chat */}
       {isOpen && (
         <div
           className="absolute bottom-[5.5rem] right-4 z-30 flex flex-col rounded-3xl overflow-hidden shadow-2xl transition-all duration-300"
@@ -227,7 +282,7 @@ export default function MapChatWidget({
               </div>
             </div>
 
-            {/* Minimize / Collapse Button */}
+            {/* Tombol Minimize / Collapse */}
             <button
               onClick={() => setIsOpen(false)}
               className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
@@ -243,7 +298,7 @@ export default function MapChatWidget({
             </button>
           </div>
 
-          {/* Messages Container */}
+          {/* Message Container */}
           <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
             {messages.map((msg) => (
               <div
@@ -268,7 +323,7 @@ export default function MapChatWidget({
                 >
                   {msg.text}
 
-                  {/* Tool call indicator badge */}
+                  {/* Badge indikator tool call */}
                   {msg.toolCall && (
                     <div className="mt-2 pt-1.5 border-t border-black/10 dark:border-white/10 flex items-center gap-1.5 text-[9px] font-bold text-blue-500 dark:text-blue-400">
                       <span>⚙️ Tool:</span>
@@ -315,7 +370,7 @@ export default function MapChatWidget({
             ))}
           </div>
 
-          {/* Input Form */}
+          {/* Form input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
