@@ -8,6 +8,7 @@
 const { NODE_ENV } = require('./src/config/env');
 const express = require('express');
 const os = require('os');
+const path = require('path');
 const cookieParser = require('cookie-parser');
 
 const corsConfig = require('./src/config/cors');
@@ -37,6 +38,9 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(cookieParser());
 app.use(requestIdMiddleware);
 app.use(generalLimiter);
+
+// Sajikan folder gambar publik (logo Kota Bandung, DKPP, dll.)
+app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
 /**
  * Middleware untuk mencatat waktu eksekusi dan metadata setiap HTTP request.

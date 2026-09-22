@@ -1,13 +1,17 @@
 // Halaman beranda utama publik (Home.jsx) yang menyatukan komponen Header, Hero banner, Statistik KPI, Peta GIS, dan Footer
+// Easter egg tersembunyi: klik kata "Kerja" di Footer 10x dalam 3 detik
 
-import React from 'react';
+import React, { useState } from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
 import Statistics from '../components/Statistics';
 import MapSection from '../components/MapSection';
 import Footer from '../components/Footer';
+import KopiTukuEasterEgg from '../components/KopiTukuEasterEgg';
 
 export default function Home() {
+  const [showEasterEgg, setShowEasterEgg] = useState(false);
+
   return (
     <div className="min-h-screen relative" style={{ color: 'var(--text-primary)' }}>
       <div className="bg-ornament"></div>
@@ -37,9 +41,14 @@ export default function Home() {
 
         {/* Bagian Footer & Kontak */}
         <section id="contact">
-          <Footer />
+          <Footer onEasterEgg={() => setShowEasterEgg(true)} />
         </section>
       </main>
+
+      {/* Easter Egg — muncul saat kata "Kerja" di footer diklik 10x */}
+      {showEasterEgg && (
+        <KopiTukuEasterEgg onClose={() => setShowEasterEgg(false)} />
+      )}
     </div>
   );
 }
