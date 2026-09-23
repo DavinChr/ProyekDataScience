@@ -56,6 +56,45 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
         },
       },
+      UnauthorizedError: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: false },
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string', example: 'UNAUTHORIZED' },
+              message: { type: 'string', example: 'API Key tidak valid.' },
+            },
+          },
+        },
+      },
+      ForbiddenError: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: false },
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string', example: 'FORBIDDEN' },
+              message: { type: 'string', example: 'API Key telah dicabut (revoked) dan tidak dapat digunakan lagi.' },
+            },
+          },
+        },
+      },
+      RateLimitError: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: false },
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string', example: 'RATE_LIMIT_EXCEEDED' },
+              message: { type: 'string', example: 'Batas kuota panggilan API terlampaui. Coba lagi dalam beberapa menit.' },
+            },
+          },
+        },
+      },
       SppgItem: {
         type: 'object',
         properties: {
@@ -189,15 +228,15 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
           401: {
             description: 'Autentikasi gagal (API Key tidak disertakan atau salah)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedError' } } },
           },
           403: {
             description: 'Akses ditolak (API Key telah dicabut/revoked)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenError' } } },
           },
           429: {
             description: 'Batas kuota request terlampaui (Rate limit)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RateLimitError' } } },
           },
         },
       },
@@ -244,15 +283,15 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
           401: {
             description: 'Autentikasi gagal (API Key tidak disertakan atau salah)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedError' } } },
           },
           403: {
             description: 'Akses ditolak (API Key telah dicabut/revoked)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenError' } } },
           },
           429: {
             description: 'Batas kuota request terlampaui (Rate limit)',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RateLimitError' } } },
           },
         },
       },
@@ -292,15 +331,15 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
           401: {
             description: 'Autentikasi gagal',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedError' } } },
           },
           403: {
             description: 'API Key revoked',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenError' } } },
           },
           429: {
             description: 'Rate limit terlampaui',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RateLimitError' } } },
           },
         },
       },
@@ -340,15 +379,15 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
           401: {
             description: 'Autentikasi gagal',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedError' } } },
           },
           403: {
             description: 'API Key revoked',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenError' } } },
           },
           429: {
             description: 'Rate limit terlampaui',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RateLimitError' } } },
           },
         },
       },
@@ -388,15 +427,15 @@ Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat d
           },
           401: {
             description: 'Autentikasi gagal',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedError' } } },
           },
           403: {
             description: 'API Key revoked',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenError' } } },
           },
           429: {
             description: 'Rate limit terlampaui',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/StandardError' } } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/RateLimitError' } } },
           },
         },
       },
