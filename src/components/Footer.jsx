@@ -94,7 +94,7 @@ export default function Footer({ onEasterEgg }) {
               <img src="images/Sustain.png" className="h-12 w-auto object-contain" alt="Sustain Logo" />
             </a>
           </div>
-          <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>v3.3.0-beta &mdash; MBG Kota Bandung</p>
+          <p className="text-xs mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>v3.3.1-beta &mdash; MBG Kota Bandung</p>
         </div>
 
         <div className="flex space-x-8 text-xs font-semibold tracking-widest uppercase">

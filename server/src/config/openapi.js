@@ -3,111 +3,19 @@
 const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'MBG Bandung — External Integration API',
+    title: 'MBG Bandung External Integration API',
     version: '1.0.0',
     description: `
-API pertukaran data Program Makan Bergizi Gratis (MBG) Pemerintah Kota Bandung untuk integrasi sistem mitra kerja dan instansi pemerintah. Seluruh endpoint beroperasi dalam mode **Read-Only (GET)** dan dilindungi oleh otentikasi berbasis **API Key**.
+API integrasi data Program Makan Bergizi Gratis (MBG) Pemerintah Kota Bandung.
+Dirancang khusus untuk kebutuhan pertukaran data read-only yang aman dengan sistem eksternal pemerintah dan mitra kerja.
 
----
+### Autentikasi
+Gunakan header **\`X-API-Key\`** pada setiap panggilan endpoint. API Key dapat digenerate oleh Admin / Super Admin melalui menu **API Keys** di Admin Dashboard.
 
-### Panduan Singkat (Quick Start)
-1. **Dapatkan Kunci**: Masuk ke panel admin dashboard menu **API Keys**, buat kunci baru sesuai nama instansi pemanggil.
-2. **Uji Coba Langsung**:
-   - Klik tombol **Authorize (Kunci)** di kanan atas dokumentasi ini.
-   - Masukkan kunci API ke dalam kolom input (\`mbg_...\`), lalu klik **Authorize**.
-   - Pilih salah satu endpoint di bawah (misalnya \`/sppg\`), klik **Try it out**, kemudian klik **Execute**.
-
----
-
-### Header Permintaan
-Setiap panggilan API wajib menyertakan header otentikasi berikut:
-
-| Header | Wajib | Nilai | Contoh |
-| :--- | :---: | :--- | :--- |
-| \`X-API-Key\` | **Ya** | Kunci API aktif yang diterbitkan oleh sistem MBG | \`mbg_live_1234567890abcdef\` |
-| \`Accept\` | Opsional | Tipe MIME yang diterima | \`application/json\` |
-
----
-
-### Standar Format Respons
-API selalu mengembalikan payload dalam amplop (*envelope*) JSON konsisten:
-
-**Respons Berhasil (HTTP 200 OK):**
-\`\`\`json
-{
-  "success": true,
-  "count": 1,
-  "data": [ ... ]
-}
-\`\`\`
-
-**Respons Galat (HTTP 4xx / 5xx):**
-\`\`\`json
-{
-  "success": false,
-  "error": {
-    "code": "UNAUTHORIZED | FORBIDDEN | DOCS_RATE_LIMIT_EXCEEDED",
-    "message": "Deskripsi kesalahan spesifik"
-  }
-}
-\`\`\`
-
----
-
-### Kode Status HTTP
-- \`200 OK\`: Permintaan berhasil diproses.
-- \`400 Bad Request\`: Format parameter query tidak valid.
-- \`401 Unauthorized\`: Header \`X-API-Key\` kosong, salah, atau tidak dikenali.
-- \`403 Forbidden\`: Kunci API telah dicabut (*revoked*) oleh admin.
-- \`404 Not Found\`: Alamat endpoint tidak ditemukan.
-- \`429 Too Many Requests\`: Batas laju panggilan terlampaui.
-- \`500 Internal Server Error\`: Gangguan internal server basis data.
-
----
-
-### Batas Panggilan (Rate Limiting) & Caching
-- **Kapasitas**: Maksimal **60 permintaan per 15 menit** per IP untuk endpoint data, serta **30 permintaan per 1 menit** untuk dokumentasi ini.
-- **Header**: Respons menyertakan \`RateLimit-Limit\`, \`RateLimit-Remaining\`, dan \`RateLimit-Reset\`.
-- **Rekomendasi**: Simpan hasil panggilan data master (\`/sppg\`, \`/sekolah\`) ke dalam *cache* lokal selama 5–15 menit untuk meminimalkan beban jaringan.
-
----
-
-### Contoh Pemanggilan
-
-#### cURL
-\`\`\`bash
-curl -X GET "https://mbg.bandung.go.id/api/v1/integration/sppg?aktif=true" \\
-  -H "X-API-Key: mbg_live_1234567890abcdef" \\
-  -H "Accept: application/json"
-\`\`\`
-
-#### Node.js / JavaScript (Fetch)
-\`\`\`javascript
-const res = await fetch('https://mbg.bandung.go.id/api/v1/integration/sppg?aktif=true', {
-  headers: {
-    'X-API-Key': process.env.MBG_API_KEY,
-    'Accept': 'application/json'
-  }
-});
-const { success, count, data } = await res.json();
-\`\`\`
-
-#### Python (Requests)
-\`\`\`python
-import os, requests
-
-headers = {
-    "X-API-Key": os.getenv("MBG_API_KEY"),
-    "Accept": "application/json"
-}
-res = requests.get("https://mbg.bandung.go.id/api/v1/integration/sppg?aktif=true", headers=headers)
-data = res.json().get("data", [])
-\`\`\`
-
----
-
-### Kebijakan Perlindungan Data Pribadi
-Sesuai kepatuhan perlindungan data pribadi, seluruh field kontak personal (nomor telepon seluler dan alamat email pribadi kepala unit dapur/SPPG) telah disaring dan dikecualikan dari antarmuka integrasi publik ini.
+### Kebijakan Keamanan
+- Seluruh endpoint bersifat **Read-Only (GET)**.
+- Data kontak pribadi kepala unit/dapur (nomor telepon, email pribadi) secara ketat **disaring dan tidak diekspos**.
+- Kuota panggilan dibatasi hingga **60 request per 15 menit** per alamat IP.
     `.trim(),
     contact: {
       name: 'Tim Pengelola MBG Kota Bandung',
