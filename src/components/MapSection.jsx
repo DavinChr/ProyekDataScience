@@ -26,6 +26,54 @@ function computeBounds(sppgData, sekolahData) {
   return [[minLng, minLat], [maxLng, maxLat]];
 }
 
+// Memberi nilai pada lokasi berdasarkan kemiripannya dengan keyword yang diberi user ketika search dengan AI chat
+// Score: Base score + Bonus score
+// Base score: Persentase keyword yang match dengan nama suatu lokasi 
+// Bonus score: Diberikan jika keyword sama persis dengan nama pada bagian depan, tengah, atau secara keseluruhan
+function rankLocationMatches(query, datasets, entity) {
+  const normalizedQuery = query.toLowerCase().trim();
+  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const normalizedEntity = entity; //cek lagi
+  const matches = [];
+
+  datasets.forEach(({ type, data }) => {
+    if (normalizedEntity && type !== normalizedEntity) return;
+    data.forEach(item => {
+      const label = String(item.nama || '').trim();
+      const normalizedLabel = label.toLowerCase();
+      if (!label || !normalizedLabel) return;
+
+      const tokenMatches = queryTokens.filter(token => normalizedLabel.includes(token)).length;
+      let score = tokenMatches / queryTokens.length;
+      if (normalizedLabel === normalizedQuery) score += 4;
+      else if (normalizedLabel.startsWith(normalizedQuery)) score += 3;
+      else if (normalizedLabel.includes(normalizedQuery)) score += 2;
+      if (score === 0) return;
+
+      matches.push({
+        type,
+        label,
+        lat: item.lat,
+        lng: item.lng,
+        item,
+        score,
+      });
+    });
+  });
+
+  return matches
+    .filter(match => !isNaN(match.lat) && !isNaN(match.lng))
+    .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label))
+    .slice(0, 6)
+    .map(match => ({
+      type: match.type,
+      label: match.label,
+      lat: match.lat,
+      lng: match.lng,
+      item: match.item,
+    }));
+}
+
 // Layer paint configs
 const POINT_PAINT_NORMAL = {
   'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 7],
@@ -180,32 +228,42 @@ export default function MapSection({ isAdmin = false }) {
 
   // Handler untuk MapChatWidget
   // START HERE
-  const handleSetOnlyLayer = useCallback((layerKey) => {
-    setFilters({
-      SPPG: layerKey === 'SPPG',
-      Sekolah: layerKey === 'Sekolah',
-      BuruanSae: layerKey === 'BuruanSae',
-      Pasar: layerKey === 'Pasar',
-      Koperasi: layerKey === 'Koperasi',
-      FSVA: layerKey === 'FSVA',
-    });
+  const handleLayerVisibility = useCallback((layerKey, visible, only = false) => {
+    if (only) {
+      setFilters({
+        SPPG: layerKey === 'SPPG',
+        Sekolah: layerKey === 'Sekolah',
+        BuruanSae: layerKey === 'BuruanSae',
+        Pasar: layerKey === 'Pasar',
+        Koperasi: layerKey === 'Koperasi',
+        FSVA: layerKey === 'FSVA',
+      });
+      return;
+    }
+
+    setFilters(previous => ({ ...previous, [layerKey]: Boolean(visible) }));
   }, []);
 
-  const handleSearchByName = useCallback((queryStr) => {
+  // Menerima keyword lalu mencari lokasi dengan nama termirip. 
+  const handleSearchByName = useCallback((queryStr, entity) => {
     if (!queryStr) return { found: false };
     const lower = queryStr.toLowerCase().trim();
-    let hit = sppgData.find(d => d.nama?.toLowerCase().includes(lower));
-    if (!hit) hit = sekolahData.find(d => d.nama?.toLowerCase().includes(lower));
-    if (!hit) hit = buruanSaeData.find(d => d.nama?.toLowerCase().includes(lower));
-    if (!hit) hit = pasarData.find(d => d.nama?.toLowerCase().includes(lower));
-    if (!hit) hit = koperasiData.find(d => d.nama?.toLowerCase().includes(lower));
+    const candidates = rankLocationMatches(lower, [
+      { type: 'SPPG', data: sppgData },
+      { type: 'Sekolah', data: sekolahData },
+      { type: 'Buruan SAE', data: buruanSaeData },
+      { type: 'Pasar', data: pasarData },
+      { type: 'Koperasi', data: koperasiData },
+    ], entity);
 
-    if (hit && !isNaN(hit.lat) && !isNaN(hit.lng)) {
-      jumpTo(hit.lat, hit.lng, hit.nama);
-      return { found: true, item: hit };
-    }
-    return { found: false };
-  }, [sppgData, sekolahData, buruanSaeData, pasarData, koperasiData, jumpTo]);
+    return candidates.length > 0 ? { found: true, candidates } : { found: false };
+  }, [sppgData, sekolahData, buruanSaeData, pasarData, koperasiData]);
+
+  // Melompat ke lokasi yang dipilih user melalui AI chat
+  const handleSelectSearchLocation = useCallback((candidate) => {
+    if (!candidate) return;
+    jumpTo(candidate.lat, candidate.lng, candidate.label);
+  }, [jumpTo]);
 
   const handleDisplayByName = useCallback((queryStr) => {
     if (!queryStr) return { success: false };
@@ -869,12 +927,11 @@ export default function MapSection({ isAdmin = false }) {
       {/* Floating Collapsible Map Navigation Chat Assistant (hidden in AdminDashboard) */}
       {!isAdmin && (
         <MapChatWidget
-          onToggleLayer={toggleFilter}
-          onSetOnlyLayer={handleSetOnlyLayer}
+          onSetLayerVisibility={handleLayerVisibility}
           onSearchLocation={handleSearchByName}
+          onSelectSearchLocation={handleSelectSearchLocation}
           onDisplayLocationInfo={handleDisplayByName}
           onRefreshMap={handleChatRefresh}
-          isInfoPanelOpen={Boolean(selectedEntity || selectedId)} //Cek lagi
         />
       )}
 
