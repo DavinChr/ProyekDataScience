@@ -15,6 +15,7 @@ const backupRoutes       = require('./backup.routes');
 const apiKeyRoutes          = require('./apiKey.routes');
 const integrationDocsRoutes = require('./integrationDocs.routes');
 const integrationRoutes     = require('./integration.routes');
+const mapAssistantRoutes    = require('./mapAssistant.routes');
 
 router.use('/auth',           authRoutes);
 router.use('/users',          userRoutes);
@@ -25,6 +26,7 @@ router.use('/api-keys',       apiKeyRoutes);
 router.use('/v1/api-keys',    apiKeyRoutes);
 router.use('/v1/integration', integrationDocsRoutes);
 router.use('/v1/integration', integrationRoutes);
+router.use('/',               mapAssistantRoutes);
 router.use('/',               dashboardRoutes);
 router.use('/',               locationRoutes);
 router.use('/',               importExportRoutes);

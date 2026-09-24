@@ -5,7 +5,6 @@
  * dan membuka listening port pada antarmuka jaringan 0.0.0.0.
  * @module Server
  */
-
 require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 
 const app = require('./app');
@@ -39,3 +38,5 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`MBG Bandung API Server running on http://0.0.0.0:${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });
+
+

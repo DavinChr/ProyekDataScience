@@ -19,6 +19,11 @@ import jarakOptimalRaw from '../data/jarak_optimal.csv?raw';
 import fsvaRaw from '../data/fsva.csv?raw';
 // buruan_sae.csv dan mergeBuruanSaeData tidak lagi digunakan — data 100% dari DB
 
+//Fallback data builder dari CSV lokal saat PostgreSQL / Backend tidak terhubung------
+import mainDataRaw from '../data/main_data.csv?raw';
+import buruanSaeRaw from '../data/buruan_sae.csv?raw';
+//------------------------------
+
 const DataWarehouseContext = createContext(null);
 
 // Helpers
@@ -42,6 +47,115 @@ function haversine(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+//Fallback data builder dari CSV lokal saat PostgreSQL / Backend tidak terhubung------
+const buildFallbackData = () => {
+  const parsedMain = parseCSV(mainDataRaw);
+  const parsedBuruan = parseCSV(buruanSaeRaw);
+
+  const sppgMap = new Map();
+  const sasaranList = [];
+  const relationsList = [];
+
+  parsedMain.forEach((row, idx) => {
+    const sppgNama = row['Nama SPPG']?.trim();
+    const sekNama = row['Sekolah']?.trim();
+    if (!sppgNama) return;
+
+    if (!sppgMap.has(sppgNama)) {
+      sppgMap.set(sppgNama, {
+        id_sppg: sppgMap.size + 1,
+        nama: sppgNama,
+        nama_kepala: row['Nama Ka SPPG'] || '',
+        kecamatan_nama: row['Kecamatan'] || '',
+        kelurahan_nama: '',
+        alamat: row['Alamat Dapur'] || '',
+        latitude: toFloat(row['Lat_SPPG']),
+        longitude: toFloat(row['Long_SPPG']),
+        isactive: row['Is_Activate'] !== 'FALSE' && row['Is_Activate'] !== false,
+      });
+    }
+
+    const currentSPPG = sppgMap.get(sppgNama);
+
+    if (sekNama) {
+      const latSek = toFloat(row['Lat_Sekolah']);
+      const lngSek = toFloat(row['Long_Sekolah']);
+      const latSPPG = currentSPPG.latitude;
+      const lngSPPG = currentSPPG.longitude;
+
+      sasaranList.push({
+        id_sasaran: idx + 1,
+        nama: sekNama,
+        alamat: row['Alamat'] || '',
+        latitude: latSek,
+        longitude: lngSek,
+        sppg_nama: sppgNama,
+        id_sppg: currentSPPG.id_sppg,
+        jumlahporsi: parseInt(row['Jumlah Siswa']) || 0,
+        kecamatan_nama: row['Kecamatan'] || '',
+        kelurahan_nama: '',
+        isactive: row['Is_Activate'] !== 'FALSE' && row['Is_Activate'] !== false,
+      });
+
+      if (!isNaN(latSPPG) && !isNaN(lngSPPG) && !isNaN(latSek) && !isNaN(lngSek)) {
+        relationsList.push({
+          namaSPPG: sppgNama,
+          namaKaSPPG: row['Nama Ka SPPG'] || '',
+          kecamatan: row['Kecamatan'] || '',
+          alamatDapur: row['Alamat Dapur'] || '',
+          latSPPG,
+          lngSPPG,
+          namaSekolah: sekNama,
+          alamatSekolah: row['Alamat'] || '',
+          latSek,
+          lngSek,
+          jumlahSiswa: parseInt(row['Jumlah Siswa']) || 0,
+          isActive: row['Is_Activate'] !== 'FALSE' && row['Is_Activate'] !== false,
+        });
+      }
+    }
+  });
+
+  const buruanList = parsedBuruan.map((b, idx) => ({
+    id_buruan: b['ogc_fid'] || b['no.'] || idx + 1,
+    nama: b['nama kelom'] || `Buruan SAE #${idx + 1}`,
+    alamat: '',
+    latitude: toFloat(b['lat']),
+    longitude: toFloat(b['long']),
+    kecamatan_nama: b['kecamatan'] || '',
+    kelurahan_nama: b['kelurahan'] || '',
+    isactive: true,
+    rw: b['rw'] || '-',
+    tahun: b['tahun'] || '-',
+    penyuluh: b['penyuluh'] || '-',
+    pendamping: b['pendamping'] || '-',
+    bahan_baku: (b['komoditas'] || '').split(',').map(k => ({ nama: k.trim() })).filter(k => k.nama),
+  }));
+
+  const mockPasar = [
+    { id_pasar: 1, id: 1, nama: 'Pasar Baru Trade Center', kecamatan_nama: 'Andir', kecamatan: 'Andir', alamat: 'Jl. Otto Iskandardinata No.70', latitude: -6.9179, longitude: 107.6033, lat: -6.9179, lng: 107.6033 },
+    { id_pasar: 2, id: 2, nama: 'Pasar Ciroyom', kecamatan_nama: 'Andir', kecamatan: 'Andir', alamat: 'Jl. Ciroyom No.1', latitude: -6.9137, longitude: 107.5872, lat: -6.9137, lng: 107.5872 },
+    { id_pasar: 3, id: 3, nama: 'Pasar Kosambi', kecamatan_nama: 'Sumur Bandung', kecamatan: 'Sumur Bandung', alamat: 'Jl. Jend. A. Yani No.221', latitude: -6.9192, longitude: 107.6256, lat: -6.9192, lng: 107.6256 },
+    { id_pasar: 4, id: 4, nama: 'Pasar Sederhana', kecamatan_nama: 'Sukajadi', kecamatan: 'Sukajadi', alamat: 'Jl. Jurang No.1', latitude: -6.8913, longitude: 107.5975, lat: -6.8913, lng: 107.5975 },
+    { id_pasar: 5, id: 5, nama: 'Pasar Kiaracondong', kecamatan_nama: 'Kiaracondong', kecamatan: 'Kiaracondong', alamat: 'Jl. Stasiun Kiaracondong', latitude: -6.9255, longitude: 107.6471, lat: -6.9255, lng: 107.6471 },
+  ];
+
+  const mockKoperasi = [
+    { id_koperasi: 1, id: 1, nama: 'Koperasi Merah Putih Sukasari', kecamatan_nama: 'Sukasari', kecamatan: 'Sukasari', alamat: 'Jl. Gegerkalong Hilir', latitude: -6.8722, longitude: 107.5891, lat: -6.8722, lng: 107.5891 },
+    { id_koperasi: 2, id: 2, nama: 'Koperasi Merah Putih Coblong', kecamatan_nama: 'Coblong', kecamatan: 'Coblong', alamat: 'Jl. Dago No.120', latitude: -6.8865, longitude: 107.6152, lat: -6.8865, lng: 107.6152 },
+    { id_koperasi: 3, id: 3, nama: 'Koperasi Merah Putih Lengkong', kecamatan_nama: 'Lengkong', kecamatan: 'Lengkong', alamat: 'Jl. Buah Batu No.85', latitude: -6.9321, longitude: 107.6224, lat: -6.9321, lng: 107.6224 },
+  ];
+
+  return {
+    sppg: Array.from(sppgMap.values()),
+    sasaran: sasaranList,
+    relations: relationsList,
+    buruan: buruanList,
+    pasar: mockPasar,
+    koperasi: mockKoperasi,
+  };
+};
+//----------------------
 
 // Provider
 export function DataWarehouseProvider({ children }) {
@@ -101,7 +215,9 @@ export function DataWarehouseProvider({ children }) {
   const [kelurahanList, setKelurahanList] = useState([]);
   const [kecamatanList, setKecamatanList] = useState([]);
 
-  // Fungsi fetch dari API
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+
+  // Fungsi fetch dari API dengan auto-fallback ke CSV lokal
   const fetchAll = useCallback(async (mutationEvent = null) => {
     setLoading(true);
     setDbError(null);
@@ -124,18 +240,28 @@ export function DataWarehouseProvider({ children }) {
       setRawBuruanSae(Array.isArray(buruanRes) ? buruanRes : (buruanRes?.data ?? []));
       setKelurahanList(Array.isArray(kelRes) ? kelRes : (kelRes?.kelurahan || []));
       setKecamatanList(Array.isArray(kecRes) ? kecRes : (kecRes?.kecamatan || []));
+      setIsOfflineMode(false);
       // Bump data version for reactive map re-rendering
       if (mutationEvent) {
         setDataVersion(v => v + 1);
         setLastMutationEvent({ ...mutationEvent, timestamp: Date.now() });
       }
     } catch (err) {
-      console.error('[DataWarehouse] Gagal fetch dari API:', err);
-      setDbError(err.message);
+      console.warn('[DataWarehouse] Gagal fetch dari API / Database offline. Mengaktifkan fallback CSV lokal:', err.message);
+      const fallback = buildFallbackData();
+      setRawSPPG(fallback.sppg);
+      setRawSasaran(fallback.sasaran);
+      setRawRelations(fallback.relations);
+      setRawBuruanSae(fallback.buruan);
+      setRawPasar(fallback.pasar);
+      setRawKoperasi(fallback.koperasi);
+      setIsOfflineMode(true);
+      setDbError(null); // Clear error so blocking error screen is not displayed
+      addToast('Mode Offline Aktif: Menampilkan data lokal (CSV) karena server database belum terhubung.', 'info', 6000);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [addToast]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -858,8 +984,8 @@ export function DataWarehouseProvider({ children }) {
       theme, toggleTheme,
       // UI state
       selectedEntity, setSelectedEntity, clearSelected,
-      // Loading / Error
-      loading, dbError, refetch: fetchAll, exporting,
+      // Loading / Error / Offline state
+      loading, dbError, isOfflineMode, refetch: fetchAll, exporting,
       // Reactive data versioning (for map auto-refresh)
       dataVersion, lastMutationEvent,
       // Toast notifications
