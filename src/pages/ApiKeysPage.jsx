@@ -83,9 +83,10 @@ export default function ApiKeysPage() {
     setError(null);
     try {
       const res = await apiFetch('/api-keys');
-      setKeys(res.data || []);
+      setKeys(Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
     } catch (err) {
       setError(err.message || 'Gagal memuat daftar API Key');
+      setKeys([]);
     } finally {
       setLoading(false);
     }
@@ -332,7 +333,7 @@ export default function ApiKeysPage() {
             <div className="inline-block animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mb-2" />
             <p>Memuat daftar kunci...</p>
           </div>
-        ) : keys.length === 0 ? (
+        ) : (!Array.isArray(keys) || keys.length === 0) ? (
           <div className="py-12 text-center text-xs space-y-2" style={{ color: 'var(--text-muted)' }}>
             <KeyIcon className="w-8 h-8 mx-auto opacity-40" />
             <p className="font-semibold">Belum ada API Key yang digenerate.</p>
@@ -352,7 +353,7 @@ export default function ApiKeysPage() {
                 </tr>
               </thead>
               <tbody>
-                {keys.map((k) => {
+                {(Array.isArray(keys) ? keys : []).map((k) => {
                   const isActive = k.status === 'active';
                   return (
                     <tr

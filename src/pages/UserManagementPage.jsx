@@ -185,9 +185,10 @@ export default function UserManagementPage() {
     setLoadingUsers(true);
     try {
       const data = await apiFetch('/users');
-      setUsers(data);
+      setUsers(Array.isArray(data) ? data : (Array.isArray(data?.users) ? data.users : []));
     } catch (err) {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal mengambil daftar pengguna.' });
+      setUsers([]);
     } finally {
       setLoadingUsers(false);
     }
@@ -200,9 +201,10 @@ export default function UserManagementPage() {
       if (auditActionFilter) query += `&action=${auditActionFilter}`;
       if (auditEntityFilter) query += `&entity_type=${auditEntityFilter}`;
       const res = await apiFetch(query);
-      setAuditLogs(res.logs || []);
+      setAuditLogs(Array.isArray(res?.logs) ? res.logs : (Array.isArray(res) ? res : []));
     } catch (err) {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal mengambil audit log.' });
+      setAuditLogs([]);
     } finally {
       setLoadingAudit(false);
     }
@@ -212,9 +214,10 @@ export default function UserManagementPage() {
     setLoadingSnapshots(true);
     try {
       const res = await apiFetch('/backup/list');
-      setSnapshots(res.snapshots || []);
+      setSnapshots(Array.isArray(res?.snapshots) ? res.snapshots : (Array.isArray(res) ? res : []));
     } catch (err) {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal mengambil daftar snapshot backup.' });
+      setSnapshots([]);
     } finally {
       setLoadingSnapshots(false);
     }
@@ -242,7 +245,7 @@ export default function UserManagementPage() {
   };
 
   const copyCredentialsToClipboard = (username, password, role, email) => {
-    const loginUrl = `${window.location.origin}/login`;
+    const loginUrl = `${window.location.origin}/dapur-admin`;
     const text = `Halo, berikut akses akun Anda untuk Sistem SPPG MBG:\n\n` +
       `• Username : ${username}\n` +
       `• Password : ${password}\n` +
@@ -376,7 +379,8 @@ export default function UserManagementPage() {
 
   // Filtered users
   const filteredUsers = useMemo(() => {
-    return users.filter(u => {
+    const list = Array.isArray(users) ? users : [];
+    return list.filter(u => {
       const q = search.toLowerCase();
       const matchSearch = !q || u.username.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
       const matchRole = !roleFilter || u.role === roleFilter;
@@ -628,7 +632,7 @@ export default function UserManagementPage() {
                 </tr>
               </thead>
               <tbody>
-                {auditLogs.map(log => {
+                {(Array.isArray(auditLogs) ? auditLogs : []).map(log => {
                   const actionColor =
                     log.action === 'CREATE' ? '#34D399' :
                       log.action === 'UPDATE' ? '#60A5FA' :
@@ -691,7 +695,7 @@ export default function UserManagementPage() {
             <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
               Memuat daftar snapshot...
             </div>
-          ) : snapshots.length === 0 ? (
+          ) : (!Array.isArray(snapshots) || snapshots.length === 0) ? (
             <div className="py-12 text-center text-xs opacity-60">
               Belum ada snapshot backup tersimpan. Klik &quot;Buat Snapshot Baru&quot; di atas untuk mencadangkan data.
             </div>
@@ -705,7 +709,7 @@ export default function UserManagementPage() {
                 </tr>
               </thead>
               <tbody>
-                {snapshots.map(s => (
+                {(Array.isArray(snapshots) ? snapshots : []).map(s => (
                   <tr key={s.snapshotId} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-3 px-3 font-mono font-bold text-purple-300">
                       💾 {s.filename}

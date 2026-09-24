@@ -1,7 +1,7 @@
 // Halaman masuk sistem (LoginPage.jsx) untuk otentikasi administrator, verifikasi kredensial, dan pergantian kata sandi pertama kali
 
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useDataWarehouse } from '../context/DataWarehouse';
 
@@ -64,6 +64,15 @@ export default function LoginPage() {
   const [userId, setUserId] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
+
+  // Tampilkan pesan jika redirect dari sesi expired
+  const location = useLocation();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('expired') === '1') {
+      setError('Sesi Anda telah berakhir. Silakan login kembali.');
+    }
+  }, [location.search]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
