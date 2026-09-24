@@ -74,7 +74,7 @@ async function performSilentRefresh() {
       localStorage.removeItem('mbg_token');
       localStorage.removeItem('mbg_user');
       localStorage.removeItem('mbg_refresh_token');
-      window.location.href = '/login?expired=1';
+      window.location.href = '/dapur-admin?expired=1';
       throw err;
     } finally {
       isRefreshing = false;
@@ -129,7 +129,7 @@ export async function apiFetch(path, options = {}) {
       localStorage.removeItem('mbg_token');
       localStorage.removeItem('mbg_user');
       localStorage.removeItem('mbg_refresh_token');
-      window.location.href = '/login?expired=1';
+      window.location.href = '/dapur-admin?expired=1';
     }
     
     const errBody = await res.json().catch(() => ({ error: res.statusText }));
