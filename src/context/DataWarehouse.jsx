@@ -232,12 +232,12 @@ export function DataWarehouseProvider({ children }) {
         getKelurahan(),
         getKecamatan(),
       ]);
-      setRawSPPG(sppgRes);
-      setRawSasaran(sasaranRes);
-      setRawRelations(relRes);
-      setRawPasar(pasarRes);
-      setRawKoperasi(kopRes);
-      setRawBuruanSae(buruanRes);
+      setRawSPPG(Array.isArray(sppgRes) ? sppgRes : (sppgRes?.data ?? []));
+      setRawSasaran(Array.isArray(sasaranRes) ? sasaranRes : (sasaranRes?.data ?? []));
+      setRawRelations(Array.isArray(relRes) ? relRes : (relRes?.data ?? []));
+      setRawPasar(Array.isArray(pasarRes) ? pasarRes : (pasarRes?.data ?? []));
+      setRawKoperasi(Array.isArray(kopRes) ? kopRes : (kopRes?.data ?? []));
+      setRawBuruanSae(Array.isArray(buruanRes) ? buruanRes : (buruanRes?.data ?? []));
       setKelurahanList(Array.isArray(kelRes) ? kelRes : (kelRes?.kelurahan || []));
       setKecamatanList(Array.isArray(kecRes) ? kecRes : (kecRes?.kecamatan || []));
       setIsOfflineMode(false);
@@ -298,7 +298,7 @@ export function DataWarehouseProvider({ children }) {
 
   // SPPG Data (dari PostgreSQL) — termasuk kolom yayasan & kelurahan
   const sppgData = useMemo(() =>
-    rawSPPG.map(s => ({
+    (Array.isArray(rawSPPG) ? rawSPPG : []).map(s => ({
       id: s.id_sppg,
       nama: s.nama,
       namaKa: s.nama_kepala || '',
@@ -320,7 +320,7 @@ export function DataWarehouseProvider({ children }) {
 
   // Sasaran/Sekolah Data (dari PostgreSQL) — termasuk tanggal pemberian & kelurahan
   const sekolahData = useMemo(() =>
-    rawSasaran.map(s => ({
+    (Array.isArray(rawSasaran) ? rawSasaran : []).map(s => ({
       id: s.id_sasaran,
       nama: s.nama,
       alamat: s.alamat || '',
@@ -342,7 +342,7 @@ export function DataWarehouseProvider({ children }) {
 
   // Relations Data (dari PostgreSQL)
   const relationsData = useMemo(() =>
-    rawRelations.map((d, idx) => {
+    (Array.isArray(rawRelations) ? rawRelations : []).map((d, idx) => {
       const latSPPG = toFloat(d.latSPPG), lngSPPG = toFloat(d.lngSPPG);
       const latSek = toFloat(d.latSek), lngSek = toFloat(d.lngSek);
       if (isNaN(latSPPG) || isNaN(lngSPPG) || isNaN(latSek) || isNaN(lngSek)) return null;
@@ -453,7 +453,7 @@ export function DataWarehouseProvider({ children }) {
 
   // GIS Layers & Location Data
   const pasarData = useMemo(() =>
-    rawPasar.map(p => ({
+    (Array.isArray(rawPasar) ? rawPasar : []).map(p => ({
       id: p.id_pasar, nama: p.nama, alamat: p.alamat || '',
       lat: toFloat(p.latitude) || NaN, lng: toFloat(p.longitude) || NaN,
       kecamatan: p.kecamatan_nama || '', kelurahan: p.kelurahan_nama || '',
@@ -462,7 +462,7 @@ export function DataWarehouseProvider({ children }) {
   );
 
   const koperasiData = useMemo(() =>
-    rawKoperasi.map(k => ({
+    (Array.isArray(rawKoperasi) ? rawKoperasi : []).map(k => ({
       id: k.id_koperasi, nama: k.nama, alamat: k.alamat || '',
       lat: toFloat(k.latitude) || NaN, lng: toFloat(k.longitude) || NaN,
       kecamatan: k.kecamatan_nama || '', kelurahan: k.kelurahan_nama || '',
@@ -473,7 +473,7 @@ export function DataWarehouseProvider({ children }) {
   // Buruan SAE 100% dari DB — tidak ada penggabungan dengan CSV statis
   // Kolom keterangan dihitung berdasarkan kelengkapan koordinat & komoditas
   const buruanSaeData = useMemo(() =>
-    rawBuruanSae.map(b => {
+    (Array.isArray(rawBuruanSae) ? rawBuruanSae : []).map(b => {
       const hasKoord = b.latitude != null && b.longitude != null &&
         !isNaN(parseFloat(b.latitude)) && !isNaN(parseFloat(b.longitude));
       const komoditi = Array.isArray(b.bahan_baku) ? b.bahan_baku : [];

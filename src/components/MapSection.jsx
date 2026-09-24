@@ -430,7 +430,7 @@ export default function MapSection({ isAdmin = false }) {
   // Hanya berisi data valid (koordinat tidak NaN).
   const allBuruanFeatures = useMemo(() => {
     if (!filters.BuruanSae) return [];
-    return buruanSaeData
+    return (Array.isArray(buruanSaeData) ? buruanSaeData : [])
       .filter(d => d.lat && d.lng && !isNaN(d.lat) && !isNaN(d.lng))
       .map(d => ({
         type: 'Feature',
@@ -504,7 +504,7 @@ export default function MapSection({ isAdmin = false }) {
   }, [selectedId, relatedIds, pointGeoJSON]);
 
   const fsvaGeoJSON = useMemo(() => {
-    if (!filters.FSVA || !fsvaData.length) return { type: 'FeatureCollection', features: [] };
+    if (!filters.FSVA || !Array.isArray(fsvaData) || !fsvaData.length) return { type: 'FeatureCollection', features: [] };
     return {
       type: 'FeatureCollection', features: fsvaData.map(d => {
         if (!d._geojson) return null;
@@ -518,7 +518,7 @@ export default function MapSection({ isAdmin = false }) {
     if (!filters.Pasar) return { type: 'FeatureCollection', features: [] };
     return {
       type: 'FeatureCollection',
-      features: pasarData.filter(d => d.lat && d.lng).map(d => ({
+      features: (Array.isArray(pasarData) ? pasarData : []).filter(d => d.lat && d.lng).map(d => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
         properties: { id: d.id, name: d.nama, category: 'Pasar', kecamatan: d.kecamatan }
       }))
@@ -529,7 +529,7 @@ export default function MapSection({ isAdmin = false }) {
     if (!filters.Koperasi) return { type: 'FeatureCollection', features: [] };
     return {
       type: 'FeatureCollection',
-      features: koperasiData.filter(d => d.lat && d.lng).map(d => ({
+      features: (Array.isArray(koperasiData) ? koperasiData : []).filter(d => d.lat && d.lng).map(d => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
         properties: { id: d.id, name: d.nama, category: 'Koperasi Merah Putih', kecamatan: d.kecamatan }
       }))

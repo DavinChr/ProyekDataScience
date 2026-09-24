@@ -83,9 +83,10 @@ export default function ApiKeysPage() {
     setError(null);
     try {
       const res = await apiFetch('/api-keys');
-      setKeys(res.data || []);
+      setKeys(Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
     } catch (err) {
       setError(err.message || 'Gagal memuat daftar API Key');
+      setKeys([]);
     } finally {
       setLoading(false);
     }
@@ -189,11 +190,13 @@ export default function ApiKeysPage() {
               href={`${API_BASE}/v1/integration/docs`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:scale-[1.02]"
+              className="px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+              title="Buka Portal Dokumentasi API & Sandbox (OpenAPI 3.0)"
             >
               <BookOpenIcon className="w-4 h-4 text-blue-500" />
-              Swagger UI Docs
+              <span>Dokumentasi API</span>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500">v1.0</span>
               <ExternalLinkIcon className="w-3.5 h-3.5 opacity-60" />
             </a>
 
@@ -330,7 +333,7 @@ export default function ApiKeysPage() {
             <div className="inline-block animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mb-2" />
             <p>Memuat daftar kunci...</p>
           </div>
-        ) : keys.length === 0 ? (
+        ) : (!Array.isArray(keys) || keys.length === 0) ? (
           <div className="py-12 text-center text-xs space-y-2" style={{ color: 'var(--text-muted)' }}>
             <KeyIcon className="w-8 h-8 mx-auto opacity-40" />
             <p className="font-semibold">Belum ada API Key yang digenerate.</p>
@@ -350,7 +353,7 @@ export default function ApiKeysPage() {
                 </tr>
               </thead>
               <tbody>
-                {keys.map((k) => {
+                {(Array.isArray(keys) ? keys : []).map((k) => {
                   const isActive = k.status === 'active';
                   return (
                     <tr

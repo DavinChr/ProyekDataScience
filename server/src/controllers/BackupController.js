@@ -22,7 +22,7 @@ const createSnapshot = handle(async (req, res) => {
 
 // Menampilkan daftar seluruh berkas snapshot backup yang tersedia di storage
 const listSnapshots = handle(async (req, res) => {
-  const snapshots = BackupService.listSnapshots();
+  const snapshots = await BackupService.listSnapshots();
   res.json({ success: true, count: snapshots.length, snapshots });
 });
 
