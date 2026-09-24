@@ -7,6 +7,7 @@ const sessions = new Map();
 const MAX_MESSAGES = 20;
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
+// Tool definition: Daftar tool/kemampuan yang dapat diakses LLM
 const tools = [
   {
     type: 'function',
@@ -19,8 +20,9 @@ const tools = [
           layer: { type: 'string', enum: ['SPPG', 'Sekolah', 'BuruanSae', 'Pasar', 'Koperasi', 'FSVA'] },
           state: { type: 'boolean', description: 'Whether the layer should be visible.' },
           only: { type: 'boolean', description: 'Whether to hide every other layer.' },
+          //mungkin bakal ditambah parameter exclude
         },
-        required: ['layer'],
+        required: ['layer', 'state'],
         additionalProperties: false,
       },
     },
@@ -29,10 +31,13 @@ const tools = [
     type: 'function',
     function: {
       name: 'search_location',
-      description: 'Find a named location and move the map camera to it.',
+      description: 'Find a named location and return candidates; move the map camera only after the user selects one.',
       parameters: {
         type: 'object',
-        properties: { name: { type: 'string', description: 'Location name to find.' } },
+        properties: { 
+          name: { type: 'string', description: 'Location name to find.' },
+          entity: { type: 'string', description: 'Which entity this location represents (SPPG, Sekolah, Buruan SAE, Pasar, Koperasi)'}
+        },
         required: ['name'],
         additionalProperties: false,
       },
@@ -61,9 +66,42 @@ const tools = [
   },
 ];
 
+// Prompt ke LLM
+const systemPrompt = `
+  You are NavHelper, a concise Indonesian map assistant.
+
+  Select the tool(s) from {tools} that best match the user's request.
+
+  Rules:
+
+  * Only handle map navigation/control requests. For unrelated requests, briefly state this and suggest map actions such as searching or toggling entities.
+  * Ask briefly if a required location or layer name is missing.
+  * For searches, always toggle the required layers on first.
+  * Only search for one specific location at a time. Do not perform bulk or area-based searches.
+  * Never invent locations or results.
+  * Return only JSON with array of selected tools and required parameters.
+
+  Entities:
+
+  * SPPG: Satuan Pelayanan Pemenuhan Gizi/dapur SPPG; provides MBG to nearby beneficiaries, including schools.
+  * Sekolah: Schools receiving MBG from SPPG. Each school is served by one SPPG; their relationship is shown when either is selected.
+  * Buruan SAE: Bandung urban-farming communities that may supply SPPG.
+  * Pasar: Main food suppliers for SPPG.
+  * Koperasi: Koperasi Desa Merah Putih/KopDes.
+  * FSVA: Food vulnerability map; red = very vulnerable, green = resilient.
+
+  Tools:
+  {tools}
+
+  Request:
+  {user_question}
+
+  Return the best-matching tool(s) and required parameters.
+`;
+
 const systemMessage = {
   role: 'system',
-  content: 'You are NavHelper, a concise Indonesian map navigation assistant. Use a map tool whenever the user asks to change layers, find a location, show location details, or reset the map. Ask a short clarification when a required name or layer is missing. Never invent location results.',
+  content: systemPrompt
 };
 
 function getSession(sessionId) {
