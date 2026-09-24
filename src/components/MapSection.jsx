@@ -310,15 +310,6 @@ export default function MapSection({ isAdmin = false }) {
   const handleChatRefresh = useCallback(() => {
     handleRefreshMap();
 
-    // gen
-    // if (selectedEntity || selectedId) {
-    //   clearSelected();
-    //   setSelectedId(null);
-    //   setRelatedIds(new Set());
-    //   setDistributionLines(null);
-    // } else {
-    //   handleRefreshMap();
-    // }
   }, [selectedEntity, selectedId, clearSelected, handleRefreshMap]);
 // END HERE
 
