@@ -31,9 +31,18 @@ function parseLocalMapCommand(prompt) {
     return { name: 'refresh_map', params: {}, message: 'Mereset tampilan peta.' };
   }
 
+  const searchMatch = text.match(/(?:cari|temukan|zoom ke|arahkan ke)\s+(.+)/);
+  if (searchMatch) {
+    const searchText = searchMatch[1].trim();
+    const entityEntry = LOCAL_LAYER_NAMES.find(([name]) => searchText.startsWith(name));
+    const entity = entityEntry?.[1];
+    const name = entity ? searchText.slice(entityEntry[0].length).trim() : searchText;
+    return { name: 'search_location', params: { name, entity }, message: `Mencari lokasi "${name}".` };
+  }
+
   if (layer) {
     const state = !/\b(matikan|sembunyikan|nonaktifkan)\b/.test(text);
-    const only = /\b(hanya|saja)\b/.test(text);
+    const only = /\b(hanya|saja)\b/.test(text); 
     return {
       name: 'toggle_layer',
       params: { layer, state, only },
@@ -47,19 +56,14 @@ function parseLocalMapCommand(prompt) {
     return { name: 'display_location_info', params: { name }, message: `Mencari informasi untuk "${name}".` };
   }
 
-  const searchMatch = text.match(/(?:cari|temukan|zoom ke|arahkan ke)\s+(.+)/);
-  if (searchMatch) {
-    const name = searchMatch[1].trim();
-    return { name: 'search_location', params: { name }, message: `Mencari lokasi "${name}".` };
-  }
-
   return null;
 }
 
 export default function MapChatWidget({
   onToggleLayer,
-  onSetOnlyLayer,
+  onSetLayerVisibility,
   onSearchLocation,
+  onSelectSearchLocation,
   onDisplayLocationInfo,
   onRefreshMap,
   allEntities = [],
@@ -99,27 +103,32 @@ export default function MapChatWidget({
     switch (toolName) {
       case 'toggle_layer': {
         const { layer, state, only } = params;
-        if (only && onSetOnlyLayer) {
-          onSetOnlyLayer(layer);
-          return `Menampilkan hanya layer ${layer} di peta.`;
+        if (onSetLayerVisibility) {
+          onSetLayerVisibility(layer, state, only);
+          return only
+            ? `Menampilkan hanya layer ${layer} di peta.`
+            : `Layer ${layer} telah ${state ? 'ditampilkan' : 'disembunyikan'}.`;
         }
         if (onToggleLayer) {
-          onToggleLayer(layer, state);
+          onToggleLayer(layer);
           return `Layer ${layer} telah diubah.`;
         }
         return `Gagal mengubah layer ${layer}.`;
       }
 
       case 'search_location': {
-        const { name } = params;
+        const { name, entity } = params;
         if (onSearchLocation) {
-          const res = onSearchLocation(name);
-          if (res?.found) {
-            return `Menemukan "${res.item?.nama || name}" dan mengarahkan kamera peta ke sana.`;
+          const res = onSearchLocation(name, entity);
+          if (res?.candidates?.length) {
+            return {
+              text: `Saya menemukan beberapa lokasi yang cocok dengan "${name}". Pilih salah satu untuk mengarahkan kamera peta.`,
+              candidates: res.candidates,
+            };
           }
-          return `Lokasi dengan nama "${name}" tidak ditemukan di peta.`;
+          return { text: `Lokasi dengan nama "${name}" tidak ditemukan di peta.` };
         }
-        return `Fitur pencarian belum terhubung.`;
+        return { text: `Fitur pencarian belum terhubung.` };
       }
 
       case 'display_location_info': {
@@ -145,7 +154,7 @@ export default function MapChatWidget({
       default:
         return `Tool "${toolName}" tidak dikenali.`;
     }
-  }, [onToggleLayer, onSetOnlyLayer, onSearchLocation, onDisplayLocationInfo, onRefreshMap]);
+  }, [onToggleLayer, onSetLayerVisibility, onSearchLocation, onDisplayLocationInfo, onRefreshMap]);
 
   // Mengirimkan pesan user dan menerima output tool call dari LLM.
   const processUserPrompt = useCallback(async (userText) => {
@@ -153,9 +162,11 @@ export default function MapChatWidget({
     try {
       const result = await sendMapAssistantMessage(userText, sessionIdRef.current);
       const toolCalls = result.toolCalls || [];
+      let toolResult = null;
       toolCalls.forEach((toolCall) => { // Eksekusi setiap tool yang dipanggil
         try {
-          executeToolCall(toolCall.function.name, JSON.parse(toolCall.function.arguments || '{}'));
+          const executionResult = executeToolCall(toolCall.function.name, JSON.parse(toolCall.function.arguments || '{}'));
+          if (!toolResult || executionResult?.candidates?.length) toolResult = executionResult;
         } catch (error) {
           console.error('Invalid map tool call:', error);
         }
@@ -163,7 +174,8 @@ export default function MapChatWidget({
       setMessages((prev) => [...prev, { // Tampilkan jawaban pada chat
         id: Date.now(),
         sender: 'bot',
-        text: result.message || 'Permintaan peta diproses.',
+        text: toolResult?.text || result.message || 'Permintaan peta diproses.',
+        candidates: toolResult?.candidates || [],
         toolCall: toolCalls[0] ? {
           name: toolCalls[0].function.name,
           params: JSON.parse(toolCalls[0].function.arguments || '{}'),
@@ -173,18 +185,19 @@ export default function MapChatWidget({
     } catch (error) { // Fallback ke local parser 
       const localCommand = parseLocalMapCommand(userText);
       if (localCommand) {
-        executeToolCall(localCommand.name, localCommand.params);
+        const toolResult = executeToolCall(localCommand.name, localCommand.params);
         setMessages((prev) => [...prev, {
           id: Date.now(),
           sender: 'bot',
           text: `${localCommand.message} (Mode lokal)`,
+          candidates: toolResult?.candidates || [],
           toolCall: { name: localCommand.name, params: localCommand.params },
           timestamp: new Date(),
         }]);
         return;
       }
 
-      // Pesan ketika LLM/localparser sama sekali tidak ada 
+      // Pesan ketika LLM & localparser sama sekali tidak ada 
       setMessages((prev) => [...prev, {
         id: Date.now(), sender: 'bot',
         text: error.message || 'Asisten peta sedang tidak tersedia.', timestamp: new Date(),
@@ -193,6 +206,16 @@ export default function MapChatWidget({
       setIsProcessing(false);
     }
   }, [executeToolCall]);
+
+  const handleCandidateSelect = (candidate) => {
+    onSelectSearchLocation?.(candidate);
+    setMessages((prev) => [...prev, {
+      id: Date.now(),
+      sender: 'bot',
+      text: `Mengarahkan kamera ke "${candidate.label}".`,
+      timestamp: new Date(),
+    }]);
+  };
 
   const handleSendMessage = (textToSend) => {
     const text = (textToSend || inputValue).trim();
@@ -322,6 +345,26 @@ export default function MapChatWidget({
                   }
                 >
                   {msg.text}
+
+                  {msg.candidates?.length > 0 && (
+                    <div className="mt-2 space-y-1.5">
+                      {msg.candidates.map((candidate) => (
+                        <button
+                          key={`${candidate.type}:${candidate.item?.id || candidate.label}`}
+                          onClick={() => handleCandidateSelect(candidate)}
+                          className="w-full rounded-lg px-2.5 py-2 text-left transition-colors"
+                          style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-subtle)' }}
+                        >
+                          <span className="block text-[9px] font-black uppercase tracking-wider text-blue-500">
+                            {candidate.type}
+                          </span>
+                          <span className="block truncate text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                            {candidate.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Badge indikator tool call */}
                   {msg.toolCall && (
