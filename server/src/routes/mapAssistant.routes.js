@@ -35,7 +35,7 @@ const tools = [
         type: 'object',
         properties: { 
           name: { type: 'string', description: 'Location name to find.' },
-          entity: { type: 'string', description: 'Which entity this location represents (SPPG, Sekolah, Buruan SAE, Pasar, Koperasi)'}
+          entity: { type: 'string', enum: ['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar', 'Koperasi'], description: 'Which entity this location represents'}
         },
         required: ['name'],
         additionalProperties: false,
