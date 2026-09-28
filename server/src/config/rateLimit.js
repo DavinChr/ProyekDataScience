@@ -2,14 +2,15 @@
 
 const rateLimit = require('express-rate-limit');
 
-// Rate limiter umum untuk seluruh endpoint API (100 request / 15 menit per IP)
+// Rate limiter umum untuk seluruh endpoint API (default 1000 request / 15 menit per IP agar dashboard analytics tidak terblokir)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: parseInt(process.env.GENERAL_RATE_LIMIT_MAX, 10) || 1000,
   message: { error: 'Terlalu banyak permintaan, coba lagi nanti.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
+
 
 // Rate limiter ketat untuk endpoint autentikasi (5 request / 15 menit per IP)
 const authLimiter = rateLimit({
