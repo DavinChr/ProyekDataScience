@@ -21,6 +21,7 @@
     "@deck.gl/react": "^8.9.36",
     "@turf/turf": "^7.3.4",
     "deck.gl": "^8.9.36",
+    "fast-levenshtein": "^3.0.0",
     "maplibre-gl": "^4.7.1",
     "papaparse": "^5.5.3",
     "react": "^19.2.0",
