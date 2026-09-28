@@ -42,11 +42,11 @@ function parseLocalMapCommand(prompt) {
 
   if (layer) {
     const state = !/\b(matikan|sembunyikan|nonaktifkan)\b/.test(text);
-    const only = /\b(hanya|saja)\b/.test(text); 
+    const exclude = /\b(hanya|saja|kecuali)\b/.test(text);
     return {
       name: 'toggle_layer',
-      params: { layer, state, only },
-      message: only ? `Menampilkan hanya layer ${layer}.` : `Layer ${layer} telah diubah.`,
+      params: { layer, state, exclude },
+      message: exclude ? `Mengatur layer ${layer} dan layer lainnya.` : `Layer ${layer} telah diubah.`,
     };
   }
 
@@ -57,6 +57,18 @@ function parseLocalMapCommand(prompt) {
   }
 
   return null;
+}
+
+function getAssistantResponse(result) {
+  const response = result?.response ?? result?.message;
+  if (typeof response !== 'string' || !response.trim()) return '';
+
+  try {
+    const parsed = JSON.parse(response);
+    return typeof parsed.response === 'string' ? parsed.response : response;
+  } catch {
+    return response;
+  }
 }
 
 export default function MapChatWidget({
@@ -102,11 +114,11 @@ export default function MapChatWidget({
   const executeToolCall = useCallback((toolName, params = {}) => {
     switch (toolName) {
       case 'toggle_layer': {
-        const { layer, state, only } = params;
+        const { layer, state, exclude } = params;
         if (onSetLayerVisibility) {
-          onSetLayerVisibility(layer, state, only);
-          return only
-            ? `Menampilkan hanya layer ${layer} di peta.`
+          onSetLayerVisibility(layer, state, exclude);
+          return exclude
+            ? `Mengatur layer ${layer} dan layer lainnya.`
             : `Layer ${layer} telah ${state ? 'ditampilkan' : 'disembunyikan'}.`;
         }
         if (onToggleLayer) {
@@ -171,10 +183,11 @@ export default function MapChatWidget({
           console.error('Invalid map tool call:', error);
         }
       });
+      const assistantResponse = getAssistantResponse(result);
       setMessages((prev) => [...prev, { // Tampilkan jawaban pada chat
         id: Date.now(),
         sender: 'bot',
-        text: toolResult?.text || result.message || 'Permintaan peta diproses.',
+        text: toolResult?.text || assistantResponse || 'Permintaan peta diproses.',
         candidates: toolResult?.candidates || [],
         toolCall: toolCalls[0] ? {
           name: toolCalls[0].function.name,
