@@ -228,15 +228,15 @@ export default function MapSection({ isAdmin = false }) {
 
   // Handler untuk MapChatWidget
   // START HERE
-  const handleLayerVisibility = useCallback((layerKey, visible, only = false) => {
-    if (only) {
+  const handleLayerVisibility = useCallback((layerKey, visible, exclude = false) => {
+    if (exclude) {
       setFilters({
-        SPPG: layerKey === 'SPPG',
-        Sekolah: layerKey === 'Sekolah',
-        BuruanSae: layerKey === 'BuruanSae',
-        Pasar: layerKey === 'Pasar',
-        Koperasi: layerKey === 'Koperasi',
-        FSVA: layerKey === 'FSVA',
+        SPPG: layerKey === 'SPPG' ? Boolean(visible) : !Boolean(visible),
+        Sekolah: layerKey === 'Sekolah' ? Boolean(visible) : !Boolean(visible),
+        BuruanSae: layerKey === 'BuruanSae' ? Boolean(visible) : !Boolean(visible),
+        Pasar: layerKey === 'Pasar' ? Boolean(visible) : !Boolean(visible),
+        Koperasi: layerKey === 'Koperasi' ? Boolean(visible) : !Boolean(visible),
+        FSVA: layerKey === 'FSVA' ? Boolean(visible) : !Boolean(visible),
       });
       return;
     }
