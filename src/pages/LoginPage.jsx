@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useDataWarehouse } from '../context/DataWarehouse';
+import { usePageSEO } from '../hooks/usePageSEO';
 
 // Icons
 const ShieldIcon = () => (

@@ -1,0 +1,27 @@
+{
+  "name": "MBG Bandung",
+  "short_name": "MBG Bdg",
+  "description": "Dashboard resmi monitoring Program Makanan Bergizi Gratis (MBG) Kota Bandung oleh DKPP.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#071E49",
+  "theme_color": "#071E49",
+  "orientation": "portrait-primary",
+  "lang": "id",
+  "scope": "/",
+  "categories": ["government", "food", "health"],
+  "icons": [
+    {
+      "src": "/images/DKPP.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/DKPP.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
