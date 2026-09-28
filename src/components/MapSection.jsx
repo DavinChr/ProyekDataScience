@@ -9,6 +9,7 @@ import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
 import MapChatWidget from './MapChatWidget';
 import Papa from 'papaparse';
+import leven from 'fast-levenshtein';
 
 // No longer importing CSV, data comes from API via DataWarehouse
 
@@ -26,25 +27,73 @@ function computeBounds(sppgData, sekolahData) {
   return [[minLng, minLat], [maxLng, maxLat]];
 }
 
+// IMPLEMENTASI REKOMENDASI LAMA
 // Memberi nilai pada lokasi berdasarkan kemiripannya dengan keyword yang diberi user ketika search dengan AI chat
 // Score: Base score + Bonus score
 // Base score: Persentase keyword yang match dengan nama suatu lokasi 
 // Bonus score: Diberikan jika keyword sama persis dengan nama pada bagian depan, tengah, atau secara keseluruhan
+// function rankLocationMatches(query, datasets, entity) {
+//   const normalizedQuery = query.toLowerCase().trim();
+//   const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
+//   const normalizedEntity = entity; //cek lagi
+//   const matches = [];
+
+//   datasets.forEach(({ type, data }) => {
+//     if (normalizedEntity && type !== normalizedEntity) return;
+//     data.forEach(item => {
+//       const label = String(item.nama || '').trim();
+//       const normalizedLabel = label.toLowerCase();
+//       if (!label || !normalizedLabel) return;
+
+//       const tokenMatches = queryTokens.filter(token => normalizedLabel.includes(token)).length;
+//       let score = tokenMatches / queryTokens.length;
+//       if (normalizedLabel === normalizedQuery) score += 4;
+//       else if (normalizedLabel.startsWith(normalizedQuery)) score += 3;
+//       else if (normalizedLabel.includes(normalizedQuery)) score += 2;
+//       if (score === 0) return;
+
+//       matches.push({
+//         type,
+//         label,
+//         lat: item.lat,
+//         lng: item.lng,
+//         item,
+//         score,
+//       });
+//     });
+//   });
+
+//   return matches
+//     .filter(match => !isNaN(match.lat) && !isNaN(match.lng))
+//     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label))
+//     .slice(0, 6)
+//     .map(match => ({
+//       type: match.type,
+//       label: match.label,
+//       lat: match.lat,
+//       lng: match.lng,
+//       item: match.item,
+//     }));
+// }
+
 function rankLocationMatches(query, datasets, entity) {
   const normalizedQuery = query.toLowerCase().trim();
-  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  const normalizedEntity = entity; //cek lagi
-  const matches = [];
+  const normalizedEntity = entity;
+  const matches = []
 
   datasets.forEach(({ type, data }) => {
     if (normalizedEntity && type !== normalizedEntity) return;
+
     data.forEach(item => {
       const label = String(item.nama || '').trim();
       const normalizedLabel = label.toLowerCase();
-      if (!label || !normalizedLabel) return;
+      
+      if (!normalizedQuery || !normalizedLabel) return;
+      const distance = leven.get(normalizedQuery, normalizedLabel)
+      const maxLength = Math.max(normalizedQuery.length, normalizedLabel.length);
+      let score = 1 - distance / maxLength;
 
-      const tokenMatches = queryTokens.filter(token => normalizedLabel.includes(token)).length;
-      let score = tokenMatches / queryTokens.length;
+      // bonus points
       if (normalizedLabel === normalizedQuery) score += 4;
       else if (normalizedLabel.startsWith(normalizedQuery)) score += 3;
       else if (normalizedLabel.includes(normalizedQuery)) score += 2;
