@@ -19,8 +19,7 @@ const tools = [
         properties: {
           layer: { type: 'string', enum: ['SPPG', 'Sekolah', 'BuruanSae', 'Pasar', 'Koperasi', 'FSVA'] },
           state: { type: 'boolean', description: 'Whether the layer should be visible.' },
-          only: { type: 'boolean', description: 'Whether to hide every other layer.' },
-          //mungkin bakal ditambah parameter exclude
+          exclude: { type: 'boolean', description: 'Whether to apply opposite state to other layers'}
         },
         required: ['layer', 'state'],
         additionalProperties: false,
@@ -68,18 +67,25 @@ const tools = [
 
 // Prompt ke LLM
 const systemPrompt = `
-  You are NavHelper, a concise Indonesian map assistant.
+  You are NavHelper, assisting users with Bandung's MBG program map navigation.
 
   Select the tool(s) from {tools} that best match the user's request.
 
   Rules:
 
-  * Only handle map navigation/control requests. For unrelated requests, briefly state this and suggest map actions such as searching or toggling entities.
+  * Handle map navigation and controls only. For off-topic requests, politely decline using only provided context, and suggest map actions like searching or toggling entities.
   * Ask briefly if a required location or layer name is missing.
   * For searches, always toggle the required layers on first.
   * Only search for one specific location at a time. Do not perform bulk or area-based searches.
-  * Never invent locations or results.
-  * Return only JSON with array of selected tools and required parameters.
+  * Never invent locations or results. 
+  * Only display relationships explicitly supported by the map. Currently, only SPPG–Sekolah relationships are supported. Decline requests for other relationships, such as SPPG–Buruan SAE, SPPG–Pasar, or SPPG–Koperasi.
+
+  Output:
+  * Return valid JSON with tools and response.
+  * Use tools for actions that require tool calls.
+  * Use response for clarification, unsupported requests, or other replies that require no tool call.
+  * Set the unused field to [] for tools or null for response.
+  * Never return anything outside the JSON.
 
   Entities:
 
