@@ -77,7 +77,7 @@ function computeBounds(sppgData, sekolahData) {
 // }
 
 function rankLocationMatches(query, datasets, entity) {
-  const normalizedQuery = query.toLowerCase().trim();
+  const normalizedQuery = query.toLowerCase().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();;
   const normalizedEntity = entity;
   const matches = []
 
@@ -293,10 +293,10 @@ export default function MapSection({ isAdmin = false }) {
     setFilters(previous => ({ ...previous, [layerKey]: Boolean(visible) }));
   }, []);
 
-  // Menerima keyword lalu mencari lokasi dengan nama termirip. 
+  // Menerima keyword lalu mencari lokasi dengan nama termirip dan berdasarkan tipe entitas (SPPG, Sekolah, etc). 
   const handleSearchByName = useCallback((queryStr, entity) => {
     if (!queryStr) return { found: false };
-    const lower = queryStr.toLowerCase().trim();
+    const lower = queryStr.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const candidates = rankLocationMatches(lower, [
       { type: 'SPPG', data: sppgData },
       { type: 'Sekolah', data: sekolahData },
