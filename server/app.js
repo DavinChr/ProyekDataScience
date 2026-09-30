@@ -21,6 +21,9 @@ const routes = require('./src/routes');
 
 const app = express();
 
+// Percayai header proxy dari Nginx agar rate limiter menghitung IP asli pengunjung, bukan IP container Nginx
+app.set('trust proxy', 1);
+
 /**
  * Registrasi Middleware Keamanan dan Parsing Data
  * Urutan middleware:

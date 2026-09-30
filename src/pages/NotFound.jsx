@@ -2,8 +2,15 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { usePageSEO } from '../hooks/usePageSEO';
 
 export default function NotFound() {
+  // SEO: noindex untuk halaman 404 agar tidak diindeks Google
+  usePageSEO({
+    title: '404 - Halaman Tidak Ditemukan',
+    description: 'Halaman yang Anda cari tidak ditemukan di Dashboard MBG Bandung.',
+  });
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: 'var(--bg-app)' }}>
       {/* Background ornamen blur */}
