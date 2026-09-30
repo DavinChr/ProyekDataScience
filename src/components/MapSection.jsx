@@ -8,7 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
 import MapChatWidget from './MapChatWidget';
-import Papa from 'papaparse';
+import leven from 'fast-levenshtein';
 
 // No longer importing CSV, data comes from API via DataWarehouse
 
@@ -26,25 +26,24 @@ function computeBounds(sppgData, sekolahData) {
   return [[minLng, minLat], [maxLng, maxLat]];
 }
 
-// Memberi nilai pada lokasi berdasarkan kemiripannya dengan keyword yang diberi user ketika search dengan AI chat
-// Score: Base score + Bonus score
-// Base score: Persentase keyword yang match dengan nama suatu lokasi 
-// Bonus score: Diberikan jika keyword sama persis dengan nama pada bagian depan, tengah, atau secara keseluruhan
-function rankLocationMatches(query, datasets, entity) {
-  const normalizedQuery = query.toLowerCase().trim();
-  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  const normalizedEntity = entity; //cek lagi
-  const matches = [];
+function rankLocationMatches(query, datasets, entity='None') {
+  const normalizedQuery = query.toLowerCase().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();;
+  const normalizedEntity = entity;
+  const matches = []
 
   datasets.forEach(({ type, data }) => {
-    if (normalizedEntity && type !== normalizedEntity) return;
+    if (normalizedEntity && normalizedEntity !== 'None' && type !== normalizedEntity) return;
+
     data.forEach(item => {
       const label = String(item.nama || '').trim();
       const normalizedLabel = label.toLowerCase();
-      if (!label || !normalizedLabel) return;
+      
+      if (!normalizedQuery || !normalizedLabel) return;
+      const distance = leven.get(normalizedQuery, normalizedLabel)
+      const maxLength = Math.max(normalizedQuery.length, normalizedLabel.length);
+      let score = 1 - distance / maxLength;
 
-      const tokenMatches = queryTokens.filter(token => normalizedLabel.includes(token)).length;
-      let score = tokenMatches / queryTokens.length;
+      // bonus points
       if (normalizedLabel === normalizedQuery) score += 4;
       else if (normalizedLabel.startsWith(normalizedQuery)) score += 3;
       else if (normalizedLabel.includes(normalizedQuery)) score += 2;
@@ -228,26 +227,33 @@ export default function MapSection({ isAdmin = false }) {
 
   // Handler untuk MapChatWidget
   // START HERE
-  const handleLayerVisibility = useCallback((layerKey, visible, only = false) => {
-    if (only) {
-      setFilters({
-        SPPG: layerKey === 'SPPG',
-        Sekolah: layerKey === 'Sekolah',
-        BuruanSae: layerKey === 'BuruanSae',
-        Pasar: layerKey === 'Pasar',
-        Koperasi: layerKey === 'Koperasi',
-        FSVA: layerKey === 'FSVA',
-      });
+  const handleLayerVisibility = useCallback((layers, visible, exclude = false) => {
+    const layerKeys = Array.isArray(layers) ? layers : [layers];
+    const nextVisibility = Boolean(visible);
+
+    if (exclude) {
+      setFilters(previous => Object.fromEntries(
+        Object.keys(previous).map(layerKey => [
+          layerKey,
+          layerKeys.includes(layerKey) ? nextVisibility : !nextVisibility,
+        ])
+      ));
       return;
     }
 
-    setFilters(previous => ({ ...previous, [layerKey]: Boolean(visible) }));
+    setFilters(previous => {
+      const next = { ...previous };
+      layerKeys.forEach(layerKey => {
+        if (layerKey in next) next[layerKey] = nextVisibility;
+      });
+      return next;
+    });
   }, []);
 
-  // Menerima keyword lalu mencari lokasi dengan nama termirip. 
+  // Menerima keyword lalu mencari lokasi dengan nama termirip dan berdasarkan tipe entitas (SPPG, Sekolah, etc). 
   const handleSearchByName = useCallback((queryStr, entity) => {
     if (!queryStr) return { found: false };
-    const lower = queryStr.toLowerCase().trim();
+    const lower = queryStr.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const candidates = rankLocationMatches(lower, [
       { type: 'SPPG', data: sppgData },
       { type: 'Sekolah', data: sekolahData },
@@ -262,8 +268,8 @@ export default function MapSection({ isAdmin = false }) {
   // Melompat ke lokasi yang dipilih user melalui AI chat
   const handleSelectSearchLocation = useCallback((candidate) => {
     if (!candidate) return;
-    jumpTo(candidate.lat, candidate.lng, candidate.label);
-  }, [jumpTo]);
+    handleDisplayByName(candidate.label)
+  }, []);
 
   const handleDisplayByName = useCallback((queryStr) => {
     if (!queryStr) return { success: false };
@@ -928,9 +934,8 @@ export default function MapSection({ isAdmin = false }) {
       {!isAdmin && (
         <MapChatWidget
           onSetLayerVisibility={handleLayerVisibility}
-          onSearchLocation={handleSearchByName}
           onSelectSearchLocation={handleSelectSearchLocation}
-          onDisplayLocationInfo={handleDisplayByName}
+          onSearchDisplayLocation={handleSearchByName}
           onRefreshMap={handleChatRefresh}
         />
       )}

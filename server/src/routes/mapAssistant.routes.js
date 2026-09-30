@@ -13,16 +13,21 @@ const tools = [
     type: 'function',
     function: {
       name: 'toggle_layer',
-      description: 'Show, hide, or exclusively show a map marker layer.',
+      description: 'Show or hide map layers (Exclusive/Non-Exclusive)',
       parameters: {
         type: 'object',
         properties: {
-          layer: { type: 'string', enum: ['SPPG', 'Sekolah', 'BuruanSae', 'Pasar', 'Koperasi', 'FSVA'] },
-          state: { type: 'boolean', description: 'Whether the layer should be visible.' },
-          only: { type: 'boolean', description: 'Whether to hide every other layer.' },
-          //mungkin bakal ditambah parameter exclude
+          layers: {
+            type: "array",
+            items: {
+              type: "string",
+              enum: ["SPPG", "Sekolah", "BuruanSae", "Pasar", "Koperasi", "FSVA"]
+            }
+          },
+          state: { type: 'boolean', description: 'Whether the layer should be visible' },
+          exclude: { type: 'boolean', description: 'Whether to apply opposite state to other layers'}
         },
-        required: ['layer', 'state'],
+        required: ['layers', 'state'],
         additionalProperties: false,
       },
     },
@@ -30,27 +35,14 @@ const tools = [
   {
     type: 'function',
     function: {
-      name: 'search_location',
-      description: 'Find a named location and return candidates; move the map camera only after the user selects one.',
+      name: 'search_display_location',
+      description: 'Jumps to a named location then open detail panel',
       parameters: {
         type: 'object',
         properties: { 
-          name: { type: 'string', description: 'Location name to find.' },
-          entity: { type: 'string', description: 'Which entity this location represents (SPPG, Sekolah, Buruan SAE, Pasar, Koperasi)'}
+          name: { type: 'string', description: 'Location name to find' },
+          entity: { type: 'string', enum: ['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar', 'Koperasi'], description: 'Which entity this location represents'}
         },
-        required: ['name'],
-        additionalProperties: false,
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'display_location_info',
-      description: 'Open the detail panel for a named location.',
-      parameters: {
-        type: 'object',
-        properties: { name: { type: 'string', description: 'Location name whose details should be shown.' } },
         required: ['name'],
         additionalProperties: false,
       },
@@ -60,7 +52,7 @@ const tools = [
     type: 'function',
     function: {
       name: 'refresh_map',
-      description: 'Reset the map camera and view to its default state.',
+      description: 'Reset the map view to its default state',
       parameters: { type: 'object', properties: {}, additionalProperties: false },
     },
   },
@@ -68,35 +60,17 @@ const tools = [
 
 // Prompt ke LLM
 const systemPrompt = `
-  You are NavHelper, a concise Indonesian map assistant.
-
-  Select the tool(s) from {tools} that best match the user's request.
-
+  You are an AI assistant for the Bandung MBG map. Call the appropriate tool(s) for map control requests using valid JSON parameters via native function calling.
   Rules:
+  * Handle map controls only. Politely decline off-topic requests and suggest valid map actions.
+  *	Always respond in Indonesian. Keep text responses brief.
+  *	Ask for clarification if a required location or layer name is missing.
+  *	Enable required layers before searching. Search one specific location at a time (no bulk or area searches).
+  *	Never invent locations.
+  *	Only support SPPG–Sekolah relationships. Decline unsupported pairs (e.g., SPPG–Buruan SAE, SPPG–Pasar, SPPG–Koperasi).
+  *	Execute multiple independent actions in a single multi-tool response.
 
-  * Only handle map navigation/control requests. For unrelated requests, briefly state this and suggest map actions such as searching or toggling entities.
-  * Ask briefly if a required location or layer name is missing.
-  * For searches, always toggle the required layers on first.
-  * Only search for one specific location at a time. Do not perform bulk or area-based searches.
-  * Never invent locations or results.
-  * Return only JSON with array of selected tools and required parameters.
-
-  Entities:
-
-  * SPPG: Satuan Pelayanan Pemenuhan Gizi/dapur SPPG; provides MBG to nearby beneficiaries, including schools.
-  * Sekolah: Schools receiving MBG from SPPG. Each school is served by one SPPG; their relationship is shown when either is selected.
-  * Buruan SAE: Bandung urban-farming communities that may supply SPPG.
-  * Pasar: Main food suppliers for SPPG.
-  * Koperasi: Koperasi Desa Merah Putih/KopDes.
-  * FSVA: Food vulnerability map; red = very vulnerable, green = resilient.
-
-  Tools:
-  {tools}
-
-  Request:
-  {user_question}
-
-  Return the best-matching tool(s) and required parameters.
+  Entities: SPPG, Sekolah (shows SPPG-Sekolah link), Buruan SAE, Pasar, Koperasi (Koperasi Kelurahan Merah Putih/KKMP), FSVA (food vulnerability map)
 `;
 
 const systemMessage = {
@@ -142,9 +116,16 @@ router.post('/map-assistant', async (req, res) => {
       messages: conversation,
       tools,
       tool_choice: 'auto',
+      parallel_tool_calls: true,
       temperature: 0,
     });
     const assistantMessage = completion.choices[0]?.message || { role: 'assistant', content: '' };
+    console.log({
+      choices: completion.choices.length,
+      toolCalls: assistantMessage.tool_calls?.map(
+        call => call.function.name
+      ),
+    });
     session.messages.push(assistantMessage);
     session.messages.splice(1, Math.max(0, session.messages.length - MAX_MESSAGES - 1));
     session.updatedAt = Date.now();

@@ -9,6 +9,7 @@ const originalGroqApiKey = process.env.GROQ_API_KEY;
 delete process.env.GROQ_API_KEY;
 
 const app = require('../../app');
+delete process.env.GROQ_API_KEY;
 
 let passed = 0;
 let failed = 0;

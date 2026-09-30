@@ -25,6 +25,7 @@ import buruanSaeRaw from '../data/buruan_sae.csv?raw';
 //------------------------------
 
 const DataWarehouseContext = createContext(null);
+const USE_STATIC_DATA = import.meta.env.VITE_USE_STATIC_DATA !== 'false';
 
 // Helpers
 const parseCSV = (raw) => {
@@ -216,11 +217,36 @@ export function DataWarehouseProvider({ children }) {
   const [kecamatanList, setKecamatanList] = useState([]);
 
   const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const offlineToastShownRef = useRef(false);
+
+  const applyFallbackData = useCallback(() => {
+    const fallback = buildFallbackData();
+    setRawSPPG(fallback.sppg);
+    setRawSasaran(fallback.sasaran);
+    setRawRelations(fallback.relations);
+    setRawBuruanSae(fallback.buruan);
+    setRawPasar(fallback.pasar);
+    setRawKoperasi(fallback.koperasi);
+    setKelurahanList([]);
+    setKecamatanList([]);
+    setIsOfflineMode(true);
+    setDbError(null);
+  }, []);
 
   // Fungsi fetch dari API dengan auto-fallback ke CSV lokal
   const fetchAll = useCallback(async (mutationEvent = null) => {
     setLoading(true);
     setDbError(null);
+    if (USE_STATIC_DATA) {
+      applyFallbackData();
+      if (!offlineToastShownRef.current) {
+        addToast('Mode Offline Aktif: Menampilkan data lokal (CSV).', 'info', 6000);
+        offlineToastShownRef.current = true;
+      }
+      setLoading(false);
+      return;
+    }
+
     try {
       const [sppgRes, sasaranRes, relRes, pasarRes, kopRes, buruanRes, kelRes, kecRes] = await Promise.all([
         apiFetch('/sppg'),
@@ -248,20 +274,15 @@ export function DataWarehouseProvider({ children }) {
       }
     } catch (err) {
       console.warn('[DataWarehouse] Gagal fetch dari API / Database offline. Mengaktifkan fallback CSV lokal:', err.message);
-      const fallback = buildFallbackData();
-      setRawSPPG(fallback.sppg);
-      setRawSasaran(fallback.sasaran);
-      setRawRelations(fallback.relations);
-      setRawBuruanSae(fallback.buruan);
-      setRawPasar(fallback.pasar);
-      setRawKoperasi(fallback.koperasi);
-      setIsOfflineMode(true);
-      setDbError(null); // Clear error so blocking error screen is not displayed
-      addToast('Mode Offline Aktif: Menampilkan data lokal (CSV) karena server database belum terhubung.', 'info', 6000);
+      applyFallbackData();
+      if (!offlineToastShownRef.current) {
+        addToast('Mode Offline Aktif: Menampilkan data lokal (CSV) karena server database belum terhubung.', 'info', 6000);
+        offlineToastShownRef.current = true;
+      }
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, applyFallbackData]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
