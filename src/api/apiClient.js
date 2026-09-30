@@ -89,6 +89,7 @@ async function performSilentRefresh() {
 export async function apiFetch(path, options = {}) {
   // 1. Eksekusi request awal
   let res = await fetch(`${API_BASE}${path}`, {
+    ...options,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -97,7 +98,6 @@ export async function apiFetch(path, options = {}) {
       ...getUserHeaders(),
       ...options.headers,
     },
-    ...options,
   });
 
   // 2. Intersepsi HTTP 401 untuk auto-refresh token
