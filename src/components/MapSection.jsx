@@ -8,7 +8,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
 import MapChatWidget from './MapChatWidget';
-import Papa from 'papaparse';
 import leven from 'fast-levenshtein';
 
 // No longer importing CSV, data comes from API via DataWarehouse
@@ -228,20 +227,27 @@ export default function MapSection({ isAdmin = false }) {
 
   // Handler untuk MapChatWidget
   // START HERE
-  const handleLayerVisibility = useCallback((layerKey, visible, exclude = false) => {
+  const handleLayerVisibility = useCallback((layers, visible, exclude = false) => {
+    const layerKeys = Array.isArray(layers) ? layers : [layers];
+    const nextVisibility = Boolean(visible);
+
     if (exclude) {
-      setFilters({
-        SPPG: layerKey === 'SPPG' ? Boolean(visible) : !Boolean(visible),
-        Sekolah: layerKey === 'Sekolah' ? Boolean(visible) : !Boolean(visible),
-        BuruanSae: layerKey === 'BuruanSae' ? Boolean(visible) : !Boolean(visible),
-        Pasar: layerKey === 'Pasar' ? Boolean(visible) : !Boolean(visible),
-        Koperasi: layerKey === 'Koperasi' ? Boolean(visible) : !Boolean(visible),
-        FSVA: layerKey === 'FSVA' ? Boolean(visible) : !Boolean(visible),
-      });
+      setFilters(previous => Object.fromEntries(
+        Object.keys(previous).map(layerKey => [
+          layerKey,
+          layerKeys.includes(layerKey) ? nextVisibility : !nextVisibility,
+        ])
+      ));
       return;
     }
 
-    setFilters(previous => ({ ...previous, [layerKey]: Boolean(visible) }));
+    setFilters(previous => {
+      const next = { ...previous };
+      layerKeys.forEach(layerKey => {
+        if (layerKey in next) next[layerKey] = nextVisibility;
+      });
+      return next;
+    });
   }, []);
 
   // Menerima keyword lalu mencari lokasi dengan nama termirip dan berdasarkan tipe entitas (SPPG, Sekolah, etc). 
@@ -262,8 +268,8 @@ export default function MapSection({ isAdmin = false }) {
   // Melompat ke lokasi yang dipilih user melalui AI chat
   const handleSelectSearchLocation = useCallback((candidate) => {
     if (!candidate) return;
-    jumpTo(candidate.lat, candidate.lng, candidate.label);
-  }, [jumpTo]);
+    handleDisplayByName(candidate.label)
+  }, []);
 
   const handleDisplayByName = useCallback((queryStr) => {
     if (!queryStr) return { success: false };
@@ -928,9 +934,8 @@ export default function MapSection({ isAdmin = false }) {
       {!isAdmin && (
         <MapChatWidget
           onSetLayerVisibility={handleLayerVisibility}
-          onSearchLocation={handleSearchByName}
           onSelectSearchLocation={handleSelectSearchLocation}
-          onDisplayLocationInfo={handleDisplayByName}
+          onSearchDisplayLocation={handleSearchByName}
           onRefreshMap={handleChatRefresh}
         />
       )}
