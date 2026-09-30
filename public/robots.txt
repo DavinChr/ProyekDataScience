@@ -1,0 +1,15 @@
+# robots.txt - MBG Bandung Dashboard
+# https://mbg.bandung.go.id
+
+# Izinkan semua mesin pencari
+User-agent: *
+Allow: /
+Allow: /images/
+
+# Blokir halaman admin dan API dari indexing
+Disallow: /admin
+Disallow: /dapur-admin
+Disallow: /api/
+
+# Lokasi Sitemap
+Sitemap: https://mbg.bandung.go.id/sitemap.xml

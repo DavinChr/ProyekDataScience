@@ -1,5 +1,6 @@
-# Base image Node.js Alpine (Ringan & Cepat)
-FROM node:18-alpine
+# Base image Node.js latest (Standar Debian / Ubuntu-compatible)
+FROM node:latest
+
 
 # Set working directory
 WORKDIR /app
@@ -7,7 +8,7 @@ WORKDIR /app
 # Copy file dependency
 COPY package*.json ./
 
-# Install dependencies (hanya production)
+# Install dependencies (production)
 RUN npm install --production
 
 # Copy seluruh kode sumber backend
@@ -19,5 +20,6 @@ RUN mkdir -p storage uploads
 # Expose port backend (default 3000)
 EXPOSE 3000
 
-# Jalankan backend
-CMD ["node", "server.js"]
+# Jalankan migrasi database otomatis lalu jalankan server
+CMD ["sh", "-c", "node scripts/migrate.js && node server.js"]
+
