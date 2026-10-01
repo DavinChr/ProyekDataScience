@@ -44,10 +44,10 @@ function rankLocationMatches(query, datasets, entity='None') {
       let score = 1 - distance / maxLength;
 
       // bonus points
-      if (normalizedLabel === normalizedQuery) score += 4;
-      else if (normalizedLabel.startsWith(normalizedQuery)) score += 3;
-      else if (normalizedLabel.includes(normalizedQuery)) score += 2;
-      if (score === 0) return;
+      if (normalizedLabel === normalizedQuery) score += 0.3;
+      else if (normalizedLabel.startsWith(normalizedQuery)) score += 0.2;
+      else if (normalizedLabel.includes(normalizedQuery)) score += 0.1;
+      if (score < 0.2) return;
 
       matches.push({
         type,
