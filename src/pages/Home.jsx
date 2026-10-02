@@ -8,9 +8,19 @@ import Statistics from '../components/Statistics';
 import MapSection from '../components/MapSection';
 import Footer from '../components/Footer';
 import KopiTukuEasterEgg from '../components/KopiTukuEasterEgg';
+import { usePageSEO } from '../hooks/usePageSEO';
 
 export default function Home() {
   const [showEasterEgg, setShowEasterEgg] = useState(false);
+
+  // SEO: set title & meta description untuk halaman beranda
+  usePageSEO({
+    title: 'Beranda - Monitoring MBG Kota Bandung',
+    description: 'Dashboard resmi monitoring Program Makanan Bergizi Gratis (MBG) Kota Bandung. Pantau distribusi, statistik penerima manfaat, dan peta persebaran dapur SPPG secara real-time.',
+    canonical: 'https://mbg.bandung.go.id/',
+    ogImage: 'https://mbg.bandung.go.id/images/MBG.jpg',
+  });
+
 
   return (
     <div className="min-h-screen relative" style={{ color: 'var(--text-primary)' }}>

@@ -700,9 +700,10 @@ export default function AdminDashboard() {
     setSnapshotsError(null);
     try {
       const data = await apiFetch('/backup/list');
-      setSnapshots(data.snapshots || []);
+      setSnapshots(Array.isArray(data?.snapshots) ? data.snapshots : (Array.isArray(data) ? data : []));
     } catch (err) {
       setSnapshotsError(err.message || 'Gagal memuat daftar snapshot');
+      setSnapshots([]);
     } finally {
       setSnapshotsLoading(false);
     }
@@ -1993,10 +1994,10 @@ export default function AdminDashboard() {
               {snapshotsLoading && (
                 <p className="text-center text-sm py-6" style={{ color: 'var(--text-muted)' }}>Memuat daftar snapshot...</p>
               )}
-              {!snapshotsLoading && snapshots.length === 0 && (
+              {!snapshotsLoading && (!Array.isArray(snapshots) || snapshots.length === 0) && (
                 <p className="text-center text-sm py-6" style={{ color: 'var(--text-muted)' }}>Belum ada snapshot yang tersedia</p>
               )}
-              {!snapshotsLoading && snapshots.map((snap) => (
+              {!snapshotsLoading && Array.isArray(snapshots) && snapshots.map((snap) => (
                 <div key={snap.snapshotId || snap.filename} className="flex items-center justify-between px-4 py-3 rounded-xl"
                   style={{ background: restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.1)' : 'var(--bg-elevated)', border: `1px solid ${restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.5)' : 'var(--border-subtle)'}` }}>
                   <div>
