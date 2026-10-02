@@ -160,6 +160,7 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
   for (const k of komoditi) {
     const namaBahan = (k.nama || k.komoditi || k.nama_komoditi || '').trim();
     if (!namaBahan) continue;
+    const jenisBahan = k.jenis || null;
     const rawProd = k.rata2produksi ?? k.total ?? k.volume;
     const parsedProd = rawProd != null ? parseFloat(String(rawProd).replace(',', '.')) : null;
     const rata2produksi = parsedProd != null && !isNaN(parsedProd) ? parsedProd : null;

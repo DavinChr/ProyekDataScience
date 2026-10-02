@@ -162,6 +162,7 @@ export default function UserManagementPage() {
   const [createdAccountModal, setCreatedAccountModal] = useState(null); // { username, password, role, email, isReset }
   const [copiedCreds, setCopiedCreds] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
+  const [showModalPassword, setShowModalPassword] = useState(true);
 
   // AUDIT LOG STATE
   const [auditLogs, setAuditLogs] = useState([]);
@@ -251,13 +252,17 @@ export default function UserManagementPage() {
       `• Login Di : ${loginUrl}\n\n` +
       `Catatan: Password di atas adalah kata sandi sementara. Silakan simpan kredensial ini dan segera perbarui kata sandi Anda setelah berhasil login.`;
 
-    navigator.clipboard.writeText(text);
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
     setCopiedCreds(true);
     setTimeout(() => setCopiedCreds(false), 3000);
   };
 
   const copySingleField = (text, fieldName) => {
-    navigator.clipboard.writeText(text);
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
     setCopiedField(fieldName);
     setTimeout(() => setCopiedField(null), 2000);
   };
