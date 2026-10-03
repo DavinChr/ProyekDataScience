@@ -845,6 +845,7 @@ export default function AdminDashboard() {
 
   const [nav, setNav] = useState('Dashboard');
   const [modal, setModal] = useState(null);
+  const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
 
   // Database search + pagination
   const PAGE_SIZE = 20;
@@ -1430,7 +1431,7 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama SPPG', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {['Nama SPPG', 'Nama Yayasan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
                   ))}
                 </tr></thead>
@@ -1438,6 +1439,8 @@ export default function AdminDashboard() {
                   {pageSPPGData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                       <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
+                      <td className="py-3 px-3 text-xs max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{s.namaYayasan || '—'}</td>
+                      <td className="py-3 px-3 text-xs max-w-[160px] truncate" style={{ color: 'var(--text-muted)' }}>{s.emailKa || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
@@ -1479,7 +1482,7 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama Sekolah', 'SPPG Pengirim', 'Kecamatan', 'Kelurahan', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {['Nama Sekolah', 'SPPG Pengirim', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
                   ))}
                 </tr></thead>
@@ -1491,6 +1494,17 @@ export default function AdminDashboard() {
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.tanggalPemberian ? new Date(s.tanggalPemberian).toLocaleDateString('id-ID') : '—'}</td>
+                      <td className="py-3 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider`}
+                          style={s.isActive !== false
+                            ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }
+                            : { background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }
+                          }>
+                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.isActive !== false ? '#22c55e' : '#ef4444' }} />
+                          {s.isActive !== false ? 'Aktif' : 'Tidak Aktif'}
+                        </span>
+                      </td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
@@ -1542,20 +1556,33 @@ export default function AdminDashboard() {
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kecamatan || '—'}</td>
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kelurahan || '—'}</td>
                         <td className="py-3 px-3 max-w-[220px]" style={{ color: 'var(--text-muted)' }}>
-                          {komoditasStr ? (
-                            <div className="flex flex-wrap gap-1 max-w-[220px]">
-                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).slice(0, 3).map((km, ki) => (
-                                <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]" title={km.trim()}>
-                                  {km.trim()}
-                                </span>
-                              ))}
-                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).length > 3 && (
-                                <span className="text-[10px] text-emerald-600 font-bold self-center" title={komoditasStr}>
-                                  +{komoditasStr.split(/[,/|]\s*/).filter(Boolean).length - 3}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
+                          {komoditasStr ? (() => {
+                            const items = komoditasStr.split(/[,/|]\s*/).filter(Boolean);
+                            return (
+                              <div
+                                className="cursor-default"
+                                onMouseEnter={(e) => {
+                                  if (items.length <= 2) return;
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  setKomoditasPopup({ items, rect, id: b.id });
+                                }}
+                                onMouseLeave={() => setKomoditasPopup(null)}
+                              >
+                                <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                  {items.slice(0, 2).map((km, ki) => (
+                                    <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]">
+                                      {km.trim()}
+                                    </span>
+                                  ))}
+                                  {items.length > 2 && (
+                                    <span className="text-[10px] text-emerald-600 font-bold self-center cursor-pointer">
+                                      +{items.length - 2}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })() : (
                             <span className="text-xs italic text-gray-400">Belum ada komoditas</span>
                           )}
                         </td>
@@ -1787,29 +1814,53 @@ export default function AdminDashboard() {
           onClose={() => setModal(null)}
           onSave={async (form) => {
             try {
+              let result;
               if (modal.type === 'SPPG') {
-                if (modal.initial) await updateSPPG(modal.initial.id, form);
-                else await addSPPG(form);
+                result = modal.initial ? await updateSPPG(modal.initial.id, form) : await addSPPG(form);
               } else if (modal.type === 'Sekolah') {
-                if (modal.initial) await updateSekolah(modal.initial.id, form);
-                else await addSekolah(form);
+                result = modal.initial ? await updateSekolah(modal.initial.id, form) : await addSekolah(form);
               } else if (modal.type === 'Buruan SAE') {
-                if (modal.initial) await updateBuruanSae(modal.initial.id, form);
-                else await addBuruanSae(form);
+                result = modal.initial ? await updateBuruanSae(modal.initial.id, form) : await addBuruanSae(form);
               } else if (modal.type === 'Pasar') {
-                if (modal.initial) await updatePasar(modal.initial.id, form);
-                else await addPasar(form);
+                result = modal.initial ? await updatePasar(modal.initial.id, form) : await addPasar(form);
               } else if (modal.type === 'Koperasi') {
-                if (modal.initial) await updateKoperasi(modal.initial.id, form);
-                else await addKoperasi(form);
+                result = modal.initial ? await updateKoperasi(modal.initial.id, form) : await addKoperasi(form);
               }
-              setModal(null);
+              if (result?.success !== false) setModal(null);
             } catch (err) {
               console.error('Error saving entity:', err);
-              alert('Gagal menyimpan data: ' + (err.response?.data?.message || err.message));
             }
           }}
         />
+      )}
+
+      {/* Komoditas Floating Popup — rendered via portal to escape overflow:auto */}
+      {komoditasPopup && createPortal(
+        <div
+          className="fixed z-[9999] px-3.5 py-3 rounded-xl shadow-2xl pointer-events-none animate-in fade-in duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(16,185,129,0.15)',
+            left: Math.min(komoditasPopup.rect.left, window.innerWidth - 300),
+            top: komoditasPopup.rect.top > 200
+              ? komoditasPopup.rect.top - 8
+              : komoditasPopup.rect.bottom + 8,
+            transform: komoditasPopup.rect.top > 200 ? 'translateY(-100%)' : 'none',
+            minWidth: 180,
+            maxWidth: 300,
+          }}
+        >
+          <p className="text-[9px] font-black uppercase tracking-widest mb-1.5 text-emerald-500">Komoditas ({komoditasPopup.items.length})</p>
+          <div className="flex flex-wrap gap-1">
+            {komoditasPopup.items.map((km, ki) => (
+              <span key={ki} className="inline-block px-2 py-0.5 text-[10px] rounded-md bg-emerald-500/10 text-emerald-500 font-medium">
+                {km.trim()}
+              </span>
+            ))}
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* Preview Import Modal — tampil setelah Excel di-parse */}
