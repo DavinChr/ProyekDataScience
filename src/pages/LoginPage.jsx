@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useDataWarehouse } from '../context/DataWarehouse';
-import { usePageSEO } from '../hooks/usePageSEO';
+import { changePasswordApi } from '../api/auth.api';
 
 // Icons
 const ShieldIcon = () => (
@@ -49,7 +48,6 @@ const EyeIcon = ({ show }) => (
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const { theme } = useDataWarehouse();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -114,21 +112,16 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
     try {
-      const { changePasswordApi } = await import('../api/auth.api');
-      const res = await changePasswordApi(userId, newPassword);
-      if (res.error) {
-        setError(res.error);
-      } else {
-        setShowSuccess(true);
-        setTimeout(() => {
-          setIsFirstLogin(false);
-          setShowSuccess(false);
-          setPassword('');
-          setNewPassword('');
-          setConfirmPass('');
-          setError('Password berhasil diubah, silakan login dengan password baru.');
-        }, 1500);
-      }
+      await changePasswordApi(userId, newPassword, password);
+      setShowSuccess(true);
+      setTimeout(() => {
+        setIsFirstLogin(false);
+        setShowSuccess(false);
+        setPassword('');
+        setNewPassword('');
+        setConfirmPass('');
+        setError('Password berhasil diubah, silakan login dengan password baru.');
+      }, 1500);
     } catch (err) {
       setError(err.message || 'Gagal mengubah password');
     } finally {

@@ -1,6 +1,6 @@
 // Pemanggilan API untuk data referensi geografis (Pasar, Kebun Buruan SAE) serta operasi Impor/Ekspor Excel
 
-import { apiFetch, API_BASE, getUserHeadersForUpload } from './apiClient';
+import { apiFetch, API_BASE, getUserHeadersForUpload, expireSession } from './apiClient';
 
 // Mengambil seluruh data Pasar aktif
 export const getPasar     = () => apiFetch('/pasar');
@@ -17,6 +17,10 @@ export async function importExcel(file) {
     headers: getUserHeadersForUpload(),
     body: formData,
   });
+  if (res.status === 401) {
+    expireSession();
+    throw new Error('Sesi telah berakhir, silakan login kembali.');
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     const error = new Error(err.error || `HTTP ${res.status}`);
@@ -39,6 +43,10 @@ export async function exportExcel() {
   const res = await fetch(`${API_BASE}/export/xlsx`, {
     headers: getUserHeadersForUpload(),
   });
+  if (res.status === 401) {
+    expireSession();
+    throw new Error('Sesi telah berakhir, silakan login kembali.');
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error || `Export gagal: HTTP ${res.status}`);

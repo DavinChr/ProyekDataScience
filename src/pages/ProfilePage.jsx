@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { changePasswordApi } from '../api/auth.api';
 
 const INPUT_STYLE = {
   background: 'var(--bg-elevated)',
@@ -54,27 +55,12 @@ export default function ProfilePage() {
     if (newPass !== confirmPass) { setStatus({ type: 'error', msg: 'Konfirmasi password tidak cocok.' }); return; }
     setSaving(true);
     try {
-      const API_BASE = import.meta.env.VITE_API_URL || '/api';
-      const res = await fetch(`${API_BASE}/auth/change-password`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'bypass-tunnel-reminder': 'true',
-          'ngrok-skip-browser-warning': 'true'
-        },
-        credentials: 'include',
-        body: JSON.stringify({ userId: user?.id, oldPassword: oldPass, newPassword: newPass }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        setStatus({ type: 'error', msg: data.error || 'Gagal mengubah password.' });
-      } else {
-        setStatus({ type: 'success', msg: 'Password berhasil diubah! Harap login ulang jika diperlukan.' });
-        setOldPass(''); setNewPass(''); setConfirmPass('');
-        setShowOldPass(false); setShowNewPass(false); setShowConfirmPass(false);
-      }
+      await changePasswordApi(user?.id, newPass, oldPass);
+      setStatus({ type: 'success', msg: 'Password berhasil diubah! Harap login ulang jika diperlukan.' });
+      setOldPass(''); setNewPass(''); setConfirmPass('');
+      setShowOldPass(false); setShowNewPass(false); setShowConfirmPass(false);
     } catch (err) {
-      setStatus({ type: 'error', msg: 'Gagal terhubung ke server.' });
+      setStatus({ type: 'error', msg: err.message || 'Gagal mengubah password.' });
     } finally {
       setSaving(false);
     }

@@ -55,16 +55,14 @@ async function login(username, password) {
 
 // Mengganti kata sandi pengguna (menggunakan salt bcrypt round 12)
 // Jika oldPassword diberikan (dari form Ubah Password), cocokkan dengan hash lama sebelum menyimpan yang baru
-async function changePassword(userId, newPassword, oldPassword = null) {
-  // Jika oldPassword diberikan, verifikasi kecocokan dengan hash yang tersimpan di DB
-  if (oldPassword !== null && oldPassword !== undefined && oldPassword !== '') {
-    const userRow = await AuthRepo.findUserById(userId);
-    if (!userRow) return { error: 'Pengguna tidak ditemukan', status: 404 };
+async function changePassword(userId, newPassword, oldPassword) {
+  // Verifikasi kecocokan dengan hash yang tersimpan di DB
+  const userRow = await AuthRepo.findUserById(userId);
+  if (!userRow) return { error: 'Pengguna tidak ditemukan', status: 404 };
 
-    const isMatch = await verifyPassword(oldPassword, userRow.password);
-    if (!isMatch) {
-      return { error: 'Password lama tidak sesuai', status: 401 };
-    }
+  const isMatch = await verifyPassword(oldPassword, userRow.password);
+  if (!isMatch) {
+    return { error: 'Password lama tidak sesuai', status: 401 };
   }
 
   const hashedPw = await hash(newPassword, 12);

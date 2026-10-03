@@ -10,7 +10,7 @@ const login = handle(async (req, res) => {
   if (validationError) return res.status(400).json({ error: validationError });
 
   const result = await AuthService.login(req.body.username, req.body.password);
-  
+
   if (result.error) {
     // Jika login pertama kali, kirim status 403 agar frontend mengarahkan ke form buat password baru
     if (result.first_login) {
@@ -38,7 +38,7 @@ const login = handle(async (req, res) => {
 // Mengubah kata sandi pengguna (biasanya dipanggil pada alur login pertama atau reset kata sandi)
 const changePassword = handle(async (req, res) => {
   const { userId, newPassword, oldPassword } = req.body;
-  if (!userId || !newPassword) return res.status(400).json({ error: 'Data tidak lengkap' });
+  if (!userId || !newPassword || !oldPassword) return res.status(400).json({ error: 'Data tidak lengkap. oldPassword wajib disertakan.' });
 
   const result = await AuthService.changePassword(userId, newPassword, oldPassword);
   if (result.error) return res.status(result.status || 400).json({ error: result.error });
