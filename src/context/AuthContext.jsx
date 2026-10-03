@@ -1,8 +1,8 @@
 // Context penyedia status autentikasi pengguna dan matriks hak akses Role-Based Access Control (RBAC)
 // Mengelola sesi login, penyimpanan token JWT di localStorage, pemantauan masa aktif token, dan logout
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { API_BASE, apiFetch } from '../api/apiClient';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import { API_BASE, resetSessionGuard } from '../api/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -29,40 +29,11 @@ export function AuthProvider({ children }) {
 
   const isLoggedIn = !!user;
 
-  // Pemantauan proaktif masa berlaku token JWT
-  React.useEffect(() => {
-    if (!isLoggedIn) return;
-
-    const checkSession = () => {
-      const token = localStorage.getItem('mbg_token');
-      if (!token) return;
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const expTime = payload.exp * 1000;
-
-        // Pemicu silent refresh jika token akan kadaluarsa dalam 5 menit
-        if (Date.now() >= expTime - 5 * 60 * 1000) {
-          apiFetch('/auth/me').catch(() => { });
-        }
-      } catch (e) { }
-    };
-
-    // Cek berkala setiap 30 detik
-    const interval = setInterval(checkSession, 30000);
-
-    // Cek saat tab browser kembali aktif
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') checkSession();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    checkSession();
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [isLoggedIn]);
+  useEffect(() => {
+    const syncLogout = () => setUser(null);
+    window.addEventListener('mbg:session-expired', syncLogout);
+    return () => window.removeEventListener('mbg:session-expired', syncLogout);
+  }, []);
 
   // Hak akses pengguna aktif saat ini
   const permissions = useMemo(() => {
@@ -104,29 +75,13 @@ export function AuthProvider({ children }) {
         return { success: false, error: data.error || 'Login gagal. Periksa kembali username dan password.' };
       }
 
+      resetSessionGuard();
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
-      if (data.accessToken) {
-        localStorage.setItem('mbg_token', data.accessToken);
-      }
-      if (data.refreshToken) {
-        localStorage.setItem('mbg_refresh_token', data.refreshToken);
-      }
+      if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
+      if (data.refreshToken) localStorage.setItem('mbg_refresh_token', data.refreshToken);
       setUser(data.user);
       return { success: true };
-    } catch (err) {
-      console.warn('[Auth] API tidak tersedia, mencoba fallback...', err.message);
-      if (username === 'admin' && password === 'changepass123') {
-        const dummyUser = { id: 0, username: 'admin', email: 'admin@mbg.local', role: 'Admin' };
-        localStorage.setItem('mbg_user', JSON.stringify(dummyUser));
-        setUser(dummyUser);
-        return { success: true };
-      }
-      if (username === 'kepala' && password === 'changepass123') {
-        const dummyUser = { id: 0, username: 'kepala', email: 'kepala@mbg.local', role: 'Kepala SPPG', sppgId: null };
-        localStorage.setItem('mbg_user', JSON.stringify(dummyUser));
-        setUser(dummyUser);
-        return { success: true };
-      }
+    } catch (_) {
       return { success: false, error: 'Tidak dapat terhubung ke server. Pastikan koneksi internet Anda aktif.' };
     }
   }, []);

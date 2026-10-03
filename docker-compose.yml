@@ -22,6 +22,7 @@ services:
 
   # 2. REST API Backend (Express.js / Node 20)
   backend:
+    image: davinchr/proyekdatascience-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -53,6 +54,7 @@ services:
 
   # 3. Frontend Web Dashboard (React 19 + Nginx)
   frontend:
+    image: davinchr/proyekdatascience-frontend:latest
     build:
       context: .
       dockerfile: Dockerfile
