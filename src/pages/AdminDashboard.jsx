@@ -17,7 +17,7 @@ import BuruanSaePage from './BuruanSaePage';
 import StatusTablePage from './StatusTablePage';
 import ImportPreviewModal from '../components/ImportPreviewModal';
 import { parseExcelFile } from '../utils/excelParser';
-import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
+import { getMasterJenis, getMasterKomoditas } from '../api/masterData.api';
 
 // Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -295,15 +295,6 @@ function SPPGCombobox({ value, onChange, sppgList, placeholder = 'Cari atau pili
   );
 }
 
-// Peta filter komoditas spesifik per jenis tanaman
-const KOMODITAS_BY_JENIS = {
-  'Sayuran': ['Bayam', 'Kangkung', 'Sawi', 'Tomat', 'Cabai Rawit', 'Cabai Merah', 'Terong', 'Kacang Panjang', 'Mentimun', 'Pakcoy', 'Selada', 'Buncis', 'Wortel', 'Bawang Merah', 'Bawang Putih', 'Daun Bawang', 'Seledri'],
-  'Buah': ['Pisang', 'Pepaya', 'Jambu', 'Mangga', 'Jeruk', 'Alpukat', 'Melon', 'Semangka'],
-  'Toga': ['Jahe', 'Kunyit', 'Kencur', 'Temulawak', 'Serai', 'Lengkuas'],
-  'Peternakan': ['Telur Ayam', 'Daging Ayam', 'Daging Puyuh', 'Telur Puyuh', 'Daging Kelinci'],
-  'Perikanan': ['Ikan Lele', 'Ikan Nila', 'Ikan Mas', 'Ikan Patin', 'Ikan Gurame'],
-};
-
 // Add/Edit Modal with inline validation
 function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, kecamatanList }) {
   const [form, setForm] = useState(() => {
@@ -348,9 +339,55 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
   const [fieldErrors, setFieldErrors] = useState({});
   const [fieldWarnings, setFieldWarnings] = useState({});
   const [saving, setSaving] = useState(false);
+  const [masterJenis, setMasterJenis] = useState([]);
+  const [masterKomoditas, setMasterKomoditas] = useState([]);
+  const [loadingMaster, setLoadingMaster] = useState(false);
+  const [masterError, setMasterError] = useState(null);
+
+  useEffect(() => {
+    if (type !== 'Buruan SAE') return;
+    let cancelled = false;
+    setLoadingMaster(true);
+    setMasterError(null);
+
+    Promise.all([getMasterJenis(), getMasterKomoditas()])
+      .then(([jd, kd]) => {
+        if (cancelled) return;
+        setMasterJenis(Array.isArray(jd) ? jd : []);
+        setMasterKomoditas(Array.isArray(kd) ? kd : []);
+        setLoadingMaster(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to load master data:', err);
+        setMasterError('Gagal memuat data komoditas. Silakan coba lagi.');
+        setLoadingMaster(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [type]);
+
+  const komoditasByJenisMap = useMemo(() => {
+    const map = {};
+    for (const k of masterKomoditas) {
+      const jenisList = Array.isArray(k.jenis_list) && k.jenis_list.length > 0
+        ? k.jenis_list.map(j => (typeof j === 'object' ? j.nama : j))
+        : (k.jenis ? k.jenis.split(',').map(s => s.trim()) : []);
+
+      for (const jName of jenisList) {
+        if (!jName) continue;
+        if (!map[jName]) map[jName] = [];
+        if (!map[jName].includes(k.nama)) {
+          map[jName].push(k.nama);
+        }
+      }
+    }
+    return map;
+  }, [masterKomoditas]);
   const set = (k, v) => {
     setForm(p => ({ ...p, [k]: v }));
     if (fieldErrors[k]) setFieldErrors(p => { const n = { ...p }; delete n[k]; return n; });
+    if (k === 'komoditi' && fieldErrors.komoditi) setFieldErrors(p => { const n = { ...p }; delete n.komoditi; return n; });
   };
 
   const handleSave = async () => {
@@ -367,6 +404,17 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
         warnings.coordinates = 'Koordinat di luar wilayah Kota Bandung';
       }
     }
+    if (type === 'Buruan SAE') {
+      for (const k of (form.komoditi || [])) {
+        if (k.total !== '' && k.total !== null && k.total !== undefined) {
+          const val = parseFloat(String(k.total).replace(',', '.'));
+          if (isNaN(val) || val < 0) {
+            errors.komoditi = 'Total panen (kg) tidak boleh bernilai negatif (< 0)';
+            break;
+          }
+        }
+      }
+    }
     setFieldErrors(errors);
     setFieldWarnings(warnings);
     if (Object.keys(errors).length > 0) return;
@@ -374,13 +422,37 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     // Normalisasi komoditas Buruan SAE
     const normalizedKomoditi = (form.komoditi || [])
       .filter(k => (k.komoditi || k.nama || '').trim())
-      .map(k => ({
-        jenis: k.jenis || '',
-        nama: (k.komoditi || k.nama || '').trim(),
-        komoditi: (k.komoditi || k.nama || '').trim(),
-        total: k.total !== '' ? parseFloat(k.total) : null,
-        rata2produksi: k.total !== '' ? parseFloat(k.total) : null,
-      }));
+      .map(k => {
+        let totVal = null;
+        if (k.total !== '' && k.total !== null && k.total !== undefined) {
+          const parsed = parseFloat(String(k.total).replace(',', '.'));
+          totVal = !isNaN(parsed) ? Math.max(0, parsed) : null;
+        }
+        const namaK = (k.komoditi || k.nama || '').trim();
+        const jenisK = k.jenis || '';
+        const komObj = masterKomoditas.find(mk => {
+          if (mk.nama.toLowerCase() !== namaK.toLowerCase()) return false;
+          if (!jenisK) return true;
+          const jenisList = Array.isArray(mk.jenis_list) && mk.jenis_list.length > 0
+            ? mk.jenis_list.map(j => (typeof j === 'object' ? j.nama : j).toLowerCase())
+            : (mk.jenis || '').toLowerCase().split(',').map(s => s.trim());
+          return jenisList.includes(jenisK.toLowerCase());
+        });
+
+        const matchedJenis = (komObj?.jenis_list || []).find(
+          j => (typeof j === 'object' ? j.nama : j).toLowerCase() === jenisK.toLowerCase()
+        );
+
+        return {
+          id_komoditas: komObj?.id || k.id_komoditas || null,
+          id_jenis: matchedJenis?.id || komObj?.jenis_id || k.id_jenis || null,
+          jenis: jenisK || (matchedJenis ? matchedJenis.nama : komObj?.jenis) || '',
+          nama: namaK,
+          komoditi: namaK,
+          total: totVal,
+          rata2produksi: totVal,
+        };
+      });
 
     setSaving(true);
     await onSave({
@@ -508,38 +580,123 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>Komoditi</label>
               <button onClick={() => set('komoditi', [...(form.komoditi || []), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
             </div>
+
+            {loadingMaster && (
+              <div className="p-2 mb-2 rounded-xl text-xs text-blue-400 bg-blue-500/10 flex items-center gap-2">
+                <span className="animate-spin inline-block w-3 h-3 border border-current border-t-transparent rounded-full" />
+                <span>Memuat master data jenis &amp; komoditas...</span>
+              </div>
+            )}
+
+            {masterError && (
+              <div className="p-2 mb-2 rounded-xl text-xs text-red-400 bg-red-500/10 flex items-center justify-between">
+                <span>{masterError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoadingMaster(true);
+                    setMasterError(null);
+                    Promise.all([getMasterJenis(), getMasterKomoditas()])
+                      .then(([jd, kd]) => {
+                        setMasterJenis(Array.isArray(jd) ? jd : []);
+                        setMasterKomoditas(Array.isArray(kd) ? kd : []);
+                        setLoadingMaster(false);
+                      })
+                      .catch(() => {
+                        setMasterError('Gagal memuat data komoditas. Silakan coba lagi.');
+                        setLoadingMaster(false);
+                      });
+                  }}
+                  className="underline font-bold text-[11px] ml-2"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+
             <div className="space-y-2 max-h-40 overflow-y-auto">
               {(form.komoditi || []).map((kom, idx) => {
-                const availableKomoditas = kom.jenis && KOMODITAS_BY_JENIS[kom.jenis]
-                  ? KOMODITAS_BY_JENIS[kom.jenis]
-                  : DAFTAR_KOMODITAS;
+                const availableKomoditas = kom.jenis && komoditasByJenisMap[kom.jenis]
+                  ? komoditasByJenisMap[kom.jenis]
+                  : [];
+                const matchedKomoditi = availableKomoditas.find(
+                  k => k.toLowerCase() === (kom.komoditi || '').toLowerCase()
+                ) || kom.komoditi || '';
 
                 return (
                   <div key={idx} className="flex gap-2">
-                    <select value={kom.jenis} onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].jenis = e.target.value;
-                      newK[idx].komoditi = '';
-                      set('komoditi', newK);
-                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                      <option value="">Pilih Jenis</option>
-                      {JENIS_KOMODITAS.map(j => <option key={j} value={j}>{j}</option>)}
+                    <select
+                      value={kom.jenis}
+                      onChange={e => {
+                        const newK = [...form.komoditi];
+                        newK[idx].jenis = e.target.value;
+                        newK[idx].komoditi = '';
+                        set('komoditi', newK);
+                      }}
+                      className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">{loadingMaster ? 'Memuat jenis...' : 'Pilih Jenis'}</option>
+                      {masterJenis.map(j => <option key={j.id || j.kode || j.nama} value={j.nama}>{j.nama}</option>)}
                     </select>
 
-                    <select value={kom.komoditi} onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].komoditi = e.target.value;
-                      set('komoditi', newK);
-                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                      <option value="">Pilih Komoditas</option>
+                    <select
+                      value={matchedKomoditi}
+                      onChange={e => {
+                        const newK = [...form.komoditi];
+                        newK[idx].komoditi = e.target.value;
+                        set('komoditi', newK);
+                      }}
+                      disabled={!kom.jenis || loadingMaster}
+                      className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none disabled:opacity-50"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">
+                        {!kom.jenis
+                          ? 'Pilih Jenis Dulu'
+                          : loadingMaster
+                          ? 'Memuat komoditas...'
+                          : availableKomoditas.length === 0
+                          ? 'Belum tersedia komoditas untuk jenis ini'
+                          : 'Pilih Komoditas'}
+                      </option>
                       {availableKomoditas.map(k => <option key={k} value={k}>{k}</option>)}
+                      {kom.komoditi && !availableKomoditas.some(k => k.toLowerCase() === (kom.komoditi || '').toLowerCase()) && (
+                        <option value={kom.komoditi}>{kom.komoditi}</option>
+                      )}
                     </select>
 
-                    <input value={kom.total} min="0" onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].total = e.target.value;
-                      set('komoditi', newK);
-                    }} placeholder="Total (kg)" type="number" className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                    <input
+                      value={kom.total}
+                      min="0"
+                      step="any"
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val !== '' && (parseFloat(val) < 0 || val.startsWith('-'))) return;
+                        const newK = [...form.komoditi];
+                        newK[idx].total = val;
+                        set('komoditi', newK);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === '-' || e.key === 'Subtract') {
+                          e.preventDefault();
+                        }
+                      }}
+                      onPaste={e => {
+                        const pasted = e.clipboardData?.getData('text') || '';
+                        if (parseFloat(pasted) < 0 || pasted.includes('-')) {
+                          e.preventDefault();
+                        }
+                      }}
+                      placeholder="Total (kg)"
+                      type="number"
+                      className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none"
+                      style={{
+                        background: 'var(--bg-elevated)',
+                        border: `1px solid ${fieldErrors.komoditi ? '#ef4444' : 'var(--border-subtle)'}`,
+                        color: 'var(--text-primary)'
+                      }}
+                    />
                     <button onClick={() => {
                       const newK = [...form.komoditi];
                       newK.splice(idx, 1);
@@ -549,6 +706,9 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
                 );
               })}
             </div>
+            {fieldErrors.komoditi && (
+              <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.komoditi}</p>
+            )}
           </div>
         )}
 

@@ -54,6 +54,8 @@ async function findAllBuruanSae() {
         json_agg(
           json_build_object(
             'id_bahan', bb.id_bahan,
+            'id_komoditas', COALESCE(bbb.id_komoditas, bb.id_komoditas),
+            'id_jenis', bb.id_jenis,
             'nama', bb.nama,
             'jenis', bb.jenis,
             'rata2produksi', bbb.rata2produksi,
