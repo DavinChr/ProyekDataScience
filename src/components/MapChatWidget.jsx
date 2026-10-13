@@ -90,14 +90,16 @@ export default function MapChatWidget({
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const messagesEndRef = useRef(null);
+  const chatListRef = useRef(null);
   const inputRef = useRef(null);
   const sessionIdRef = useRef(globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
 
   // Auto-scroll ke akhir chat
   useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isOpen && chatListRef.current) {
+      chatListRef.current.scrollTo({ 
+        top: chatListRef.current.scrollHeight,
+        behavior: 'smooth' });
     }
   }, [messages, isOpen]);
 
@@ -132,6 +134,15 @@ export default function MapChatWidget({
         const { name, entity } = params;
         if (onSearchDisplayLocation) {
           const res = onSearchDisplayLocation(name, entity);
+          const bestCandidate = res?.candidates?.[0];
+          // Jika menemukan kandidat yang tingkat kemiripannya di sama atau atas 0.90, rekomendasi tidak akan ditampilkan. Peta langsung diarahkan ke lokasi yang sesuai
+          if (bestCandidate?.similarity >= 0.90 && onSelectSearchLocation) {
+            onSelectSearchLocation(bestCandidate);
+            return {
+              text: `Saya menemukan "${bestCandidate.label}" dan langsung mengarahkan kamera peta ke sana.`,
+              candidates: [],
+            };
+          }
           if (res?.candidates?.length) {
             return {
               text: `Saya menemukan beberapa lokasi yang cocok dengan "${name}". Pilih salah satu untuk mengarahkan kamera peta.`,
@@ -394,7 +405,10 @@ export default function MapChatWidget({
               </div>
             )}
 
-            <div ref={messagesEndRef} />
+            <div 
+              ref={chatListRef}
+              className="flex-1 overflow-y-auto p-3.5 space-y-3"
+            />
           </div>
 
           {/* Quick Suggestions Chips */}
