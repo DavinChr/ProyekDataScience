@@ -55,6 +55,7 @@ function rankLocationMatches(query, datasets, entity='None') {
         lat: item.lat,
         lng: item.lng,
         item,
+        similarity: 1 - distance / maxLength,
         score,
       });
     });
@@ -70,6 +71,8 @@ function rankLocationMatches(query, datasets, entity='None') {
       lat: match.lat,
       lng: match.lng,
       item: match.item,
+      similarity: match.similarity,
+      score: match.score,
     }));
 }
 
