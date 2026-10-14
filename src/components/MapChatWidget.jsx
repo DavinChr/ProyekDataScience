@@ -167,34 +167,52 @@ export default function MapChatWidget({
     }
   }, [onToggleLayer, onSetLayerVisibility, onSearchDisplayLocation, onRefreshMap]);
 
-  // Mengirimkan pesan user dan menerima output tool call dari LLM.
+  // Mengirimkan pesan user dan menerima output tool call dari LLM dan mengirim hasil eksekusi kembali ke LLM.
   const processUserPrompt = useCallback(async (userText) => {
     setIsProcessing(true);
     try {
-      const result = await sendMapAssistantMessage(userText, sessionIdRef.current);
-      const toolCalls = result.toolCalls || [];
-      console.log(
-        'Tool calls diterima frontend:',
-        toolCalls?.map(call => call.function.name)
-      );
-      let toolResult = null;
-      toolCalls.forEach((toolCall) => { // Eksekusi setiap tool yang dipanggil
+      let result = await sendMapAssistantMessage(userText, sessionIdRef.current);
+      let lastToolResult = null;
+      let firstToolCall = null;
+
+      while (result.toolCalls?.length) {
+        const toolCall = result.toolCalls[0];
+        firstToolCall ||= toolCall;
+
+        let params;
+        let executionResult;
         try {
-          const executionResult = executeToolCall(toolCall.function.name, JSON.parse(toolCall.function.arguments || '{}'));
-          if (!toolResult || executionResult?.candidates?.length) toolResult = executionResult;
+          params = JSON.parse(toolCall.function.arguments || '{}');
+          executionResult = executeToolCall(toolCall.function.name, params);
         } catch (error) {
           console.error('Invalid map tool call:', error);
+          executionResult = `Tool ${toolCall.function.name} gagal dijalankan.`;
         }
-      });
+
+        lastToolResult = executionResult;
+        const toolContent = typeof executionResult === 'string'
+          ? executionResult
+          : JSON.stringify(executionResult);
+
+        result = await sendMapAssistantMessage(null, sessionIdRef.current, {
+          toolCallId: toolCall.id,
+          name: toolCall.function.name,
+          content: toolContent,
+        });
+      }
+
       const assistantResponse = getAssistantResponse(result);
+      const displayText = typeof lastToolResult === 'object'
+        ? lastToolResult.text
+        : lastToolResult;
       setMessages((prev) => [...prev, { // Tampilkan jawaban pada chat
         id: Date.now(),
         sender: 'bot',
-        text: toolResult?.text || assistantResponse || 'Permintaan peta diproses.',
-        candidates: toolResult?.candidates || [],
-        toolCall: toolCalls[0] ? {
-          name: toolCalls[0].function.name,
-          params: JSON.parse(toolCalls[0].function.arguments || '{}'),
+        text: assistantResponse || displayText || 'Permintaan peta diproses.',
+        candidates: lastToolResult?.candidates || [],
+        toolCall: firstToolCall ? {
+          name: firstToolCall.function.name,
+          params: JSON.parse(firstToolCall.function.arguments || '{}'),
         } : null,
         timestamp: new Date(),
       }]);
