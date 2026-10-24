@@ -22,9 +22,7 @@ export default defineConfig({
           // Library chart
           'vendor-charts': ['recharts'],
           // Library peta (besar, dipisah agar tidak memblokir render awal)
-          'vendor-map': ['maplibre-gl', 'react-map-gl'],
-          // Library deck.gl GIS
-          'vendor-deck': ['deck.gl', '@deck.gl/core', '@deck.gl/layers', '@deck.gl/react'],
+          'vendor-map': ['maplibre-gl', 'react-map-gl/maplibre'],
         }
       }
     },

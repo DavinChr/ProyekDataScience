@@ -4,6 +4,7 @@
 const { handle } = require('../middleware/errorHandler');
 const pool = require('../database/connection');
 const { sanitizeCoord } = require('../utils/coordHelper');
+const MasterDataService = require('../services/MasterDataService');
 
 // Helper: konversi nilai koordinat lintang/bujur menjadi tipe floating point yang aman
 function parseCoord(v, isLat = true) {
@@ -146,6 +147,39 @@ exports.deletePasar = handle(async (req, res) => {
 // BURUAN SAE
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Helper: validasi relasi jenis ↔ komoditas dan nilai non-negatif komoditi
+async function validateKomoditiPayload(komoditi) {
+  if (!Array.isArray(komoditi)) return null;
+
+  for (const k of komoditi) {
+    const rawProd = k.rata2produksi ?? k.total ?? k.volume;
+    if (rawProd != null && rawProd !== '') {
+      const parsed = parseFloat(String(rawProd).replace(',', '.'));
+      if (isNaN(parsed) || parsed < 0) {
+        return 'Total panen komoditas tidak boleh bernilai negatif (< 0)';
+      }
+    }
+
+    const namaBahan = (k.nama || k.komoditi || k.nama_komoditi || '').trim();
+    const jenisBahan = (k.jenis || k.jenis_nama || '').trim();
+    const komoditasId = k.id_komoditas || k.komoditas_id || null;
+    const jenisId = k.id_jenis || k.jenis_id || k.jenisId || null;
+
+    if (namaBahan || komoditasId) {
+      const match = await MasterDataService.validateKomoditasMatch({
+        komoditasId,
+        komoditasNama: namaBahan,
+        jenisId,
+        jenisNama: jenisBahan,
+      });
+      if (!match.valid) {
+        return match.error;
+      }
+    }
+  }
+  return null;
+}
+
 // Helper: simpan komoditas Buruan SAE ke tabel bahan_baku + buruan_sae_bahan_baku
 // Setiap komoditas dengan nama baru di-upsert ke bahan_baku, lalu relasi ke buruan disimpan.
 async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
@@ -160,11 +194,23 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
   for (const k of komoditi) {
     const namaBahan = (k.nama || k.komoditi || k.nama_komoditi || '').trim();
     if (!namaBahan) continue;
-    const jenisBahan = k.jenis || null;
+    const jenisBahan = (k.jenis || k.jenis_nama || '').trim() || null;
     const rawProd = k.rata2produksi ?? k.total ?? k.volume;
     const parsedProd = rawProd != null ? parseFloat(String(rawProd).replace(',', '.')) : null;
-    const rata2produksi = parsedProd != null && !isNaN(parsedProd) ? parsedProd : null;
+    const rata2produksi = parsedProd != null && !isNaN(parsedProd) ? Math.max(0, parsedProd) : null;
     const is_kg = k.is_kg != null ? k.is_kg : true;
+
+    // Cari referensi master_komoditas jika ada
+    const match = await MasterDataService.validateKomoditasMatch({
+      komoditasId: k.id_komoditas || k.komoditas_id || null,
+      komoditasNama: namaBahan,
+      jenisId: k.id_jenis || k.jenis_id || k.jenisId || null,
+      jenisNama: jenisBahan
+    });
+
+    const id_komoditas = match.komoditas?.id || null;
+    const id_jenis = match.jenis?.id || match.komoditas?.jenis_id || null;
+    const resolvedJenis = match.jenis?.nama || jenisBahan || match.komoditas?.jenis;
 
     // Cari atau buat entri di tabel master bahan_baku (find-or-create)
     let bahanRes = await client.query(
@@ -173,14 +219,18 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
     );
     if (!bahanRes.rows.length) {
       bahanRes = await client.query(
-        `INSERT INTO bahan_baku (nama, jenis) VALUES ($1, $2) RETURNING id_bahan`,
-        [namaBahan, jenisBahan]
+        `INSERT INTO bahan_baku (nama, jenis, id_komoditas, id_jenis) VALUES ($1, $2, $3, $4) RETURNING id_bahan`,
+        [namaBahan, resolvedJenis, id_komoditas, id_jenis]
       );
-    } else if (jenisBahan) {
-      // Update jenis jika sudah ada dan jenis baru diberikan
+    } else {
+      // Update jenis dan referensi master jika belum ada
       await client.query(
-        `UPDATE bahan_baku SET jenis = $1 WHERE id_bahan = $2`,
-        [jenisBahan, bahanRes.rows[0].id_bahan]
+        `UPDATE bahan_baku SET
+           jenis = COALESCE($1, jenis),
+           id_komoditas = COALESCE($2, id_komoditas),
+           id_jenis = COALESCE($3, id_jenis)
+         WHERE id_bahan = $4`,
+        [resolvedJenis, id_komoditas, id_jenis, bahanRes.rows[0].id_bahan]
       );
     }
 
@@ -189,13 +239,14 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
 
     // Simpan relasi buruan ↔ bahan_baku
     await client.query(`
-      INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO buruan_sae_bahan_baku (id_buruan, id_bahan, rata2produksi, is_kg, id_komoditas)
+      VALUES ($1, $2, $3, $4, $5)
       ON CONFLICT (id_buruan, id_bahan) DO UPDATE SET
         rata2produksi = EXCLUDED.rata2produksi,
         is_kg         = EXCLUDED.is_kg,
+        id_komoditas  = COALESCE(EXCLUDED.id_komoditas, buruan_sae_bahan_baku.id_komoditas),
         datedeleted   = NULL
-    `, [id_buruan, id_bahan, rata2produksi, is_kg]);
+    `, [id_buruan, id_bahan, rata2produksi, is_kg, id_komoditas]);
   }
 }
 
@@ -203,6 +254,10 @@ async function upsertKomoditasBuruan(client, id_buruan, komoditi) {
 exports.createBuruanSae = handle(async (req, res) => {
   const { nama, alamat, latitude, longitude, id_kelurahan, komoditi } = req.body;
   if (!nama) return res.status(400).json({ error: 'nama wajib diisi' });
+
+  // Validasi relasi komoditas dan total non-negatif sebelum mutasi
+  const komoditiErr = await validateKomoditiPayload(komoditi);
+  if (komoditiErr) return res.status(400).json({ error: komoditiErr });
 
   const client = await pool.connect();
   try {
@@ -240,6 +295,12 @@ exports.createBuruanSae = handle(async (req, res) => {
 exports.updateBuruanSae = handle(async (req, res) => {
   const { id } = req.params;
   const { nama, alamat, latitude, longitude, id_kelurahan, isactive, komoditi } = req.body;
+
+  // Validasi relasi komoditas jika payload disertakan
+  if (komoditi !== undefined) {
+    const komoditiErr = await validateKomoditiPayload(komoditi);
+    if (komoditiErr) return res.status(400).json({ error: komoditiErr });
+  }
 
   const client = await pool.connect();
   try {

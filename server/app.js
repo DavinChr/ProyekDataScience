@@ -18,6 +18,7 @@ const requestIdMiddleware = require('./src/middleware/requestId');
 const logger = require('./src/config/logger');
 
 const routes = require('./src/routes');
+const { requireAdminOnly } = require('./src/middleware/authenticate');
 
 const app = express();
 
@@ -36,8 +37,8 @@ app.set('trust proxy', 1);
  */
 app.use(helmetConfig);
 app.use(corsConfig);
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ limit: '5mb', extended: true }));
 app.use(cookieParser());
 app.use(requestIdMiddleware);
 app.use(generalLimiter);
@@ -119,7 +120,7 @@ app.get('/api/version', (req, res) => {
  * @route GET /api/metrics
  * @returns {object} Data metrik memori (RSS, Heap), CPU load average, dan uptime proses.
  */
-app.get('/api/metrics', (req, res) => {
+app.get('/api/metrics', requireAdminOnly, (req, res) => {
   const memUsage = process.memoryUsage();
   res.json({
     uptime_seconds: process.uptime(),

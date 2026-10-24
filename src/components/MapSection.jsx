@@ -2,8 +2,8 @@
 // Menampilkan layer titik SPPG, Sekolah, Pasar, Buruan SAE, jalur rute distribusi, radius optimal, dan FSVA pangan
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Map, Source, Layer, Popup } from 'react-map-gl';
-import maplibregl from 'maplibre-gl';
+import { Map, Source, Layer, Popup } from 'react-map-gl/maplibre';
+import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
