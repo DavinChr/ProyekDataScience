@@ -17,8 +17,8 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    // Mengizinkan deployment domain Cloudflare Pages proyek (*.pages.dev)
-    if (/^https:\/\/[a-zA-Z0-9-]+\.pages\.dev$/.test(origin)) {
+    // Mengizinkan deployment domain Cloudflare Pages khusus proyek mbg-bandung (production & preview branches)
+    if (/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung([a-zA-Z0-9-]*)\.pages\.dev$/.test(origin)) {
       return callback(null, true);
     }
 

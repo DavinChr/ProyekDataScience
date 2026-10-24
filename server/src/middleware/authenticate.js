@@ -8,14 +8,12 @@ const AuthRepo = require('../repositories/AuthRepository');
 
 const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
 
-// Helper: mengekstrak dan memvalidasi token JWT dari header Authorization (atau fallback x-user-id)
+// Helper: mengekstrak dan memvalidasi token JWT dari header Authorization
 async function getValidatedTokenData(req) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    const fallbackId = req.headers['x-user-id'];
-    if (fallbackId && fallbackId !== '0') {
-      return { id: parseInt(fallbackId), fallback: true };
-    }
+    // SECURITY: x-user-id fallback dihapus — merupakan celah auth bypass.
+    // Semua request WAJIB menyertakan Bearer token JWT yang valid.
     return { error: 'Autentikasi diperlukan. Format: Bearer <token>', status: 401 };
   }
 

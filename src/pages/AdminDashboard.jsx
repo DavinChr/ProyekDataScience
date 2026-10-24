@@ -14,7 +14,6 @@ import { apiFetch } from '../api/apiClient';
 import MapSection from '../components/MapSection';
 import RBACGuard, { ReadOnlyBadge } from '../components/RBACGuard';
 import BuruanSaePage from './BuruanSaePage';
-import StatusTablePage from './StatusTablePage';
 import ImportPreviewModal from '../components/ImportPreviewModal';
 import { parseExcelFile } from '../utils/excelParser';
 import { getMasterJenis, getMasterKomoditas } from '../api/masterData.api';
@@ -68,6 +67,56 @@ function validateSekolah(form) {
     }
   }
   return { errors, warnings, valid: Object.keys(errors).length === 0 };
+}
+
+// Data Completeness Helper (tanpa persentase/skor buatan)
+function getMissingFields(row, type) {
+  const missing = [];
+  const hasCoord = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
+  if (!hasCoord) missing.push('Koordinat');
+  if (!row.alamat || String(row.alamat).trim().length <= 2) missing.push('Alamat');
+  if (type === 'sppg') {
+    // Kepala SPPG bersifat opsional (tidak ada di kolom import Excel), jadi di-skip dari kelengkapan
+    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
+    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
+  } else {
+    if (!row.namaSPPG || !String(row.namaSPPG).trim()) missing.push('SPPG Pengirim');
+    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
+    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
+    if (!row.jumlahSiswa || row.jumlahSiswa <= 0) missing.push('Jml Siswa');
+  }
+  return missing;
+}
+
+function CompletenessBadge({ missing, onHover, onLeave }) {
+  if (!missing || missing.length === 0) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap"
+        style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }}>
+        <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+        Lengkap
+      </span>
+    );
+  }
+  return (
+    <div
+      className="inline-flex items-center gap-1 cursor-default"
+      onMouseEnter={onHover}
+      onMouseLeave={onLeave}
+    >
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-medium whitespace-nowrap"
+        style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+        <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+        ! {missing[0]}
+      </span>
+      {missing.length > 1 && (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded"
+          style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
+          +{missing.length - 1}
+        </span>
+      )}
+    </div>
+  );
 }
 
 // Kecamatan Autocomplete Combobox
@@ -787,7 +836,7 @@ export default function AdminDashboard() {
     addBuruanSae, updateBuruanSae, deleteBuruanSae,
     addPasar, updatePasar, deletePasar, addKoperasi, updateKoperasi, deleteKoperasi,
     importExcelToDb, exportToExcel, exporting,
-    kelurahanList, kecamatanList
+    kelurahanList, kecamatanList, addToast
   } = useDataWarehouse();
 
   const { logout, user, can, isAdmin, isKepala } = useAuth();
@@ -799,12 +848,12 @@ export default function AdminDashboard() {
   };
 
   // Build nav based on role
-  // Kepala SPPG: hanya dapat akses Dashboard, Peta, Status Data, Buruan SAE, dan Database (terbatas)
+  // Kepala SPPG: hanya dapat akses Dashboard, Peta, Buruan SAE, Database, dan Profil
   const NAV = useMemo(() => {
     if (isKepala) {
-      return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database', 'Profil'];
+      return ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -1006,6 +1055,7 @@ export default function AdminDashboard() {
   const [nav, setNav] = useState('Dashboard');
   const [modal, setModal] = useState(null);
   const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
+  const [issuePopup, setIssuePopup] = useState(null); // { items, rect }
 
   // Database search + pagination
   const PAGE_SIZE = 20;
@@ -1020,6 +1070,12 @@ export default function AdminDashboard() {
   const [dbPageBuruan, setDbPageBuruan] = useState(0);
   const [dbPagePasar, setDbPagePasar] = useState(0);
   const [dbPageKoperasi, setDbPageKoperasi] = useState(0);
+
+  // Bulk Delete selection state
+  const [selectedSppgIds, setSelectedSppgIds] = useState([]);
+  const [selectedSekIds, setSelectedSekIds] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const canBulkDelete = isAdmin || user?.role === 'Super Admin' || can('delete');
   const [capPage, setCapPage] = useState(0);
   const [outPage, setOutPage] = useState(0);
   const [capSearch, setCapSearch] = useState('');
@@ -1108,6 +1164,70 @@ export default function AdminDashboard() {
   const totalPagesSek = Math.ceil(filteredSek.length / PAGE_SIZE);
   const pageSPPGData = filteredSPPG.slice(dbPageSPPG * PAGE_SIZE, (dbPageSPPG + 1) * PAGE_SIZE);
   const pageSekData = filteredSek.slice(dbPageSek * PAGE_SIZE, (dbPageSek + 1) * PAGE_SIZE);
+
+  const handleToggleSelectSppg = (id) => {
+    setSelectedSppgIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllSppgPage = (e) => {
+    const pageIds = pageSPPGData.map(s => s.id);
+    if (e.target.checked) {
+      setSelectedSppgIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedSppgIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allSppgPageSelected = pageSPPGData.length > 0 && pageSPPGData.every(s => selectedSppgIds.includes(s.id));
+
+  const handleBulkDeleteSPPG = async () => {
+    if (!selectedSppgIds.length) return;
+    if (!window.confirm(`Hapus ${selectedSppgIds.length} data SPPG terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/sppg/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedSppgIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedSppgIds.length} data SPPG.`, 'success');
+      setSelectedSppgIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleToggleSelectSek = (id) => {
+    setSelectedSekIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllSekPage = (e) => {
+    const pageIds = pageSekData.map(s => s.id);
+    if (e.target.checked) {
+      setSelectedSekIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedSekIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allSekPageSelected = pageSekData.length > 0 && pageSekData.every(s => selectedSekIds.includes(s.id));
+
+  const handleBulkDeleteSekolah = async () => {
+    if (!selectedSekIds.length) return;
+    if (!window.confirm(`Hapus ${selectedSekIds.length} data Sekolah terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/sasaran/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedSekIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedSekIds.length} data Sekolah.`, 'success');
+      setSelectedSekIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const totalPagesCap = Math.ceil(metrikSPPG.length / PAGE_SIZE);
   const pageCapData = metrikSPPG.slice(capPage * PAGE_SIZE, (capPage + 1) * PAGE_SIZE);
@@ -1306,8 +1426,6 @@ export default function AdminDashboard() {
       );
 
       case 'Buruan SAE': return <BuruanSaePage />;
-
-      case 'Status Data': return <StatusTablePage />;
 
       case 'Kapasitas SPPG': return (() => {
         const toggleSort = (key) => {
@@ -1589,17 +1707,59 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedSppgIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSppgIds.length}</strong> SPPG</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedSppgIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteSPPG} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedSppgIds.length} SPPG`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama SPPG', 'Nama Yayasan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allSppgPageSelected} onChange={handleSelectAllSppgPage} aria-label="Pilih semua SPPG di halaman ini" />
+                    </th>
+                  )}
+                  {['Nama SPPG', 'Nama Yayasan', 'Kelengkapan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
                   {pageSPPGData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedSppgIds.includes(s.id)} onChange={() => handleToggleSelectSppg(s.id)} aria-label={`Pilih ${s.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
                       <td className="py-3 px-3 text-xs max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{s.namaYayasan || '—'}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(s, 'sppg')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(s, 'sppg');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
                       <td className="py-3 px-3 text-xs max-w-[160px] truncate" style={{ color: 'var(--text-muted)' }}>{s.emailKa || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
@@ -1640,17 +1800,60 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedSekIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSekIds.length}</strong> Sekolah</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedSekIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteSekolah} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedSekIds.length} Sekolah`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama Sekolah', 'SPPG Pengirim', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allSekPageSelected} onChange={handleSelectAllSekPage} aria-label="Pilih semua Sekolah di halaman ini" />
+                    </th>
+                  )}
+                  {['Nama Sekolah', 'SPPG Pengirim', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
                   {pageSekData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedSekIds.includes(s.id)} onChange={() => handleToggleSelectSek(s.id)} aria-label={`Pilih ${s.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
                       <td className="py-3 px-3 max-w-[170px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(s, 'sekolah')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(s, 'sekolah');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
@@ -2016,6 +2219,37 @@ export default function AdminDashboard() {
             {komoditasPopup.items.map((km, ki) => (
               <span key={ki} className="inline-block px-2 py-0.5 text-[10px] rounded-md bg-emerald-500/10 text-emerald-500 font-medium">
                 {km.trim()}
+              </span>
+            ))}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Kelengkapan Floating Popup — rendered via portal to escape overflow:auto */}
+      {issuePopup && createPortal(
+        <div
+          className="fixed z-[9999] px-3.5 py-2.5 rounded-xl shadow-2xl pointer-events-none animate-in fade-in duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(239,68,68,0.2)',
+            left: Math.min(issuePopup.rect.left, window.innerWidth - 240),
+            top: issuePopup.rect.top > 160
+              ? issuePopup.rect.top - 8
+              : issuePopup.rect.bottom + 8,
+            transform: issuePopup.rect.top > 160 ? 'translateY(-100%)' : 'none',
+            minWidth: 150,
+            maxWidth: 240,
+          }}
+        >
+          <p className="text-[9px] font-black uppercase tracking-widest mb-1.5 text-red-500">
+            Belum Lengkap ({issuePopup.items.length})
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {issuePopup.items.map((item, ki) => (
+              <span key={ki} className="inline-block px-2 py-0.5 text-[9px] rounded-md bg-red-500/10 text-red-500 font-medium">
+                ! {item}
               </span>
             ))}
           </div>
