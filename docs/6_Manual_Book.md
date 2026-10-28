@@ -239,3 +239,14 @@ Halaman **Analisis** pada Dashboard menyajikan 3 jenis analisis statistik berbas
   * **Jarak antara mean dan threshold** = Waspada *(kuning)*
   * **Jarak di bawah mean** = Normal *(biru)*
 * **Rekomendasi Tindakan:** Pasangan SPPG→Sekolah berstatus *Kritis* perlu dikaji ulang — pertimbangkan memindahkan sekolah tersebut ke SPPG terdekat secara geografis.
+
+---
+
+### 6.11.4 Metrik Evaluasi Tambahan (IQR Toleransi & Gradien Kontinu)
+Selain formula standar deviasi yang tampil di dashboard *live*, tim Data Science menyediakan dua metrik komparasi lanjutan untuk evaluasi kebijakan redistribusi:
+1. **Metrik IQR Toleransi ($Q_3 + 0{,}5 \times IQR$):** Menggunakan batas interkuartil non-parametrik yang tahan outlier ekstrim dan menyediakan zona transisi "Waspada" sebelum memvonis suatu dapur "Kritis".
+2. **Metrik Skor Gradien Kontinu ($0{,}0 \to 1{,}0$):** Menghilangkan efek pemotongan kaku (*cliff effect*), memungkinkan pemeringkatan tingkat urgensi intervensi secara linier dan pembobotan radius suplai bahan baku Buruan Sae (3–5 km).
+
+> [!NOTE]
+> Penjabaran matematis mendalam, grafik kurva distribusi, boxplot komparatif, dan data rekapitulasi perkecamatan dapat dilihat pada [9. Laporan Analisis Data Science & Geospasial](file:///d:/KULIAH/Sem7/ProDS/ProyekDataScience/docs/9_Data_Science_and_Analytics_Report.md#93-analisis-statistik-penentuan-beban-layanan--deteksi-outlier-spasial).
+
