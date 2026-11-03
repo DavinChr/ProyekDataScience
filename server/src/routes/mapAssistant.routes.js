@@ -98,16 +98,39 @@ function getSession(sessionId) {
 
 router.post('/map-assistant', async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-  if (!message || message.length > 2000) {
+  const toolResult = req.body?.toolResult;
+  const hasToolResult = toolResult && typeof toolResult === 'object' && !Array.isArray(toolResult);
+
+  if ((!message && !hasToolResult) || (message && message.length > 2000)) {
     return res.status(400).json({ error: 'Pesan wajib diisi dan maksimal 2000 karakter.' });
+  }
+  if (hasToolResult && (
+    typeof toolResult.toolCallId !== 'string' ||
+    typeof toolResult.name !== 'string' ||
+    typeof toolResult.content !== 'string'
+  )) {
+    return res.status(400).json({ error: 'Hasil tool tidak valid.' });
   }
   if (!process.env.GROQ_API_KEY) {
     return res.status(503).json({ error: 'Layanan AI belum dikonfigurasi.' });
   }
 
   const session = getSession(req.get('X-Chat-Session-Id'));
-  session.messages.push({ role: 'user', content: message });
-  const conversation = session.messages.slice(-MAX_MESSAGES);
+  if (message) {
+    session.messages.push({ role: 'user', content: message });
+  }
+  if (hasToolResult) {
+    session.messages.push({
+      role: 'tool',
+      tool_call_id: toolResult.toolCallId,
+      name: toolResult.name,
+      content: toolResult.content,
+    });
+  }
+  const conversation = [
+    systemMessage,
+    ...session.messages.slice(1).slice(-(MAX_MESSAGES - 1)),
+  ];
 
   try {
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -116,7 +139,7 @@ router.post('/map-assistant', async (req, res) => {
       messages: conversation,
       tools,
       tool_choice: 'auto',
-      parallel_tool_calls: true,
+      parallel_tool_calls: false,
       temperature: 0,
     });
     const assistantMessage = completion.choices[0]?.message || { role: 'assistant', content: '' };
@@ -125,6 +148,7 @@ router.post('/map-assistant', async (req, res) => {
       toolCalls: assistantMessage.tool_calls?.map(
         call => call.function.name
       ),
+      toolCall_lengkap: assistantMessage.tool_calls,
     });
     session.messages.push(assistantMessage);
     session.messages.splice(1, Math.max(0, session.messages.length - MAX_MESSAGES - 1));
@@ -136,8 +160,18 @@ router.post('/map-assistant', async (req, res) => {
       toolCalls: assistantMessage.tool_calls || [],
     });
   } catch (error) {
-    session.messages.pop();
+    if (hasToolResult) session.messages.pop();
+    if (message) session.messages.pop();
     console.error('Groq request failed:', error.message);
+    console.error('Groq request failed:', {
+      name: error.name,
+      message: error.message,
+      status: error.status,
+      code: error.code,
+      cause: error.cause?.message || error.cause,
+      requestId: error.requestID,
+      error: error.error,
+    });
     return res.status(502).json({ error: 'Layanan AI gagal memproses permintaan.' });
   }
 });

@@ -46,9 +46,9 @@ export async function exportExcel() {
   return res.blob();
 }
 
-// Mengirim pesan pada chat NavHelper peta backend
-export const sendMapAssistantMessage = (message, sessionId) => apiFetch('/map-assistant', {
+// Mengirim pesan atau hasil eksekusi tool pada chat NavHelper ke backend
+export const sendMapAssistantMessage = (message, sessionId, toolResult = null) => apiFetch('/map-assistant', {
   method: 'POST',
   headers: { 'X-Chat-Session-Id': sessionId },
-  body: JSON.stringify({ message }),
+  body: JSON.stringify(toolResult ? { toolResult } : { message }),
 });
