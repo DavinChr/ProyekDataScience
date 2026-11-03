@@ -11,6 +11,7 @@
     "test:excel": "node tests/integration/excel_merged_cells.test.js",
     "test:auth": "node tests/integration/auth_first_login.test.js",
     "test:apikeys": "node tests/integration/api_keys.test.js",
+    "test:masterdata": "node tests/integration/master_data.test.js",
     "test:integration": "node tests/integration/integration_api.test.js",
     "test:map-assistant": "node tests/integration/map_assistant.test.js",
     "test": "npm run test:excel"
@@ -34,5 +35,8 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.0"
+  },
+  "overrides": {
+    "tar": "^7.5.22"
   }
 }

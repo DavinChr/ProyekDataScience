@@ -14,10 +14,9 @@ import { apiFetch } from '../api/apiClient';
 import MapSection from '../components/MapSection';
 import RBACGuard, { ReadOnlyBadge } from '../components/RBACGuard';
 import BuruanSaePage from './BuruanSaePage';
-import StatusTablePage from './StatusTablePage';
 import ImportPreviewModal from '../components/ImportPreviewModal';
 import { parseExcelFile } from '../utils/excelParser';
-import { JENIS_KOMODITAS, DAFTAR_KOMODITAS } from '../utils/komoditasList';
+import { getMasterJenis, getMasterKomoditas } from '../api/masterData.api';
 
 // Error boundary untuk menangkap crash di Map dan komponen lain
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -68,6 +67,56 @@ function validateSekolah(form) {
     }
   }
   return { errors, warnings, valid: Object.keys(errors).length === 0 };
+}
+
+// Data Completeness Helper (tanpa persentase/skor buatan)
+function getMissingFields(row, type) {
+  const missing = [];
+  const hasCoord = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
+  if (!hasCoord) missing.push('Koordinat');
+  if (!row.alamat || String(row.alamat).trim().length <= 2) missing.push('Alamat');
+  if (type === 'sppg') {
+    // Kepala SPPG bersifat opsional (tidak ada di kolom import Excel), jadi di-skip dari kelengkapan
+    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
+    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
+  } else {
+    if (!row.namaSPPG || !String(row.namaSPPG).trim()) missing.push('SPPG Pengirim');
+    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
+    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
+    if (!row.jumlahSiswa || row.jumlahSiswa <= 0) missing.push('Jml Siswa');
+  }
+  return missing;
+}
+
+function CompletenessBadge({ missing, onHover, onLeave }) {
+  if (!missing || missing.length === 0) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap"
+        style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }}>
+        <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+        Lengkap
+      </span>
+    );
+  }
+  return (
+    <div
+      className="inline-flex items-center gap-1 cursor-default"
+      onMouseEnter={onHover}
+      onMouseLeave={onLeave}
+    >
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-medium whitespace-nowrap"
+        style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+        <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+        ! {missing[0]}
+      </span>
+      {missing.length > 1 && (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded"
+          style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
+          +{missing.length - 1}
+        </span>
+      )}
+    </div>
+  );
 }
 
 // Kecamatan Autocomplete Combobox
@@ -295,15 +344,6 @@ function SPPGCombobox({ value, onChange, sppgList, placeholder = 'Cari atau pili
   );
 }
 
-// Peta filter komoditas spesifik per jenis tanaman
-const KOMODITAS_BY_JENIS = {
-  'Sayuran': ['Bayam', 'Kangkung', 'Sawi', 'Tomat', 'Cabai Rawit', 'Cabai Merah', 'Terong', 'Kacang Panjang', 'Mentimun', 'Pakcoy', 'Selada', 'Buncis', 'Wortel', 'Bawang Merah', 'Bawang Putih', 'Daun Bawang', 'Seledri'],
-  'Buah': ['Pisang', 'Pepaya', 'Jambu', 'Mangga', 'Jeruk', 'Alpukat', 'Melon', 'Semangka'],
-  'Toga': ['Jahe', 'Kunyit', 'Kencur', 'Temulawak', 'Serai', 'Lengkuas'],
-  'Peternakan': ['Telur Ayam', 'Daging Ayam', 'Daging Puyuh', 'Telur Puyuh', 'Daging Kelinci'],
-  'Perikanan': ['Ikan Lele', 'Ikan Nila', 'Ikan Mas', 'Ikan Patin', 'Ikan Gurame'],
-};
-
 // Add/Edit Modal with inline validation
 function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, kecamatanList }) {
   const [form, setForm] = useState(() => {
@@ -348,9 +388,55 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
   const [fieldErrors, setFieldErrors] = useState({});
   const [fieldWarnings, setFieldWarnings] = useState({});
   const [saving, setSaving] = useState(false);
+  const [masterJenis, setMasterJenis] = useState([]);
+  const [masterKomoditas, setMasterKomoditas] = useState([]);
+  const [loadingMaster, setLoadingMaster] = useState(false);
+  const [masterError, setMasterError] = useState(null);
+
+  useEffect(() => {
+    if (type !== 'Buruan SAE') return;
+    let cancelled = false;
+    setLoadingMaster(true);
+    setMasterError(null);
+
+    Promise.all([getMasterJenis(), getMasterKomoditas()])
+      .then(([jd, kd]) => {
+        if (cancelled) return;
+        setMasterJenis(Array.isArray(jd) ? jd : []);
+        setMasterKomoditas(Array.isArray(kd) ? kd : []);
+        setLoadingMaster(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to load master data:', err);
+        setMasterError('Gagal memuat data komoditas. Silakan coba lagi.');
+        setLoadingMaster(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [type]);
+
+  const komoditasByJenisMap = useMemo(() => {
+    const map = {};
+    for (const k of masterKomoditas) {
+      const jenisList = Array.isArray(k.jenis_list) && k.jenis_list.length > 0
+        ? k.jenis_list.map(j => (typeof j === 'object' ? j.nama : j))
+        : (k.jenis ? k.jenis.split(',').map(s => s.trim()) : []);
+
+      for (const jName of jenisList) {
+        if (!jName) continue;
+        if (!map[jName]) map[jName] = [];
+        if (!map[jName].includes(k.nama)) {
+          map[jName].push(k.nama);
+        }
+      }
+    }
+    return map;
+  }, [masterKomoditas]);
   const set = (k, v) => {
     setForm(p => ({ ...p, [k]: v }));
     if (fieldErrors[k]) setFieldErrors(p => { const n = { ...p }; delete n[k]; return n; });
+    if (k === 'komoditi' && fieldErrors.komoditi) setFieldErrors(p => { const n = { ...p }; delete n.komoditi; return n; });
   };
 
   const handleSave = async () => {
@@ -367,6 +453,17 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
         warnings.coordinates = 'Koordinat di luar wilayah Kota Bandung';
       }
     }
+    if (type === 'Buruan SAE') {
+      for (const k of (form.komoditi || [])) {
+        if (k.total !== '' && k.total !== null && k.total !== undefined) {
+          const val = parseFloat(String(k.total).replace(',', '.'));
+          if (isNaN(val) || val < 0) {
+            errors.komoditi = 'Total panen (kg) tidak boleh bernilai negatif (< 0)';
+            break;
+          }
+        }
+      }
+    }
     setFieldErrors(errors);
     setFieldWarnings(warnings);
     if (Object.keys(errors).length > 0) return;
@@ -374,13 +471,37 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
     // Normalisasi komoditas Buruan SAE
     const normalizedKomoditi = (form.komoditi || [])
       .filter(k => (k.komoditi || k.nama || '').trim())
-      .map(k => ({
-        jenis: k.jenis || '',
-        nama: (k.komoditi || k.nama || '').trim(),
-        komoditi: (k.komoditi || k.nama || '').trim(),
-        total: k.total !== '' ? parseFloat(k.total) : null,
-        rata2produksi: k.total !== '' ? parseFloat(k.total) : null,
-      }));
+      .map(k => {
+        let totVal = null;
+        if (k.total !== '' && k.total !== null && k.total !== undefined) {
+          const parsed = parseFloat(String(k.total).replace(',', '.'));
+          totVal = !isNaN(parsed) ? Math.max(0, parsed) : null;
+        }
+        const namaK = (k.komoditi || k.nama || '').trim();
+        const jenisK = k.jenis || '';
+        const komObj = masterKomoditas.find(mk => {
+          if (mk.nama.toLowerCase() !== namaK.toLowerCase()) return false;
+          if (!jenisK) return true;
+          const jenisList = Array.isArray(mk.jenis_list) && mk.jenis_list.length > 0
+            ? mk.jenis_list.map(j => (typeof j === 'object' ? j.nama : j).toLowerCase())
+            : (mk.jenis || '').toLowerCase().split(',').map(s => s.trim());
+          return jenisList.includes(jenisK.toLowerCase());
+        });
+
+        const matchedJenis = (komObj?.jenis_list || []).find(
+          j => (typeof j === 'object' ? j.nama : j).toLowerCase() === jenisK.toLowerCase()
+        );
+
+        return {
+          id_komoditas: komObj?.id || k.id_komoditas || null,
+          id_jenis: matchedJenis?.id || komObj?.jenis_id || k.id_jenis || null,
+          jenis: jenisK || (matchedJenis ? matchedJenis.nama : komObj?.jenis) || '',
+          nama: namaK,
+          komoditi: namaK,
+          total: totVal,
+          rata2produksi: totVal,
+        };
+      });
 
     setSaving(true);
     await onSave({
@@ -508,38 +629,123 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
               <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>Komoditi</label>
               <button onClick={() => set('komoditi', [...(form.komoditi || []), { jenis: '', komoditi: '', total: '' }])} className="text-[10px] font-bold text-blue-500 hover:underline">+ Tambah Komoditi</button>
             </div>
+
+            {loadingMaster && (
+              <div className="p-2 mb-2 rounded-xl text-xs text-blue-400 bg-blue-500/10 flex items-center gap-2">
+                <span className="animate-spin inline-block w-3 h-3 border border-current border-t-transparent rounded-full" />
+                <span>Memuat master data jenis &amp; komoditas...</span>
+              </div>
+            )}
+
+            {masterError && (
+              <div className="p-2 mb-2 rounded-xl text-xs text-red-400 bg-red-500/10 flex items-center justify-between">
+                <span>{masterError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoadingMaster(true);
+                    setMasterError(null);
+                    Promise.all([getMasterJenis(), getMasterKomoditas()])
+                      .then(([jd, kd]) => {
+                        setMasterJenis(Array.isArray(jd) ? jd : []);
+                        setMasterKomoditas(Array.isArray(kd) ? kd : []);
+                        setLoadingMaster(false);
+                      })
+                      .catch(() => {
+                        setMasterError('Gagal memuat data komoditas. Silakan coba lagi.');
+                        setLoadingMaster(false);
+                      });
+                  }}
+                  className="underline font-bold text-[11px] ml-2"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+
             <div className="space-y-2 max-h-40 overflow-y-auto">
               {(form.komoditi || []).map((kom, idx) => {
-                const availableKomoditas = kom.jenis && KOMODITAS_BY_JENIS[kom.jenis]
-                  ? KOMODITAS_BY_JENIS[kom.jenis]
-                  : DAFTAR_KOMODITAS;
+                const availableKomoditas = kom.jenis && komoditasByJenisMap[kom.jenis]
+                  ? komoditasByJenisMap[kom.jenis]
+                  : [];
+                const matchedKomoditi = availableKomoditas.find(
+                  k => k.toLowerCase() === (kom.komoditi || '').toLowerCase()
+                ) || kom.komoditi || '';
 
                 return (
                   <div key={idx} className="flex gap-2">
-                    <select value={kom.jenis} onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].jenis = e.target.value;
-                      newK[idx].komoditi = '';
-                      set('komoditi', newK);
-                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                      <option value="">Pilih Jenis</option>
-                      {JENIS_KOMODITAS.map(j => <option key={j} value={j}>{j}</option>)}
+                    <select
+                      value={kom.jenis}
+                      onChange={e => {
+                        const newK = [...form.komoditi];
+                        newK[idx].jenis = e.target.value;
+                        newK[idx].komoditi = '';
+                        set('komoditi', newK);
+                      }}
+                      className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">{loadingMaster ? 'Memuat jenis...' : 'Pilih Jenis'}</option>
+                      {masterJenis.map(j => <option key={j.id || j.kode || j.nama} value={j.nama}>{j.nama}</option>)}
                     </select>
 
-                    <select value={kom.komoditi} onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].komoditi = e.target.value;
-                      set('komoditi', newK);
-                    }} className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-                      <option value="">Pilih Komoditas</option>
+                    <select
+                      value={matchedKomoditi}
+                      onChange={e => {
+                        const newK = [...form.komoditi];
+                        newK[idx].komoditi = e.target.value;
+                        set('komoditi', newK);
+                      }}
+                      disabled={!kom.jenis || loadingMaster}
+                      className="w-1/3 px-3 py-1.5 text-xs rounded-xl focus:outline-none disabled:opacity-50"
+                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">
+                        {!kom.jenis
+                          ? 'Pilih Jenis Dulu'
+                          : loadingMaster
+                          ? 'Memuat komoditas...'
+                          : availableKomoditas.length === 0
+                          ? 'Belum tersedia komoditas untuk jenis ini'
+                          : 'Pilih Komoditas'}
+                      </option>
                       {availableKomoditas.map(k => <option key={k} value={k}>{k}</option>)}
+                      {kom.komoditi && !availableKomoditas.some(k => k.toLowerCase() === (kom.komoditi || '').toLowerCase()) && (
+                        <option value={kom.komoditi}>{kom.komoditi}</option>
+                      )}
                     </select>
 
-                    <input value={kom.total} min="0" onChange={e => {
-                      const newK = [...form.komoditi];
-                      newK[idx].total = e.target.value;
-                      set('komoditi', newK);
-                    }} placeholder="Total (kg)" type="number" className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+                    <input
+                      value={kom.total}
+                      min="0"
+                      step="any"
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val !== '' && (parseFloat(val) < 0 || val.startsWith('-'))) return;
+                        const newK = [...form.komoditi];
+                        newK[idx].total = val;
+                        set('komoditi', newK);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === '-' || e.key === 'Subtract') {
+                          e.preventDefault();
+                        }
+                      }}
+                      onPaste={e => {
+                        const pasted = e.clipboardData?.getData('text') || '';
+                        if (parseFloat(pasted) < 0 || pasted.includes('-')) {
+                          e.preventDefault();
+                        }
+                      }}
+                      placeholder="Total (kg)"
+                      type="number"
+                      className="w-1/4 px-3 py-1.5 text-xs rounded-xl focus:outline-none"
+                      style={{
+                        background: 'var(--bg-elevated)',
+                        border: `1px solid ${fieldErrors.komoditi ? '#ef4444' : 'var(--border-subtle)'}`,
+                        color: 'var(--text-primary)'
+                      }}
+                    />
                     <button onClick={() => {
                       const newK = [...form.komoditi];
                       newK.splice(idx, 1);
@@ -549,6 +755,9 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
                 );
               })}
             </div>
+            {fieldErrors.komoditi && (
+              <p className="text-[10px] mt-1 font-bold" style={{ color: '#ef4444' }}>{fieldErrors.komoditi}</p>
+            )}
           </div>
         )}
 
@@ -627,7 +836,7 @@ export default function AdminDashboard() {
     addBuruanSae, updateBuruanSae, deleteBuruanSae,
     addPasar, updatePasar, deletePasar, addKoperasi, updateKoperasi, deleteKoperasi,
     importExcelToDb, exportToExcel, exporting,
-    kelurahanList, kecamatanList
+    kelurahanList, kecamatanList, addToast
   } = useDataWarehouse();
 
   const { logout, user, can, isAdmin, isKepala } = useAuth();
@@ -639,12 +848,12 @@ export default function AdminDashboard() {
   };
 
   // Build nav based on role
-  // Kepala SPPG: hanya dapat akses Dashboard, Peta, Status Data, Buruan SAE, dan Database (terbatas)
+  // Kepala SPPG: hanya dapat akses Dashboard, Peta, Buruan SAE, Database, dan Profil
   const NAV = useMemo(() => {
     if (isKepala) {
-      return ['Dashboard', 'Peta Admin', 'Status Data', 'Buruan SAE', 'Database', 'Profil'];
+      return ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Status Data', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -845,6 +1054,8 @@ export default function AdminDashboard() {
 
   const [nav, setNav] = useState('Dashboard');
   const [modal, setModal] = useState(null);
+  const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
+  const [issuePopup, setIssuePopup] = useState(null); // { items, rect }
 
   // Database search + pagination
   const PAGE_SIZE = 20;
@@ -859,6 +1070,12 @@ export default function AdminDashboard() {
   const [dbPageBuruan, setDbPageBuruan] = useState(0);
   const [dbPagePasar, setDbPagePasar] = useState(0);
   const [dbPageKoperasi, setDbPageKoperasi] = useState(0);
+
+  // Bulk Delete selection state
+  const [selectedSppgIds, setSelectedSppgIds] = useState([]);
+  const [selectedSekIds, setSelectedSekIds] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const canBulkDelete = isAdmin || user?.role === 'Super Admin' || can('delete');
   const [capPage, setCapPage] = useState(0);
   const [outPage, setOutPage] = useState(0);
   const [capSearch, setCapSearch] = useState('');
@@ -947,6 +1164,70 @@ export default function AdminDashboard() {
   const totalPagesSek = Math.ceil(filteredSek.length / PAGE_SIZE);
   const pageSPPGData = filteredSPPG.slice(dbPageSPPG * PAGE_SIZE, (dbPageSPPG + 1) * PAGE_SIZE);
   const pageSekData = filteredSek.slice(dbPageSek * PAGE_SIZE, (dbPageSek + 1) * PAGE_SIZE);
+
+  const handleToggleSelectSppg = (id) => {
+    setSelectedSppgIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllSppgPage = (e) => {
+    const pageIds = pageSPPGData.map(s => s.id);
+    if (e.target.checked) {
+      setSelectedSppgIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedSppgIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allSppgPageSelected = pageSPPGData.length > 0 && pageSPPGData.every(s => selectedSppgIds.includes(s.id));
+
+  const handleBulkDeleteSPPG = async () => {
+    if (!selectedSppgIds.length) return;
+    if (!window.confirm(`Hapus ${selectedSppgIds.length} data SPPG terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/sppg/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedSppgIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedSppgIds.length} data SPPG.`, 'success');
+      setSelectedSppgIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleToggleSelectSek = (id) => {
+    setSelectedSekIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllSekPage = (e) => {
+    const pageIds = pageSekData.map(s => s.id);
+    if (e.target.checked) {
+      setSelectedSekIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedSekIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allSekPageSelected = pageSekData.length > 0 && pageSekData.every(s => selectedSekIds.includes(s.id));
+
+  const handleBulkDeleteSekolah = async () => {
+    if (!selectedSekIds.length) return;
+    if (!window.confirm(`Hapus ${selectedSekIds.length} data Sekolah terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/sasaran/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedSekIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedSekIds.length} data Sekolah.`, 'success');
+      setSelectedSekIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const totalPagesCap = Math.ceil(metrikSPPG.length / PAGE_SIZE);
   const pageCapData = metrikSPPG.slice(capPage * PAGE_SIZE, (capPage + 1) * PAGE_SIZE);
@@ -1145,8 +1426,6 @@ export default function AdminDashboard() {
       );
 
       case 'Buruan SAE': return <BuruanSaePage />;
-
-      case 'Status Data': return <StatusTablePage />;
 
       case 'Kapasitas SPPG': return (() => {
         const toggleSort = (key) => {
@@ -1428,16 +1707,60 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedSppgIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSppgIds.length}</strong> SPPG</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedSppgIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteSPPG} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedSppgIds.length} SPPG`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama SPPG', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allSppgPageSelected} onChange={handleSelectAllSppgPage} aria-label="Pilih semua SPPG di halaman ini" />
+                    </th>
+                  )}
+                  {['Nama SPPG', 'Nama Yayasan', 'Kelengkapan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
                   {pageSPPGData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedSppgIds.includes(s.id)} onChange={() => handleToggleSelectSppg(s.id)} aria-label={`Pilih ${s.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
+                      <td className="py-3 px-3 text-xs max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{s.namaYayasan || '—'}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(s, 'sppg')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(s, 'sppg');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
+                      <td className="py-3 px-3 text-xs max-w-[160px] truncate" style={{ color: 'var(--text-muted)' }}>{s.emailKa || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
@@ -1477,20 +1800,74 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedSekIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSekIds.length}</strong> Sekolah</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedSekIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteSekolah} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedSekIds.length} Sekolah`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama Sekolah', 'SPPG Pengirim', 'Kecamatan', 'Kelurahan', 'Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allSekPageSelected} onChange={handleSelectAllSekPage} aria-label="Pilih semua Sekolah di halaman ini" />
+                    </th>
+                  )}
+                  {['Nama Sekolah', 'SPPG Pengirim', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
                   {pageSekData.map((s, i) => (
                     <tr key={s.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedSekIds.includes(s.id)} onChange={() => handleToggleSelectSek(s.id)} aria-label={`Pilih ${s.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
                       <td className="py-3 px-3 max-w-[170px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(s, 'sekolah')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(s, 'sekolah');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.tanggalPemberian ? new Date(s.tanggalPemberian).toLocaleDateString('id-ID') : '—'}</td>
+                      <td className="py-3 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider`}
+                          style={s.isActive !== false
+                            ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }
+                            : { background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }
+                          }>
+                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.isActive !== false ? '#22c55e' : '#ef4444' }} />
+                          {s.isActive !== false ? 'Aktif' : 'Tidak Aktif'}
+                        </span>
+                      </td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
@@ -1542,20 +1919,33 @@ export default function AdminDashboard() {
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kecamatan || '—'}</td>
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kelurahan || '—'}</td>
                         <td className="py-3 px-3 max-w-[220px]" style={{ color: 'var(--text-muted)' }}>
-                          {komoditasStr ? (
-                            <div className="flex flex-wrap gap-1 max-w-[220px]">
-                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).slice(0, 3).map((km, ki) => (
-                                <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]" title={km.trim()}>
-                                  {km.trim()}
-                                </span>
-                              ))}
-                              {komoditasStr.split(/[,/|]\s*/).filter(Boolean).length > 3 && (
-                                <span className="text-[10px] text-emerald-600 font-bold self-center" title={komoditasStr}>
-                                  +{komoditasStr.split(/[,/|]\s*/).filter(Boolean).length - 3}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
+                          {komoditasStr ? (() => {
+                            const items = komoditasStr.split(/[,/|]\s*/).filter(Boolean);
+                            return (
+                              <div
+                                className="cursor-default"
+                                onMouseEnter={(e) => {
+                                  if (items.length <= 2) return;
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  setKomoditasPopup({ items, rect, id: b.id });
+                                }}
+                                onMouseLeave={() => setKomoditasPopup(null)}
+                              >
+                                <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                  {items.slice(0, 2).map((km, ki) => (
+                                    <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]">
+                                      {km.trim()}
+                                    </span>
+                                  ))}
+                                  {items.length > 2 && (
+                                    <span className="text-[10px] text-emerald-600 font-bold self-center cursor-pointer">
+                                      +{items.length - 2}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })() : (
                             <span className="text-xs italic text-gray-400">Belum ada komoditas</span>
                           )}
                         </td>
@@ -1787,29 +2177,84 @@ export default function AdminDashboard() {
           onClose={() => setModal(null)}
           onSave={async (form) => {
             try {
+              let result;
               if (modal.type === 'SPPG') {
-                if (modal.initial) await updateSPPG(modal.initial.id, form);
-                else await addSPPG(form);
+                result = modal.initial ? await updateSPPG(modal.initial.id, form) : await addSPPG(form);
               } else if (modal.type === 'Sekolah') {
-                if (modal.initial) await updateSekolah(modal.initial.id, form);
-                else await addSekolah(form);
+                result = modal.initial ? await updateSekolah(modal.initial.id, form) : await addSekolah(form);
               } else if (modal.type === 'Buruan SAE') {
-                if (modal.initial) await updateBuruanSae(modal.initial.id, form);
-                else await addBuruanSae(form);
+                result = modal.initial ? await updateBuruanSae(modal.initial.id, form) : await addBuruanSae(form);
               } else if (modal.type === 'Pasar') {
-                if (modal.initial) await updatePasar(modal.initial.id, form);
-                else await addPasar(form);
+                result = modal.initial ? await updatePasar(modal.initial.id, form) : await addPasar(form);
               } else if (modal.type === 'Koperasi') {
-                if (modal.initial) await updateKoperasi(modal.initial.id, form);
-                else await addKoperasi(form);
+                result = modal.initial ? await updateKoperasi(modal.initial.id, form) : await addKoperasi(form);
               }
-              setModal(null);
+              if (result?.success !== false) setModal(null);
             } catch (err) {
               console.error('Error saving entity:', err);
-              alert('Gagal menyimpan data: ' + (err.response?.data?.message || err.message));
             }
           }}
         />
+      )}
+
+      {/* Komoditas Floating Popup — rendered via portal to escape overflow:auto */}
+      {komoditasPopup && createPortal(
+        <div
+          className="fixed z-[9999] px-3.5 py-3 rounded-xl shadow-2xl pointer-events-none animate-in fade-in duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(16,185,129,0.15)',
+            left: Math.min(komoditasPopup.rect.left, window.innerWidth - 300),
+            top: komoditasPopup.rect.top > 200
+              ? komoditasPopup.rect.top - 8
+              : komoditasPopup.rect.bottom + 8,
+            transform: komoditasPopup.rect.top > 200 ? 'translateY(-100%)' : 'none',
+            minWidth: 180,
+            maxWidth: 300,
+          }}
+        >
+          <p className="text-[9px] font-black uppercase tracking-widest mb-1.5 text-emerald-500">Komoditas ({komoditasPopup.items.length})</p>
+          <div className="flex flex-wrap gap-1">
+            {komoditasPopup.items.map((km, ki) => (
+              <span key={ki} className="inline-block px-2 py-0.5 text-[10px] rounded-md bg-emerald-500/10 text-emerald-500 font-medium">
+                {km.trim()}
+              </span>
+            ))}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Kelengkapan Floating Popup — rendered via portal to escape overflow:auto */}
+      {issuePopup && createPortal(
+        <div
+          className="fixed z-[9999] px-3.5 py-2.5 rounded-xl shadow-2xl pointer-events-none animate-in fade-in duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(239,68,68,0.2)',
+            left: Math.min(issuePopup.rect.left, window.innerWidth - 240),
+            top: issuePopup.rect.top > 160
+              ? issuePopup.rect.top - 8
+              : issuePopup.rect.bottom + 8,
+            transform: issuePopup.rect.top > 160 ? 'translateY(-100%)' : 'none',
+            minWidth: 150,
+            maxWidth: 240,
+          }}
+        >
+          <p className="text-[9px] font-black uppercase tracking-widest mb-1.5 text-red-500">
+            Belum Lengkap ({issuePopup.items.length})
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {issuePopup.items.map((item, ki) => (
+              <span key={ki} className="inline-block px-2 py-0.5 text-[9px] rounded-md bg-red-500/10 text-red-500 font-medium">
+                ! {item}
+              </span>
+            ))}
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* Preview Import Modal — tampil setelah Excel di-parse */}

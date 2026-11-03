@@ -1,10 +1,23 @@
 // Konfigurasi middleware Helmet untuk menyetel header keamanan HTTP
 
 const helmet = require('helmet');
+const { NODE_ENV } = require('./env');
 
 module.exports = helmet({
-  // Nonaktifkan CSP di backend agar kompatibel dengan server development Vite/React
-  contentSecurityPolicy: false,
+  // Content Security Policy — melindungi dari XSS dan injeksi resource eksternal
+  // Di development dimatikan agar kompatibel dengan Vite HMR
+  contentSecurityPolicy: NODE_ENV === 'production' ? {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https://*.tile.openstreetmap.org", "https://*.basemaps.cartocdn.com"],
+      connectSrc: ["'self'", "https://*.supabase.com", "https://*.supabase.co", "https://*.tiles.mapbox.com", "https://api.mapbox.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+    }
+  } : false,
 
   // Izinkan pemuatan aset eksternal tanpa isolasi silang
   crossOriginEmbedderPolicy: false,

@@ -8,14 +8,12 @@ const AuthRepo = require('../repositories/AuthRepository');
 
 const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
 
-// Helper: mengekstrak dan memvalidasi token JWT dari header Authorization (atau fallback x-user-id)
+// Helper: mengekstrak dan memvalidasi token JWT dari header Authorization
 async function getValidatedTokenData(req) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    const fallbackId = req.headers['x-user-id'];
-    if (fallbackId && fallbackId !== '0') {
-      return { id: parseInt(fallbackId), fallback: true };
-    }
+    // SECURITY: x-user-id fallback dihapus — merupakan celah auth bypass.
+    // Semua request WAJIB menyertakan Bearer token JWT yang valid.
     return { error: 'Autentikasi diperlukan. Format: Bearer <token>', status: 401 };
   }
 
@@ -48,23 +46,27 @@ async function getValidatedTokenData(req) {
 
 // Middleware: memvalidasi bahwa request memiliki token autentikasi yang valid
 const requireAuth = async (req, res, next) => {
-  const tokenData = await getValidatedTokenData(req);
-  if (tokenData.error) {
-    return res.status(tokenData.status || 401).json({ error: tokenData.error });
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    if (tokenData.role) {
+      req.userRole = tokenData.role;
+    } else {
+      req.userRole = await resolveUserRole(req.userId);
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requireAuth] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan internal server' });
   }
-
-  req.userId = tokenData.id;
-  req.tokenJti = tokenData.jti;
-  req.tokenExp = tokenData.exp;
-
-  // Tentukan role pengguna jika belum tersemat di token payload
-  if (tokenData.role) {
-    req.userRole = tokenData.role;
-  } else {
-    req.userRole = await resolveUserRole(req.userId);
-  }
-
-  next();
 };
 
 // Middleware Factory: memeriksa apakah role pengguna memiliki izin aksi tertentu (create/read/update/delete/export)
@@ -104,100 +106,114 @@ const requirePermission = (action) => async (req, res, next) => {
 
 // Middleware: memastikan hanya Admin atau Super Admin yang dapat mengakses rute
 const requireAdminOnly = async (req, res, next) => {
-  const tokenData = await getValidatedTokenData(req);
-  if (tokenData.error) {
-    return res.status(tokenData.status || 401).json({ error: tokenData.error });
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    const role = tokenData.role || await resolveUserRole(req.userId);
+    req.userRole = role;
+
+    if (!ADMIN_ROLES.has(role)) {
+      return res.status(403).json({
+        error: `Akses ditolak: endpoint ini hanya untuk Admin / Super Admin (role Anda: "${role}").`,
+        user_role: role,
+      });
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requireAdminOnly] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan internal server' });
   }
-
-  req.userId = tokenData.id;
-  req.tokenJti = tokenData.jti;
-  req.tokenExp = tokenData.exp;
-
-  const role = tokenData.role || await resolveUserRole(req.userId);
-  req.userRole = role;
-
-  if (!ADMIN_ROLES.has(role)) {
-    return res.status(403).json({
-      error: `Akses ditolak: endpoint ini hanya untuk Admin / Super Admin (role Anda: "${role}").`,
-      user_role: role,
-    });
-  }
-
-  next();
 };
 
 // Middleware: memastikan hanya Super Admin yang dapat mengakses rute sensitif (seperti restore database)
 const requireSuperAdminOnly = async (req, res, next) => {
-  const tokenData = await getValidatedTokenData(req);
-  if (tokenData.error) {
-    return res.status(tokenData.status || 401).json({ error: tokenData.error });
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    const role = tokenData.role || await resolveUserRole(req.userId);
+    req.userRole = role;
+
+    if (role !== 'Super Admin') {
+      return res.status(403).json({
+        error: `Akses ditolak: endpoint ini hanya untuk Super Admin (role Anda: "${role}").`,
+        user_role: role,
+      });
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requireSuperAdminOnly] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan internal server' });
   }
-
-  req.userId = tokenData.id;
-  req.tokenJti = tokenData.jti;
-  req.tokenExp = tokenData.exp;
-
-  const role = tokenData.role || await resolveUserRole(req.userId);
-  req.userRole = role;
-
-  if (role !== 'Super Admin') {
-    return res.status(403).json({
-      error: `Akses ditolak: endpoint ini hanya untuk Super Admin (role Anda: "${role}").`,
-      user_role: role,
-    });
-  }
-
-  next();
 };
 
 // Middleware: memvalidasi bahwa Kepala SPPG hanya dapat mengedit unit SPPG yang ditugaskan kepadanya
 const requireSPPGOwnership = async (req, res, next) => {
-  const tokenData = await getValidatedTokenData(req);
-  if (tokenData.error) {
-    return res.status(tokenData.status || 401).json({ error: tokenData.error });
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    const role = tokenData.role || await resolveUserRole(req.userId);
+    req.userRole = role;
+
+    if (ADMIN_ROLES.has(role)) {
+      return next();
+    }
+
+    if (role !== 'Kepala SPPG') {
+      return res.status(403).json({
+        error: `Akses ditolak: role "${role}" tidak memiliki wewenang untuk aksi ini.`,
+        user_role: role,
+      });
+    }
+
+    const targetSPPGId = parseInt(req.params.id || req.body.id_sppg);
+    if (!targetSPPGId) {
+      return res.status(400).json({ error: 'ID SPPG tidak valid atau tidak disertakan.' });
+    }
+
+    const ownedSPPGId = await AuthRepo.findSPPGIdByUserId(req.userId);
+    if (!ownedSPPGId) {
+      return res.status(403).json({
+        error: 'Akun Kepala SPPG Anda belum ditautkan ke SPPG manapun.',
+        user_id: req.userId,
+      });
+    }
+
+    if (ownedSPPGId !== targetSPPGId) {
+      return res.status(403).json({
+        error: 'Akses ditolak: Anda hanya dapat mengelola SPPG milik Anda sendiri.',
+        owned_sppg_id: ownedSPPGId,
+        target_sppg_id: targetSPPGId,
+      });
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requireSPPGOwnership] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan internal server' });
   }
-
-  req.userId = tokenData.id;
-  req.tokenJti = tokenData.jti;
-  req.tokenExp = tokenData.exp;
-
-  const role = tokenData.role || await resolveUserRole(req.userId);
-  req.userRole = role;
-
-  // Admin dan Super Admin bebas mengelola seluruh SPPG
-  if (ADMIN_ROLES.has(role)) {
-    return next();
-  }
-
-  if (role !== 'Kepala SPPG') {
-    return res.status(403).json({
-      error: `Akses ditolak: role "${role}" tidak memiliki wewenang untuk aksi ini.`,
-      user_role: role,
-    });
-  }
-
-  const targetSPPGId = parseInt(req.params.id || req.body.id_sppg);
-  if (!targetSPPGId) {
-    return res.status(400).json({ error: 'ID SPPG tidak valid atau tidak disertakan.' });
-  }
-
-  const ownedSPPGId = await AuthRepo.findSPPGIdByUserId(req.userId);
-  if (!ownedSPPGId) {
-    return res.status(403).json({
-      error: 'Akun Kepala SPPG Anda belum ditautkan ke SPPG manapun.',
-      user_id: req.userId,
-    });
-  }
-
-  if (ownedSPPGId !== targetSPPGId) {
-    return res.status(403).json({
-      error: 'Akses ditolak: Anda hanya dapat mengelola SPPG milik Anda sendiri.',
-      owned_sppg_id: ownedSPPGId,
-      target_sppg_id: targetSPPGId,
-    });
-  }
-
-  next();
 };
 
 module.exports = {

@@ -16,15 +16,20 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Framework React dipisah agar bisa di-cache browser lama
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          // Library chart
-          'vendor-charts': ['recharts'],
-          // Library peta (besar, dipisah agar tidak memblokir render awal)
-          'vendor-map': ['maplibre-gl', 'react-map-gl'],
-          // Library deck.gl GIS
-          'vendor-deck': ['deck.gl', '@deck.gl/core', '@deck.gl/layers', '@deck.gl/react'],
+        // PENTING: maplibre-gl TIDAK dimasukkan manualChunks sebagai string.
+        // Worker maplibre-gl perlu diproses oleh mekanisme ?worker&url Vite.
+        // Jika dimasukkan manual chunk, URL worker-nya akan hilang → peta blank.
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/react-router-dom/')
+          ) return 'vendor-react';
+          if (id.includes('node_modules/recharts/')) return 'vendor-charts';
+          if (
+            id.includes('node_modules/react-map-gl/') ||
+            id.includes('node_modules/@vis.gl/')
+          ) return 'vendor-map';
         }
       }
     },
@@ -34,7 +39,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false,
       }
@@ -43,7 +48,7 @@ export default defineConfig({
   preview: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false,
       }

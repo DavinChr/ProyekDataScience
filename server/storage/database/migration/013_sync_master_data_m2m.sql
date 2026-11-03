@@ -1,0 +1,173 @@
+-- migration: 013_sync_master_data_m2m.sql
+
+ALTER TABLE master_komoditas ALTER COLUMN jenis_id DROP NOT NULL;
+
+CREATE TABLE IF NOT EXISTS master_komoditas_jenis (
+    id            SERIAL PRIMARY KEY,
+    komoditas_id  INTEGER NOT NULL REFERENCES master_komoditas(id) ON DELETE CASCADE,
+    jenis_id      INTEGER NOT NULL REFERENCES master_jenis(id) ON DELETE CASCADE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_master_komoditas_jenis UNIQUE (komoditas_id, jenis_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mkj_komoditas_id ON master_komoditas_jenis(komoditas_id);
+CREATE INDEX IF NOT EXISTS idx_mkj_jenis_id     ON master_komoditas_jenis(jenis_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_master_komoditas_nama ON master_komoditas(LOWER(TRIM(nama)));
+
+UPDATE master_jenis SET status = 'INACTIVE', updated_at = NOW() WHERE kode IN ('JNS-PERT', 'JNS-IKAN', 'JNS-TRNK', 'JNS-SMPH', 'JNS-LAIN');
+
+INSERT INTO master_jenis (kode, nama, status) VALUES
+('JNS-AYAM', 'AYAM', 'ACTIVE'),
+('JNS-BEBEK', 'BEBEK', 'ACTIVE'),
+('JNS-BUAH', 'BUAH', 'ACTIVE'),
+('JNS-DOMBA', 'DOMBA', 'ACTIVE'),
+('JNS-ENTOK', 'ENTOK', 'ACTIVE'),
+('JNS-IKN', 'IKAN', 'ACTIVE'),
+('JNS-ITIK', 'ITIK', 'ACTIVE'),
+('JNS-MAKN', 'MAKANAN', 'ACTIVE'),
+('JNS-MDTN', 'MEDIA TANAM', 'ACTIVE'),
+('JNS-MNUM', 'MINUMAN', 'ACTIVE'),
+('JNS-PAKN', 'PAKAN', 'ACTIVE'),
+('JNS-PUPK', 'PUPUK', 'ACTIVE'),
+('JNS-PYUH', 'PUYUH', 'ACTIVE'),
+('JNS-SYUR', 'SAYUR', 'ACTIVE'),
+('JNS-TOGA', 'TOGA', 'ACTIVE'),
+('JNS-UMBI', 'UMBI', 'ACTIVE')
+ON CONFLICT (kode) DO UPDATE SET nama = EXCLUDED.nama, status = 'ACTIVE', updated_at = NOW();
+
+UPDATE master_komoditas SET status = 'INACTIVE', updated_at = NOW() WHERE LOWER(TRIM(nama)) NOT IN ('abon lele','alpukat','anggur','arbei','bawang daun','bawang dayak','bawang merah','bayam','bayam hijau','bayam merah','belimbing','bengkuang','brokoli','buah naga','buncis','bunga telang','butternut','cabai keriting','cabai rawit','cabai tanjung','caisim','cincau','daging','daging ayam','daging domba','daun bawang','daun pepaya','daun pepaya jepang','ecoenzim','ekstra kunyit','ikan lele','ikan mas','ikan nila','ikan patin','jagung','jahe','jahe merah','jambu air','jambu batu','jambu kristal','jeruk','jeruk lemon','jeruk limau','jeruk nipis','jeruk purut','kacang kapri','kacang merah','kacang panjang','kacang tanah','kale','kangkung','kasgot','kecipir','kemangi','kembang kol','kenikir','kentang','keripik bayam','kompos','kompos daun','kopi','kubis','kue lumpur','kunyit','labu kuning','labu siam','lemon','magot','mangga','markisa','melon','minuman bunga telang','minuman markisa','nangka','nipis jumbo','okra','pakcoy','pepaya','pepaya jepang','pisang','pisang ambon','romaine','rosella','sawo','selada hijau','selada merah','serai','serai merah','singkong','singkong madu','sirih cina','sirsak','strawberry','telur ayam','telur bebek','telur entok','telur itik','telur puyuh','terong ungu','tomat','ubi jalar','ubi ungu');
+
+UPDATE master_komoditas SET status = 'ACTIVE', updated_at = NOW() WHERE LOWER(TRIM(nama)) IN ('alpukat','anggur','arbei','bawang daun','bawang merah','bayam','bayam hijau','bayam merah','belimbing','bengkuang','brokoli','buah naga','buncis','bunga telang','butternut','cabai keriting','cabai rawit','cabai tanjung','caisim','cincau','daging ayam','daging domba','daun bawang','daun pepaya','daun pepaya jepang','ecoenzim','ikan lele','ikan mas','ikan nila','ikan patin','jagung','jahe','jahe merah','jambu air','jambu batu','jambu kristal','jeruk','jeruk lemon','jeruk limau','jeruk nipis','jeruk purut','kacang merah','kacang panjang','kacang tanah','kale','kasgot','kecipir','kemangi','kembang kol','kompos','kompos daun','kopi','kubis','kunyit','labu kuning','labu siam','magot','mangga','markisa','melon','nangka','okra','pakcoy','pepaya','pepaya jepang','pisang','pisang ambon','romaine','rosella','sawo','selada hijau','selada merah','serai','singkong','sirih cina','sirsak','strawberry','telur ayam','telur bebek','telur entok','telur puyuh','terong ungu','tomat','ubi jalar','ubi ungu');
+
+INSERT INTO master_komoditas (kode, nama, status) VALUES
+('KMD-001', 'ABON LELE', 'ACTIVE'),
+('KMD-002', 'BAWANG DAYAK', 'ACTIVE'),
+('KMD-003', 'DAGING', 'ACTIVE'),
+('KMD-004', 'EKSTRA KUNYIT', 'ACTIVE'),
+('KMD-005', 'KACANG KAPRI', 'ACTIVE'),
+('KMD-006', 'KANGKUNG', 'ACTIVE'),
+('KMD-007', 'KENIKIR', 'ACTIVE'),
+('KMD-008', 'KENTANG', 'ACTIVE'),
+('KMD-009', 'KERIPIK BAYAM', 'ACTIVE'),
+('KMD-010', 'KUE LUMPUR', 'ACTIVE'),
+('KMD-011', 'LEMON', 'ACTIVE'),
+('KMD-012', 'MINUMAN BUNGA TELANG', 'ACTIVE'),
+('KMD-013', 'MINUMAN MARKISA', 'ACTIVE'),
+('KMD-014', 'NIPIS JUMBO', 'ACTIVE'),
+('KMD-015', 'SERAI MERAH', 'ACTIVE'),
+('KMD-016', 'SINGKONG MADU', 'ACTIVE'),
+('KMD-017', 'TELUR ITIK', 'ACTIVE')
+ON CONFLICT (kode) DO UPDATE SET nama = EXCLUDED.nama, status = 'ACTIVE', updated_at = NOW();
+
+INSERT INTO master_komoditas_jenis (komoditas_id, jenis_id)
+SELECT k.id, j.id
+FROM (VALUES
+('DAGING AYAM', 'AYAM'),
+('TELUR AYAM', 'AYAM'),
+('TELUR BEBEK', 'BEBEK'),
+('ALPUKAT', 'BUAH'),
+('ANGGUR', 'BUAH'),
+('ARBEI', 'BUAH'),
+('BELIMBING', 'BUAH'),
+('BENGKUANG', 'BUAH'),
+('BUAH NAGA', 'BUAH'),
+('BUTTERNUT', 'BUAH'),
+('JAMBU AIR', 'BUAH'),
+('JAMBU BATU', 'BUAH'),
+('JAMBU KRISTAL', 'BUAH'),
+('JERUK', 'BUAH'),
+('JERUK LEMON', 'BUAH'),
+('JERUK LIMAU', 'BUAH'),
+('JERUK NIPIS', 'BUAH'),
+('JERUK PURUT', 'BUAH'),
+('KOPI', 'BUAH'),
+('LABU KUNING', 'BUAH'),
+('LEMON', 'BUAH'),
+('MANGGA', 'BUAH'),
+('MARKISA', 'BUAH'),
+('MELON', 'BUAH'),
+('NANGKA', 'BUAH'),
+('NIPIS JUMBO', 'BUAH'),
+('PEPAYA', 'BUAH'),
+('PISANG', 'BUAH'),
+('PISANG AMBON', 'BUAH'),
+('SAWO', 'BUAH'),
+('SIRSAK', 'BUAH'),
+('STRAWBERRY', 'BUAH'),
+('DAGING DOMBA', 'DOMBA'),
+('TELUR ENTOK', 'ENTOK'),
+('IKAN LELE', 'IKAN'),
+('IKAN MAS', 'IKAN'),
+('IKAN NILA', 'IKAN'),
+('IKAN PATIN', 'IKAN'),
+('TELUR ITIK', 'ITIK'),
+('ABON LELE', 'MAKANAN'),
+('KERIPIK BAYAM', 'MAKANAN'),
+('KUE LUMPUR', 'MAKANAN'),
+('SINGKONG MADU', 'MAKANAN'),
+('KASGOT', 'MEDIA TANAM'),
+('KOMPOS', 'MEDIA TANAM'),
+('KOMPOS DAUN', 'MEDIA TANAM'),
+('CINCAU', 'MINUMAN'),
+('EKSTRA KUNYIT', 'MINUMAN'),
+('MINUMAN BUNGA TELANG', 'MINUMAN'),
+('MINUMAN MARKISA', 'MINUMAN'),
+('MAGOT', 'PAKAN'),
+('ECOENZIM', 'PUPUK'),
+('TELUR PUYUH', 'PUYUH'),
+('BAWANG DAUN', 'SAYUR'),
+('BAWANG DAYAK', 'SAYUR'),
+('BAWANG MERAH', 'SAYUR'),
+('BAYAM', 'SAYUR'),
+('BAYAM HIJAU', 'SAYUR'),
+('BAYAM MERAH', 'SAYUR'),
+('BROKOLI', 'SAYUR'),
+('BUNCIS', 'SAYUR'),
+('BUTTERNUT', 'SAYUR'),
+('CABAI KERITING', 'SAYUR'),
+('CABAI RAWIT', 'SAYUR'),
+('CABAI TANJUNG', 'SAYUR'),
+('CAISIM', 'SAYUR'),
+('DAUN BAWANG', 'SAYUR'),
+('DAUN PEPAYA', 'SAYUR'),
+('DAUN PEPAYA JEPANG', 'SAYUR'),
+('JAGUNG', 'SAYUR'),
+('KACANG KAPRI', 'SAYUR'),
+('KACANG MERAH', 'SAYUR'),
+('KACANG PANJANG', 'SAYUR'),
+('KACANG TANAH', 'SAYUR'),
+('KALE', 'SAYUR'),
+('KANGKUNG', 'SAYUR'),
+('KECIPIR', 'SAYUR'),
+('KEMBANG KOL', 'SAYUR'),
+('KENIKIR', 'SAYUR'),
+('KUBIS', 'SAYUR'),
+('LABU SIAM', 'SAYUR'),
+('OKRA', 'SAYUR'),
+('PAKCOY', 'SAYUR'),
+('PEPAYA JEPANG', 'SAYUR'),
+('PISANG AMBON', 'SAYUR'),
+('ROMAINE', 'SAYUR'),
+('SELADA HIJAU', 'SAYUR'),
+('SELADA MERAH', 'SAYUR'),
+('TERONG UNGU', 'SAYUR'),
+('TOMAT', 'SAYUR'),
+('BAWANG DAYAK', 'TOGA'),
+('BUNGA TELANG', 'TOGA'),
+('CINCAU', 'TOGA'),
+('DAUN PEPAYA JEPANG', 'TOGA'),
+('JAHE', 'TOGA'),
+('JAHE MERAH', 'TOGA'),
+('KEMANGI', 'TOGA'),
+('KUNYIT', 'TOGA'),
+('ROSELLA', 'TOGA'),
+('SERAI', 'TOGA'),
+('SERAI MERAH', 'TOGA'),
+('SIRIH CINA', 'TOGA'),
+('KENTANG', 'UMBI'),
+('SINGKONG', 'UMBI'),
+('UBI JALAR', 'UMBI'),
+('UBI UNGU', 'UMBI')
+) AS pairs(komoditas_nama, jenis_nama)
+JOIN master_komoditas k ON LOWER(TRIM(k.nama)) = LOWER(TRIM(pairs.komoditas_nama))
+JOIN master_jenis j ON LOWER(TRIM(j.nama)) = LOWER(TRIM(pairs.jenis_nama))
+ON CONFLICT (komoditas_id, jenis_id) DO NOTHING;

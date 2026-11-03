@@ -11,6 +11,7 @@ import { useDataWarehouse } from "./context/DataWarehouse";
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Komponen loading fallback sederhana saat halaman lazy sedang diunduh
 const PageLoader = () => (
@@ -30,26 +31,28 @@ function AppContent() {
       {/* App Navigation Route */}
       <Router>
         <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Public Home Page */}
-            <Route path="/" element={<Home />} />
-            
-            {/* Login Page */}
-            <Route path="/dapur-admin" element={<LoginPage />} />
-            
-            {/* Page Admin (Terproteksi RBAC) */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Page 404 */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <ErrorBoundary label="Aplikasi">
+            <Routes>
+              {/* Public Home Page */}
+              <Route path="/" element={<Home />} />
+              
+              {/* Login Page */}
+              <Route path="/dapur-admin" element={<LoginPage />} />
+              
+              {/* Page Admin (Terproteksi RBAC) */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              
+              {/* Page 404 */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </ErrorBoundary>
         </Suspense>
       </Router>
     </>

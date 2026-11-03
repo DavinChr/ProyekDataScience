@@ -6,17 +6,18 @@ import React, { useState, useEffect } from 'react';
 /* ─── DATA ─────────────────────────────────────────────────────────────────── */
 
 const TEAM = [
-  { name: 'Davin',  emoji: '🧑‍💻', color: '#D4851A', rotation: '-4deg', delay: '0ms' },
-  { name: 'Cleon',  emoji: '👨‍💻', color: '#3A6B4C', rotation: '3deg',  delay: '100ms' },
-  { name: 'Livia',  emoji: '👩‍💻', color: '#8B3A1E', rotation: '-2deg', delay: '200ms' },
-  { name: 'Ethan',  emoji: '🧑‍💻', color: '#2C5282', rotation: '5deg',  delay: '300ms' },
+  { name: 'Davin', image: '/easter-egg/team/Ilus2.jpg', emoji: '🧑‍💻', color: '#D4851A', rotation: '-4deg', delay: '0ms' },
+  { name: 'Cleon', image: '/easter-egg/team/Ilus3.jpg', emoji: '👨‍💻', color: '#3A6B4C', rotation: '3deg', delay: '100ms' },
+  { name: 'Livia', image: '/easter-egg/team/Ilus1.jpg', emoji: '👩‍💻', color: '#8B3A1E', rotation: '-2deg', delay: '200ms' },
+  { name: 'Ethan', image: '/easter-egg/team/Ilus4.jpg', emoji: '🧑‍💻', color: '#2C5282', rotation: '5deg', delay: '300ms' },
 ];
 
 const MENTORS = [
-  { name: 'Prof. Vero', emoji: '👩‍🏫', color: '#553C7B', rotation: '-3deg',  delay: '0ms' },
-  { name: 'Ko Aldo',    emoji: '👨‍🏫', color: '#2D5016', rotation: '2.5deg', delay: '100ms' },
-  { name: 'Ko Sam',     emoji: '🧑‍🏫', color: '#2A4365', rotation: '-1.5deg', delay: '200ms' },
-  { name: 'Ci Magda',   emoji: '👩‍🏫', color: '#9B2C2C', rotation: '4deg',   delay: '300ms' },
+  { name: 'Prof. Vero', emoji: '👩‍🏫', color: '#553C7B', rotation: '-3deg',   delay: '0ms' },
+  { name: 'Ko Kris',    emoji: '👨‍🏫', color: '#0F766E', rotation: '3deg',    delay: '80ms' },
+  { name: 'Ko Aldo',    emoji: '👨‍🏫', color: '#2D5016', rotation: '-2deg',   delay: '160ms' },
+  { name: 'Ko Sam',     emoji: '🧑‍🏫', color: '#1E3A8A', rotation: '2.5deg',  delay: '240ms' },
+  { name: 'Ci Magda',   emoji: '👩‍🏫', color: '#9B2C2C', rotation: '-3.5deg', delay: '320ms' },
 ];
 
 const TABS = ['FRONTEND', 'BACKEND', 'ANALISIS', 'DEPLOY'];
@@ -57,10 +58,10 @@ const TECH = {
 };
 
 const LAB_NOTES = [
-  { title: 'SEKOLAH\nDIPETAKAN',  value: '300+',   emoji: '🏫', bg: '#8B3A1E', rot: '-3deg' },
-  { title: 'JAM\nNGODING',        value: '∞',       emoji: '⌛', bg: '#D4851A', rot: '2.5deg' },
-  { title: 'KOPI\nHABIS',         value: 'BANYAK',  emoji: '☕', bg: '#3A6B4C', rot: '-1.5deg' },
-  { title: 'BUG FOUND\n> FIXED',  value: 'SELALU',  emoji: '🐛', bg: '#2C5282', rot: '3.5deg' },
+  { title: 'SEKOLAH\nDIPETAKAN', value: '300+', emoji: '🏫', bg: '#8B3A1E', rot: '-3deg' },
+  { title: 'JAM\nNGODING', value: '∞', emoji: '⌛', bg: '#D4851A', rot: '2.5deg' },
+  { title: 'STRESS\nLEVEL', value: 'MAKSIMAL', emoji: '🤯', bg: '#8B2635', rot: '-1.5deg' },
+  { title: 'BUG FOUND\n> FIXED', value: 'SELALU', emoji: '🐛', bg: '#2C5282', rot: '3.5deg' },
 ];
 
 const INJECTED_CSS = `
@@ -131,6 +132,7 @@ const INJECTED_CSS = `
 
 function PersonCard({ person }) {
   const [hovered, setHovered] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   return (
     <div
@@ -160,16 +162,32 @@ function PersonCard({ person }) {
           cursor: 'default', flexShrink: 0,
         }}
       >
-        {/* Emoji avatar — replace with <img src={...} /> when real photo is ready */}
-        <div style={{ fontSize: '60px', lineHeight: 1, pointerEvents: 'none' }}>
-          {person.emoji}
-        </div>
+        {person.image && !imgError ? (
+          <img
+            src={person.image}
+            alt={person.name}
+            onError={() => setImgError(true)}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              objectPosition: 'center top',
+              display: 'block',
+              transition: 'transform 0.35s ease',
+              transform: hovered ? 'scale(1.08)' : 'scale(1)',
+            }}
+          />
+        ) : (
+          <div style={{ fontSize: '60px', lineHeight: 1, pointerEvents: 'none' }}>
+            {person.emoji}
+          </div>
+        )}
 
         {/* Slide-up name tooltip on hover */}
         <div
           style={{
             position: 'absolute', bottom: 0, left: 0, right: 0,
-            background: 'rgba(14,14,30,0.9)',
+            background: 'rgba(14,14,30,0.92)',
             padding: '9px 0',
             transform: hovered ? 'translateY(0)' : 'translateY(100%)',
             transition: 'transform 0.22s ease',
@@ -177,6 +195,7 @@ function PersonCard({ person }) {
             fontFamily: '"Permanent Marker", cursive',
             fontSize: '13px', color: 'white', letterSpacing: '1px',
             pointerEvents: 'none',
+            zIndex: 10,
           }}
         >
           {person.name}
@@ -186,7 +205,9 @@ function PersonCard({ person }) {
         <div style={{
           position: 'absolute', top: '7px', right: '7px',
           width: '8px', height: '8px', borderRadius: '50%',
-          background: 'rgba(255,255,255,0.38)',
+          background: 'rgba(255,255,255,0.75)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+          zIndex: 10,
         }} />
       </div>
     </div>
@@ -297,35 +318,68 @@ export default function KopiTukuEasterEgg({ onClose }) {
             backgroundSize: '44px 44px',
           }} />
 
-          {/* Waving character */}
+          {/* Waving / melting emoji */}
           <div style={{
-            fontSize: '96px', lineHeight: 1, marginBottom: '12px',
+            fontSize: '96px', lineHeight: 1, marginBottom: '14px',
             display: 'inline-block',
             animation: 'tukuWave 2.2s ease-in-out infinite',
             transformOrigin: 'bottom right',
             position: 'relative', zIndex: 1,
-          }}>🧑‍💻</div>
+          }}>🫠</div>
+
+          {/* OOPS 404 pill badge */}
+          <div style={{
+            background: '#EE9628', color: '#1E1E2E',
+            fontFamily: '"Permanent Marker", cursive',
+            fontSize: '13px', letterSpacing: '2px',
+            padding: '4px 16px', borderRadius: '4px',
+            marginBottom: '14px', transform: 'rotate(-2deg)',
+            boxShadow: '3px 3px 0px #1E1E2E',
+            border: '2px solid #1E1E2E',
+            position: 'relative', zIndex: 1, display: 'inline-block'
+          }}>
+            ⚠️ OOPS! 404 : REALITY NOT FOUND
+          </div>
 
           <h1 style={{
             fontFamily: '"Permanent Marker", cursive',
-            fontSize: 'clamp(34px, 7vw, 78px)',
+            fontSize: 'clamp(36px, 7vw, 76px)',
             color: '#1E1E2E', lineHeight: 1.1,
-            maxWidth: '680px', position: 'relative', zIndex: 1,
+            maxWidth: '700px', position: 'relative', zIndex: 1,
           }}>
-            KAMU NEMUIN<br />RAHASIA KAMI!
+            OOPS! 404<br />SALAH KAMAR, KAWAN!
           </h1>
 
-          <p style={{
-            fontFamily: '"Space Mono", monospace',
-            fontSize: '13px', color: '#5a5a6a',
-            marginTop: '22px', maxWidth: '460px',
-            lineHeight: 2, position: 'relative', zIndex: 1,
+          <div style={{
+            marginTop: '20px', maxWidth: '520px',
+            position: 'relative', zIndex: 1,
           }}>
-            Selamat! Kamu berhasil klik{' '}
-            <span style={{ color: '#D4851A', fontWeight: 700 }}>"Kerja"</span>{' '}
-            10 kali berturut-turut.<br />
-            Ini halaman rahasia Tim Data Science × UNPAR × DKPP Bandung 🎉
-          </p>
+            <p style={{
+              fontFamily: '"Permanent Marker", cursive',
+              fontSize: 'clamp(14px, 2.5vw, 17px)',
+              color: '#8B3A1E',
+              lineHeight: 1.5,
+              background: 'rgba(238,150,40,0.15)',
+              border: '2px dashed #8B3A1E',
+              borderRadius: '6px',
+              padding: '12px 18px',
+              transform: 'rotate(-0.8deg)',
+              margin: '0 auto 18px auto',
+            }}>
+              “Niat hati cari pengalaman, yang dapet malah asam lambung dan tagihan.”
+            </p>
+
+            <p style={{
+              fontFamily: '"Space Mono", monospace',
+              fontSize: '13px', color: '#5a5a6a',
+              lineHeight: 1.8,
+            }}>
+              Selamat! Kamu berhasil klik{' '}
+              <span style={{ color: '#D4851A', fontWeight: 700 }}>"Kerja"</span>{' '}
+              10 kali berturut-turut.<br />
+              Bukannya dapet lowongan kerja, kamu malah nyasar ke markas rahasia Tim Data Science × UNPAR × DKPP Bandung 🎉
+            </p>
+          </div>
 
           <div style={{ marginTop: '30px', display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
             {['React', 'Node.js', 'PostgreSQL', 'Python', 'PostGIS'].map(tag => (
@@ -392,7 +446,7 @@ export default function KopiTukuEasterEgg({ onClose }) {
               {'<< HOVER UNTUK KENALAN >>'}
             </p>
 
-            <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', marginBottom: '60px' }}>
+            <div style={{ display: 'flex', gap: '24px 28px', flexWrap: 'wrap', marginBottom: '60px', alignItems: 'center' }}>
               {TEAM.map(person => <PersonCard key={person.name} person={person} />)}
             </div>
 
@@ -404,13 +458,9 @@ export default function KopiTukuEasterEgg({ onClose }) {
             <p style={{ fontFamily: '"Space Mono", monospace', fontSize: '11px', color: '#999', marginBottom: '38px', letterSpacing: '2px' }}>
               {'<< MENTOR & DOSEN >>'}
             </p>
-            <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '24px 28px', flexWrap: 'wrap', alignItems: 'center' }}>
               {MENTORS.map(person => <PersonCard key={person.name} person={person} />)}
             </div>
-
-            <p style={{ marginTop: '40px', fontFamily: '"Space Mono", monospace', fontSize: '10px', color: '#bbb', letterSpacing: '1px', fontStyle: 'italic' }}>
-              💡 Tip dev: ganti emoji dengan foto asli (PNG transparan + outline putih) di array TEAM / MENTORS
-            </p>
           </div>
         </section>
 
@@ -440,7 +490,7 @@ export default function KopiTukuEasterEgg({ onClose }) {
             Data Science × Informatika UNPAR × DKPP Kota Bandung — 2024/2025
           </p>
           <p style={{ fontFamily: '"Space Mono", monospace', fontSize: '11px', color: 'rgba(255,255,255,0.2)', marginTop: '6px', letterSpacing: '1px', fontStyle: 'italic' }}>
-            Davin · Cleon · Livia · Ethan — dibimbing Prof. Vero · Ko Aldo · Ko Sam · Ci Magda
+            Davin · Cleon · Livia · Ethan — dibimbing Prof. Vero · Ko Kris · Ko Aldo · Ko Sam · Ci Magda
           </p>
           <button className="tuku-back-btn" onClick={handleClose}>KEMBALI KE DUNIA NYATA →</button>
         </section>

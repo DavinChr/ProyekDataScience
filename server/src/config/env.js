@@ -4,10 +4,16 @@ require('dotenv').config();
 
 // Daftar environment variable rahasia yang wajib terdefinisi untuk token JWT
 const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
+const isProd = process.env.NODE_ENV === 'production';
 
 REQUIRED_ENVS.forEach((env) => {
-  if (!process.env[env]) {
-    console.warn(`WARNING: Environment variable ${env} tidak ditemukan. Menggunakan nilai fallback default (tidak aman untuk produksi).`);
+  const val = process.env[env];
+  if (!val || val === 'fallback_secret' || val === 'fallback_refresh_secret') {
+    if (isProd) {
+      throw new Error(`[FATAL SECURITY] Environment variable ${env} wajib diisi dengan nilai yang kuat dan aman di mode production!`);
+    } else {
+      console.warn(`WARNING: Environment variable ${env} tidak ditemukan atau memakai fallback default. Tidak aman untuk produksi.`);
+    }
   }
 });
 

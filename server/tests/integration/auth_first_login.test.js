@@ -86,7 +86,7 @@ async function main() {
     console.log('\n[Suite 3] Setelah ganti password, login berhasil');
     {
       const newPassword = 'NewSecurePass456!';
-      const changeResult = await AuthService.changePassword(testUserId, newPassword);
+      const changeResult = await AuthService.changePassword(testUserId, newPassword, testPassword);
       assert(changeResult.success === true, 'changePassword() mengembalikan success: true');
 
       const loginResult = await AuthService.login(testUsername, newPassword);
