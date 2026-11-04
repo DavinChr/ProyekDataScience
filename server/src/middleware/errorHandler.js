@@ -28,7 +28,7 @@ const handle = (fn) => async (req, res, next) => {
     }
 
     // Default status 500 untuk error internal yang tidak terduga
-    res.status(500).json({ error: 'Terjadi kesalahan pada server' });
+    res.status(500).json({ error: 'Terjadi kesalahan pada server', message: err.message });
   }
 };
 
