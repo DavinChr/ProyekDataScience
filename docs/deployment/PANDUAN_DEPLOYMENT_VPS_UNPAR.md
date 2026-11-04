@@ -354,3 +354,4 @@ docker compose up -d --build
 Bila terjadi kendala infrastruktur atau eskalasi keamanan selama proses deployment:
 - **Tim Pengembang & Data Science UNPAR**: `6182301015@student.unpar.ac.id`
 - **Unit Terkait**: Dinas Ketahanan Pangan dan Pertanian (DKPP) Kota Bandung & Universitas Katolik Parahyangan.
+
