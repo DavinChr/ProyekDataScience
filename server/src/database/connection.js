@@ -9,9 +9,9 @@ const poolConfig = process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DB_CA_CERT
     ? { rejectUnauthorized: true, ca: process.env.DB_CA_CERT }
-    : (process.env.DB_SSL_REJECT_UNAUTHORIZED === 'false'
-        ? { rejectUnauthorized: false }
-        : { rejectUnauthorized: true }),
+    : (process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
+        ? { rejectUnauthorized: true }
+        : { rejectUnauthorized: false }),
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
