@@ -2,7 +2,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const router          = require('express').Router();
 const AuditController = require('../controllers/AuditController');
-const { requireAdminOnly } = require('../middleware/authenticate');
+const { requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
+
+router.use(requirePasswordSetup);
 
 // Semua endpoint audit hanya bisa diakses Admin dan Super Admin
 router.get('/audit/logs',              requireAdminOnly, AuditController.getLogs);

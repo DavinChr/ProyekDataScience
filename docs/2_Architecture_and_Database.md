@@ -47,17 +47,17 @@ graph TD
     end
 
     %% Database Infrastructure
-    Repositories -- "Native PostgreSQL TCP/SSL (pg.Pool)" --> Database
+    Repositories -- "Native PostgreSQL TCP (pg.Pool)" --> Database
 
     subgraph Infrastructure ["Database Infrastructure"]
-        Database[("(Cloud) Supabase PostgreSQL\n+ PostGIS Spatial Features")]
+        Database[("PostgreSQL Database Engine\n(Container Docker / Self-Hosted VPS)")]
     end
 ```
 
 ### Komponen Utama Arsitektur Aplikasi:
 1. **Frontend (React 19 & Vite):** Mengelola rendering antarmuka pengguna secara modular, pengelolaan state global (`AuthContext`, `DataWarehouseContext`), serta visualisasi spasial berbasis WebGL (Deck.gl & MapLibre GL).
 2. **Backend (Node.js & Express.js):** Menerapkan pola arsitektur berlapis (*Layered Architecture*) yang terbagi atas *Routes*, *Middlewares*, *Controllers*, *Services*, dan *Repositories*.
-3. **Database (Supabase PostgreSQL):** Menyimpan data relasional dan koordinat geospasial dengan penegakan integritas data (*Foreign Key Constraints*), indeks performa, serta triggers audit trail.
+3. **Database (PostgreSQL 17):** Menyimpan data relasional dan koordinat geospasial dengan penegakan integritas data (*Foreign Key Constraints*), indeks performa, serta triggers audit trail.
 
 ---
 
@@ -81,21 +81,21 @@ graph LR
         BE_Host["Node.js Application Container\n(Railway / Render / Docker Container)\nExpress REST Server"]
     end
 
-    subgraph Storage ["Database Cloud Infrastructure"]
-        SupaDB["Supabase Managed PostgreSQL\n(Port 5432 / Connection Pooler)"]
+    subgraph Storage ["Database Infrastructure"]
+        PostgresDB["PostgreSQL 17 Database Service\n(Container Docker / Port 5432 Internal)"]
     end
 
     PublicUser --> CF
     AdminUser --> CF
     CF --> FE_Host
     CF --> BE_Host
-    BE_Host -- "SSL Encrypted TCP Connection" --> SupaDB
+    BE_Host -- "Internal Docker Network Connection" --> PostgresDB
 ```
 
 ### Spesifikasi Deployment:
-* **Frontend Web Application:** Dibangun menjadi aset statis (*Production Bundle*) menggunakan Vite (`npm run build`) dan dideploy ke Web Hosting/CDN (Nginx / Vercel / GitHub Pages) dengan kompresi Gzip/Brotli.
-* **Backend REST API:** Dijalankan di lingkungan Node.js LTS (v18+) pada container cloud (Railway / Render / Docker) dengan manajemen *environment variables* (`.env`) untuk kunci JWT, URL basis data, dan konfigurasi CORS.
-* **Database Service:** Menggunakan Supabase Managed PostgreSQL dengan dukungan enkripsi SSL/TLS mandiri pada port 5432 dan fitur *Connection Pooling* (PgBouncer) untuk penanganan lalu lintas tinggi.
+* **Frontend Web Application:** Dibangun menjadi aset statis (*Production Bundle*) menggunakan Vite (`npm run build`) dan disajikan oleh Web Server Nginx Alpine non-root dengan kompresi Gzip dan caching HTTP.
+* **Backend REST API:** Dijalankan di lingkungan Node.js LTS pada container Docker non-root (`USER node`) dengan isolasi hak akses, manajemen *environment variables* (`.env`), kunci JWT kuat, dan sanitasi payload.
+* **Database Service:** Menggunakan PostgreSQL 17 Container terisolasi dengan persistent volume `postgres_data` dan akses port privat yang hanya terbuka untuk container backend di dalam jaringan Docker (`mbg_network`).
 
 ---
 
@@ -319,12 +319,12 @@ graph TD
     subgraph ExternalSources ["Sumber Data & Service Eksternal"]
         ExcelFiles["File Excel Pemerintah Kota (.xlsx / .csv)\n(Database SPPG Kota Bandung)"]
         MapTiles["Tile Server Spasial\n(OpenStreetMap / CARTO Basemaps)"]
-        SupabaseCloud["Supabase Managed Cloud Postgres\n(Database Engine)"]
+        PostgresEngine["PostgreSQL 17 Database Engine\n(Container / Dedicated Server)"]
     end
 
     subgraph BackendEngine ["Backend Processing Engine"]
-        ExcelParser["Excel Engine V2 & Merged-Cell Resolver\n(exceljs / xlsx parser)"]
-        DBPool["pg.Pool Native Client\n(TCP Port 5432 SSL)"]
+        ExcelParser["Excel Engine V2 & Merged-Cell Resolver\n(exceljs parser + Zip Bomb Protection)"]
+        DBPool["pg.Pool Native Client\n(TCP Port 5432 Internal Network)"]
     end
 
     subgraph FrontendEngine ["Frontend Map Renderer"]
@@ -333,13 +333,13 @@ graph TD
 
     ExcelFiles --> ExcelParser
     ExcelParser --> DBPool
-    DBPool <--> SupabaseCloud
+    DBPool <--> PostgresEngine
     MapTiles --> MapLibre
 ```
 
-1. **Integrasi Supabase Cloud Database:** Terkoneksi secara aman melalui driver native `pg` dengan string koneksi SSL terenkripsi pada port 5432.
+1. **Integrasi Basis Data PostgreSQL:** Terkoneksi secara aman melalui driver native `pg` menggunakan connection pool di dalam jaringan privat Docker (`mbg_network`).
 2. **Integrasi Tile Server Pemetaan (Map Tiles):** Memuat ubin peta vektor/raster dari OpenStreetMap dan CARTO Voyager tanpa dependensi berbayar eksternal.
-3. **Engine Pengolahan Document XLSX/CSV:** Mengintegrasikan library `exceljs` dan `xlsx` di backend untuk mengurai file laporan pemerintah daerah, melakukan pemetaan header otomatis, dan propagasi nilai sel tergabung (*Merged Cells Propagation*).
+3. **Engine Pengolahan Document XLSX/CSV:** Mengintegrasikan library `exceljs` di backend untuk mengurai file laporan pemerintah daerah, melakukan pemetaan header otomatis, sanitasi formula injection, dan propagasi nilai sel tergabung (*Merged Cells Propagation*).
 
 ---
 
@@ -635,13 +635,13 @@ graph TD
 ## 2.15 Rancangan Keamanan dan Pencadangan
 
 ### 2.15.1 Keamanan Sistem (Security Controls)
-* **Enkripsi Kata Sandi:** Penggunaan algoritma `bcrypt` dengan *salt rounds* 10 untuk proteksi kata sandi pengguna.
+* **Enkripsi Kata Sandi:** Penggunaan algoritma `bcrypt` dengan *cost factor / salt rounds* 12 untuk proteksi kata sandi pengguna (seluruh legacy SHA-256 telah dinonaktifkan).
 * **Manajemen Token & Revokasi (JTI Blacklist):** JWT disebarkan dengan unik identifier (`jti`). Saat pengguna melakukan logout, `jti` dimasukkan ke tabel `token_blacklist` untuk mencegah penggunaan ulang token (*Token Replay Attack*).
 * **First-Login Enforcement:** Pengguna baru diwajibkan mengganti kata sandi bawaan melalui proteksi middleware `requirePasswordSetup`.
 * **Proteksi Server (Helmet & CORS):** `helmet.js` mengaktifkan proteksi XSS, HTTP Strict Transport Security (HSTS), dan framing headers. CORS dikonfigurasi secara terbatas hanya pada origin domain terpercaya.
 * **Pembatasan Trafik (Rate Limiting):** `express-rate-limit` membatasi maksimum request per IP untuk mencegah serangan *Brute Force* dan *Denial of Service (DoS)*.
 
 ### 2.15.2 Strategi Pencadangan Data (Data Backup Strategy)
-* **Automated Point-in-Time Recovery (PITR):** Memanfaatkan fitur pencadangan otomatis harian Supabase Managed Cloud PostgreSQL dengan ketersediaan *Point-in-Time Recovery*.
-* **Skrip Migrasi Terversi (`server/storage/database/migration/`):** Seluruh perubahan skema DLL dikelola melalui skrip migrasi terstruktur (`001` hingga `008`) yang dapat dijalankan secara otomatis melalui skrip `npm run migrate`.
+* **Automated Scheduled Backups:** Memanfaatkan skrip pencadangan otomatis berkala (`pg_dump` gzip via cron host) dan fitur snapshot internal `BackupService` dengan riwayat di tabel `audit_logs`.
+* **Skrip Migrasi Terversi (`server/storage/database/migration/`):** Seluruh perubahan skema DDL dikelola melalui skrip migrasi terstruktur (`001` hingga `008`) yang dapat dijalankan secara otomatis melalui skrip `npm run migrate`.
 * **Pencadangan Manual SQL DUMP:** Dukungan eksekusi skrip pencadangan manual periodik menggunakan utilitas `pg_dump` untuk menyimpan salinan cadangan (*offline backup*) skema dan isi data.

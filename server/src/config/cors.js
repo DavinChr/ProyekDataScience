@@ -12,13 +12,13 @@ const corsOptions = {
       return callback(null, true);
     }
     
-    // Cek daftar origin yang eksplisit diizinkan pada file environment atau wildcard
-    if (ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.includes('*')) {
+    // Cek daftar origin yang eksplisit diizinkan pada file environment (wildcard '*' ditolak jika credentials: true)
+    if (ALLOWED_ORIGINS.includes(origin)) {
       return callback(null, true);
     }
 
-    // Mengizinkan deployment domain Cloudflare Pages khusus proyek mbg-bandung (production & preview branches)
-    if (/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung([a-zA-Z0-9-]*)\.pages\.dev$/.test(origin)) {
+    // Mengizinkan deployment domain Cloudflare Pages khusus proyek mbg-bandung (production & preview subdomains)
+    if (/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung\.pages\.dev$/.test(origin)) {
       return callback(null, true);
     }
 

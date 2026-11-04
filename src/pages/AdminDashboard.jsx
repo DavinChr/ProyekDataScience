@@ -1848,7 +1848,7 @@ export default function AdminDashboard() {
                 <tbody>
                   {pageCapDataF.map((m, i) => (
                     <tr key={i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <td className="py-3 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{m.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={m.namaSPPG}>{m.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.namaSPPG.split(' ')[3] || ''}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: m.beban > 3000 ? '#F59E0B' : 'var(--accent-blue)' }}>
                         {m.beban.toLocaleString('id-ID')}
@@ -1895,8 +1895,8 @@ export default function AdminDashboard() {
                 {pageOutData.sort((a, b) => b.jarakRuteKm - a.jarakRuteKm).map((o, i) => (
                   <tr key={i} className="border-b hover:bg-amber-500/5" style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
-                    <td className="py-3 px-3 max-w-[150px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{o.namaSekolah}</td>
-                    <td className="py-3 px-3 max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{o.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
+                    <td className="py-3 px-3 max-w-[150px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={o.namaSekolah}>{o.namaSekolah}</td>
+                    <td className="py-3 px-3 max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }} title={o.namaSPPG}>{o.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
                     <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{o.kecamatan}</td>
                     <td className="py-3 px-3 font-bold" style={{ color: '#F59E0B' }}>{o.jarakRuteKm.toFixed(2)}</td>
                     <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{o.estimasiMenit > 0 ? o.estimasiMenit.toFixed(1) : '—'}</td>
@@ -2234,8 +2234,8 @@ export default function AdminDashboard() {
                           <input type="checkbox" checked={selectedSekIds.includes(s.id)} onChange={() => handleToggleSelectSek(s.id)} aria-label={`Pilih ${s.nama}`} />
                         </td>
                       )}
-                      <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                      <td className="py-3 px-3 max-w-[170px] truncate text-xs" style={{ color: 'var(--text-muted)' }}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={s.nama + (s.alamat ? ` (${s.alamat})` : '')}>{s.nama}</td>
+                      <td className="py-3 px-3 max-w-[170px] truncate text-xs" style={{ color: 'var(--text-muted)' }} title={s.namaSPPG || 'Belum ditugaskan'}>{(s.namaSPPG || '').replace('SPPG Kota Bandung ', '')}</td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge
                           missing={getMissingFields(s, 'sekolah')}
@@ -2425,7 +2425,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }}>{p.alamat || '—'}</td>
+                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }} title={p.alamat || 'Alamat belum diatur'}>{p.alamat || '—'}</td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {isNaN(p.lat) || isNaN(p.lng) || !p.lat || !p.lng ? (
                           <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
@@ -2493,7 +2493,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }}>{k.alamat || '—'}</td>
+                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }} title={k.alamat || 'Alamat belum diatur'}>{k.alamat || '—'}</td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {isNaN(k.lat) || isNaN(k.lng) || !k.lat || !k.lng ? (
                           <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>

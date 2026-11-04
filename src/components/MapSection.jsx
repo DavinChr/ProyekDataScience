@@ -182,6 +182,87 @@ export default function MapSection({ isAdmin = false }) {
   const [distributionLines, setDistributionLines] = useState(null);
   const [hoverInfo, setHoverInfo] = useState(null);
 
+  // State modal entitas tanpa jalur distribusi
+  const [showUnroutedModal, setShowUnroutedModal] = useState(false);
+  const [unroutedTab, setUnroutedTab] = useState('sppg'); // 'sppg' | 'sekolah'
+  const [unroutedSearch, setUnroutedSearch] = useState('');
+
+  // Hitung SPPG & Sekolah yang tidak memiliki jalur distribusi
+  const sppgWithRoutes = useMemo(() => {
+    const set = new Set();
+    (relationsData || []).forEach(r => {
+      if (r.namaSPPG && !isNaN(r.latSek) && !isNaN(r.lngSek)) {
+        set.add(r.namaSPPG.trim().toLowerCase());
+      }
+    });
+    return set;
+  }, [relationsData]);
+
+  const unroutedSPPG = useMemo(() => {
+    return (sppgData || []).filter(s => {
+      const norm = (s.nama || '').trim().toLowerCase();
+      return !sppgWithRoutes.has(norm);
+    });
+  }, [sppgData, sppgWithRoutes]);
+
+  const sekolahWithRoutes = useMemo(() => {
+    const set = new Set();
+    (relationsData || []).forEach(r => {
+      if (r.namaSekolah && !isNaN(r.latSPPG) && !isNaN(r.lngSPPG)) {
+        set.add(r.namaSekolah.trim().toLowerCase());
+      }
+    });
+    return set;
+  }, [relationsData]);
+
+  const unroutedSekolah = useMemo(() => {
+    return (sekolahData || []).filter(s => {
+      const norm = (s.nama || '').trim().toLowerCase();
+      return !sekolahWithRoutes.has(norm) || !s.namaSPPG;
+    });
+  }, [sekolahData, sekolahWithRoutes]);
+
+  const totalUnrouted = unroutedSPPG.length + unroutedSekolah.length;
+
+  const filteredUnroutedSPPG = useMemo(() => {
+    if (!unroutedSearch.trim()) return unroutedSPPG;
+    const q = unroutedSearch.toLowerCase();
+    return unroutedSPPG.filter(s =>
+      (s.nama || '').toLowerCase().includes(q) ||
+      (s.kecamatan || '').toLowerCase().includes(q) ||
+      (s.alamat || '').toLowerCase().includes(q)
+    );
+  }, [unroutedSPPG, unroutedSearch]);
+
+  const filteredUnroutedSekolah = useMemo(() => {
+    if (!unroutedSearch.trim()) return unroutedSekolah;
+    const q = unroutedSearch.toLowerCase();
+    return unroutedSekolah.filter(s =>
+      (s.nama || '').toLowerCase().includes(q) ||
+      (s.kecamatan || '').toLowerCase().includes(q) ||
+      (s.kelurahan || '').toLowerCase().includes(q) ||
+      (s.alamat || '').toLowerCase().includes(q)
+    );
+  }, [unroutedSekolah, unroutedSearch]);
+
+  const handleSelectUnrouted = useCallback((item, type) => {
+    const nLat = parseFloat(item.lat);
+    const nLng = parseFloat(item.lng);
+    if (!isNaN(nLat) && !isNaN(nLng)) {
+      mapRef.current?.flyTo({ center: [nLng, nLat], zoom: 15, duration: 800 });
+    }
+    const key = `${type}:${item.id}`;
+    setSelectedId(key);
+    setRelatedIds(new Set());
+    setDistributionLines(null);
+    setSelectedEntity({
+      type,
+      data: item,
+      lineCount: 0,
+    });
+    setShowUnroutedModal(false);
+  }, [setSelectedEntity]);
+
   // Refresh Map handler — Apple §1: respond to action with immediate visual feedback
   const handleRefreshMap = useCallback(() => {
     if (!mapRef.current) return;
@@ -357,7 +438,16 @@ export default function MapSection({ isAdmin = false }) {
       type: 'FeatureCollection',
       features: (Array.isArray(pasarData) ? pasarData : []).filter(d => d.lat && d.lng).map(d => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
-        properties: { id: d.id, name: d.nama, category: 'Pasar', kecamatan: d.kecamatan }
+        properties: {
+          id: d.id,
+          name: d.nama,
+          category: 'Pasar',
+          kecamatan: d.kecamatan,
+          kelurahan: d.kelurahan,
+          alamat: d.alamat,
+          lat: d.lat,
+          lng: d.lng,
+        }
       }))
     };
   }, [pasarData, filters.Pasar]);
@@ -368,7 +458,16 @@ export default function MapSection({ isAdmin = false }) {
       type: 'FeatureCollection',
       features: (Array.isArray(koperasiData) ? koperasiData : []).filter(d => d.lat && d.lng).map(d => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
-        properties: { id: d.id, name: d.nama, category: 'Koperasi Merah Putih', kecamatan: d.kecamatan }
+        properties: {
+          id: d.id,
+          name: d.nama,
+          category: 'Koperasi Merah Putih',
+          kecamatan: d.kecamatan,
+          kelurahan: d.kelurahan,
+          alamat: d.alamat,
+          lat: d.lat,
+          lng: d.lng,
+        }
       }))
     };
   }, [koperasiData, filters.Koperasi]);
@@ -433,24 +532,42 @@ export default function MapSection({ isAdmin = false }) {
     }
 
     if (prop.category === 'Pasar') {
+      const rawItem = (Array.isArray(pasarData) ? pasarData : []).find(p => String(p.id) === String(prop.id)) || {};
       setSelectedId(`Pasar:${prop.id}`);
       setRelatedIds(new Set());
       setDistributionLines(null);
       setSelectedEntity({
         type: 'Pasar',
-        data: { id: prop.id, nama: prop.name, kecamatan: prop.kecamatan, alamat: prop.alamat },
+        data: {
+          id: prop.id,
+          nama: prop.name || rawItem.nama,
+          kecamatan: prop.kecamatan || rawItem.kecamatan,
+          kelurahan: prop.kelurahan || rawItem.kelurahan,
+          alamat: prop.alamat || rawItem.alamat,
+          lat: prop.lat || rawItem.lat || f.geometry?.coordinates?.[1],
+          lng: prop.lng || rawItem.lng || f.geometry?.coordinates?.[0],
+        },
         lineCount: 0,
       });
       return;
     }
 
-    if (prop.category === 'Koperasi Merah Putih') {
+    if (prop.category === 'Koperasi Merah Putih' || prop.category === 'Koperasi') {
+      const rawItem = (Array.isArray(koperasiData) ? koperasiData : []).find(k => String(k.id) === String(prop.id)) || {};
       setSelectedId(`Koperasi:${prop.id}`);
       setRelatedIds(new Set());
       setDistributionLines(null);
       setSelectedEntity({
         type: 'Koperasi',
-        data: { id: prop.id, nama: prop.name, kecamatan: prop.kecamatan, alamat: prop.alamat },
+        data: {
+          id: prop.id,
+          nama: prop.name || rawItem.nama,
+          kecamatan: prop.kecamatan || rawItem.kecamatan,
+          kelurahan: prop.kelurahan || rawItem.kelurahan,
+          alamat: prop.alamat || rawItem.alamat,
+          lat: prop.lat || rawItem.lat || f.geometry?.coordinates?.[1],
+          lng: prop.lng || rawItem.lng || f.geometry?.coordinates?.[0],
+        },
         lineCount: 0,
       });
       return;
@@ -706,6 +823,272 @@ export default function MapSection({ isAdmin = false }) {
         )}
       </Map>
 
+      {/* Tombol List Entitas Tanpa Jalur Distribusi (Khusus Tampilan Admin) */}
+      {isAdmin && (
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
+          <button
+            onClick={() => setShowUnroutedModal(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-lg"
+            style={{
+              background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.18)' : 'var(--bg-glass)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border: totalUnrouted > 0 ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-subtle)',
+              color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-secondary)',
+            }}
+            title="Lihat daftar SPPG dan Sekolah yang belum memiliki jalur distribusi"
+          >
+            <span className="relative flex h-2.5 w-2.5">
+              {totalUnrouted > 0 && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+              )}
+              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${totalUnrouted > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
+            </span>
+            <span className="hidden sm:inline">Tanpa Rute</span>
+            <span
+              className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
+              style={{
+                background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.25)' : 'var(--bg-elevated)',
+                color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-muted)',
+              }}
+            >
+              {totalUnrouted}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Modal / Dialog Entitas Tanpa Rute (Khusus Tampilan Admin) */}
+      {isAdmin && showUnroutedModal && (
+        <div
+          className="fixed inset-0 z-[960] flex items-center justify-center p-4"
+          style={{ background: 'rgba(0, 0, 0, 0.55)', backdropFilter: 'blur(8px)' }}
+          onClick={() => setShowUnroutedModal(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              maxHeight: '85vh',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-5 border-b flex items-start justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                    Perlu Perhatian
+                  </span>
+                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                    {totalUnrouted} entitas terdeteksi
+                  </span>
+                </div>
+                <h3 className="text-base font-bold mt-1.5" style={{ color: 'var(--text-primary)' }}>
+                  Entitas Tanpa Jalur Distribusi
+                </h3>
+                <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  SPPG dan Sekolah sasaran yang belum terhubung atau belum memiliki garis distribusi rute MBG aktif.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowUnroutedModal(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-all ml-2 flex-shrink-0"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div className="p-3 border-b flex gap-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+              <button
+                onClick={() => setUnroutedTab('sppg')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                  unroutedTab === 'sppg'
+                    ? 'shadow-md'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+                style={
+                  unroutedTab === 'sppg'
+                    ? { background: 'var(--bg-surface)', color: '#D4AF37', border: '1px solid rgba(212,175,55,0.3)' }
+                    : { color: 'var(--text-secondary)' }
+                }
+              >
+                <span>🏭 SPPG</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/15 text-amber-400 font-black">
+                  {unroutedSPPG.length}
+                </span>
+              </button>
+              <button
+                onClick={() => setUnroutedTab('sekolah')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                  unroutedTab === 'sekolah'
+                    ? 'shadow-md'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+                style={
+                  unroutedTab === 'sekolah'
+                    ? { background: 'var(--bg-surface)', color: '#60A5FA', border: '1px solid rgba(96,165,250,0.3)' }
+                    : { color: 'var(--text-secondary)' }
+                }
+              >
+                <span>🏫 Sekolah</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/15 text-blue-400 font-black">
+                  {unroutedSekolah.length}
+                </span>
+              </button>
+            </div>
+
+            {/* Filter inside modal */}
+            <div className="px-5 pt-3 pb-2">
+              <div className="relative">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value={unroutedSearch}
+                  onChange={(e) => setUnroutedSearch(e.target.value)}
+                  placeholder={unroutedTab === 'sppg' ? "Cari nama, kecamatan, atau alamat SPPG..." : "Cari nama, kecamatan, atau kelurahan Sekolah..."}
+                  className="w-full pl-9 pr-8 py-2 text-xs rounded-xl focus:outline-none"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                {unroutedSearch && (
+                  <button
+                    onClick={() => setUnroutedSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="flex-1 overflow-y-auto px-5 py-2 space-y-2.5 max-h-[46vh]">
+              {unroutedTab === 'sppg' ? (
+                filteredUnroutedSPPG.length > 0 ? (
+                  filteredUnroutedSPPG.map((s) => (
+                    <div
+                      key={s.id}
+                      onClick={() => handleSelectUnrouted(s, 'SPPG')}
+                      className="p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-amber-500/50 hover:bg-amber-500/5 group"
+                      style={{
+                        background: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-xs font-bold text-amber-400 group-hover:text-amber-300 truncate" title={s.nama}>
+                            {s.nama}
+                          </h4>
+                          {s.namaYayasan && (
+                            <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }} title={s.namaYayasan}>
+                              {s.namaYayasan}
+                            </p>
+                          )}
+                          <p className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                            {s.kecamatan ? `Kec. ${s.kecamatan}` : 'Kecamatan belum diatur'}
+                            {s.kelurahan ? ` — Kel. ${s.kelurahan}` : ''}
+                          </p>
+                          {s.alamat && (
+                            <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }} title={s.alamat}>
+                              📍 {s.alamat}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                            Tanpa Rute
+                          </span>
+                          <span className="text-[10px] text-amber-400 font-semibold mt-1">
+                            Fokus di Peta →
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {unroutedSearch ? `Tidak ada SPPG yang cocok dengan "${unroutedSearch}"` : 'Semua SPPG telah memiliki jalur distribusi aktif! 🎉'}
+                  </div>
+                )
+              ) : (
+                filteredUnroutedSekolah.length > 0 ? (
+                  filteredUnroutedSekolah.map((sek) => (
+                    <div
+                      key={sek.id}
+                      onClick={() => handleSelectUnrouted(sek, 'Sekolah')}
+                      className="p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-blue-500/50 hover:bg-blue-500/5 group"
+                      style={{
+                        background: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-xs font-bold text-blue-400 group-hover:text-blue-300 truncate" title={sek.nama}>
+                            {sek.nama}
+                          </h4>
+                          <p className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                            {sek.kecamatan ? `Kec. ${sek.kecamatan}` : 'Kecamatan belum diatur'}
+                            {sek.kelurahan ? ` — Kel. ${sek.kelurahan}` : ''}
+                          </p>
+                          {sek.alamat && (
+                            <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }} title={sek.alamat}>
+                              📍 {sek.alamat}
+                            </p>
+                          )}
+                          <p className="text-[10px] mt-1 font-medium" style={{ color: sek.namaSPPG ? 'var(--text-muted)' : '#f87171' }}>
+                            {sek.namaSPPG ? `Disuplai: ${sek.namaSPPG}` : '⚠️ Belum memiliki SPPG pengirim'}
+                          </p>
+                        </div>
+                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                            Tanpa Rute
+                          </span>
+                          {sek.jumlahSiswa > 0 && (
+                            <span className="text-[10px] font-bold text-slate-300">
+                              {sek.jumlahSiswa.toLocaleString('id-ID')} siswa
+                            </span>
+                          )}
+                          <span className="text-[10px] text-blue-400 font-semibold mt-1">
+                            Fokus di Peta →
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {unroutedSearch ? `Tidak ada Sekolah yang cocok dengan "${unroutedSearch}"` : 'Semua Sekolah telah memiliki jalur distribusi aktif! 🎉'}
+                  </div>
+                )
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+              <button
+                onClick={() => setShowUnroutedModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Search bar */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-lg" ref={searchEl}>
         <div className="relative">
@@ -863,7 +1246,10 @@ export default function MapSection({ isAdmin = false }) {
 
       {/* Floating info panel */}
 
-      <FloatingInfoPanel onDismiss={() => { setDistributionLines(null); setSelectedId(null); setRelatedIds(new Set()); }} />
+      <FloatingInfoPanel
+        onDismiss={() => { setDistributionLines(null); setSelectedId(null); setRelatedIds(new Set()); }}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }

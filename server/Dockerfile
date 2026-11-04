@@ -14,8 +14,11 @@ RUN npm install --production
 # Copy seluruh kode sumber backend
 COPY . .
 
-# Buat folder storage/uploads jika belum ada
-RUN mkdir -p storage uploads
+# Buat folder storage/uploads jika belum ada dan atur kepemilikan ke user node
+RUN mkdir -p storage uploads && chown -R node:node /app
+
+# Jalankan container menggunakan user non-root 'node'
+USER node
 
 # Expose port backend (default 3000)
 EXPOSE 3000

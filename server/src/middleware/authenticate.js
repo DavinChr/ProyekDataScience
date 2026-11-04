@@ -5,6 +5,7 @@ const { ROLE_PERMISSIONS } = require('../constants/permissions');
 const { resolveUserRole } = require('../config/permissions');
 const { verifyAccessToken } = require('../lib/crypto/jwt');
 const AuthRepo = require('../repositories/AuthRepository');
+const { requirePasswordSetup } = require('./requirePasswordSetup');
 
 const ADMIN_ROLES = new Set(['Admin', 'Super Admin']);
 
@@ -216,11 +217,44 @@ const requireSPPGOwnership = async (req, res, next) => {
   }
 };
 
+const MASTER_DATA_MUTATION_ROLES = new Set(['Admin', 'Super Admin', 'Editor']);
+
+// Middleware: membatasi mutasi master logistik (Koperasi, Pasar, Buruan SAE) hanya untuk Admin, Super Admin, dan Editor
+const requireMasterDataMutationAuth = async (req, res, next) => {
+  try {
+    const tokenData = await getValidatedTokenData(req);
+    if (tokenData.error) {
+      return res.status(tokenData.status || 401).json({ error: tokenData.error });
+    }
+
+    req.userId = tokenData.id;
+    req.tokenJti = tokenData.jti;
+    req.tokenExp = tokenData.exp;
+
+    const role = tokenData.role || await resolveUserRole(req.userId);
+    req.userRole = role;
+
+    if (!MASTER_DATA_MUTATION_ROLES.has(role)) {
+      return res.status(403).json({
+        error: `Akses ditolak: role "${role}" tidak diizinkan mengubah master logistik dan rantai pasok.`,
+        user_role: role,
+      });
+    }
+
+    next();
+  } catch (err) {
+    console.error('[requireMasterDataMutationAuth] Error:', err);
+    return res.status(500).json({ error: 'Terjadi kesalahan internal server' });
+  }
+};
+
 module.exports = {
   requireAuth,
   requirePermission,
   requireAdminOnly,
   requireSuperAdminOnly,
   requireSPPGOwnership,
+  requireMasterDataMutationAuth,
+  requirePasswordSetup,
   ADMIN_ROLES,
 };

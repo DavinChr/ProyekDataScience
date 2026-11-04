@@ -5,10 +5,26 @@ const pool = require('../database/connection');
 
 // Mengambil seluruh data sasaran dengan join ke tabel sppg, kelurahan, dan kecamatan
 async function findAll(aktif, id_sppg) {
-  let whereClause = 'sa.datedeleted IS NULL';
-  if (aktif === 'true') whereClause += ' AND sa.isactive = TRUE';
-  if (aktif === 'false') whereClause += ' AND sa.isactive = FALSE';
-  if (id_sppg) whereClause += ` AND sa.id_sppg = ${parseInt(id_sppg)}`;
+  const conditions = ['sa.datedeleted IS NULL'];
+  const params = [];
+
+  if (aktif === 'true') {
+    conditions.push('sa.isactive = TRUE');
+  } else if (aktif === 'false') {
+    conditions.push('sa.isactive = FALSE');
+  }
+
+  if (id_sppg !== undefined && id_sppg !== null && id_sppg !== '') {
+    const parsedId = parseInt(id_sppg, 10);
+    if (!isNaN(parsedId)) {
+      params.push(parsedId);
+      conditions.push(`sa.id_sppg = $${params.length}`);
+    } else {
+      conditions.push('1 = 0');
+    }
+  }
+
+  const whereClause = conditions.join(' AND ');
 
   const result = await pool.query(`
     SELECT
@@ -34,7 +50,7 @@ async function findAll(aktif, id_sppg) {
     LEFT JOIN kecamatan kec ON kel.id_kecamatan = kec.id_kecamatan
     WHERE ${whereClause}
     ORDER BY sp.nama, sa.nama
-  `);
+  `, params);
   return result.rows;
 }
 
@@ -77,6 +93,15 @@ async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_s
     RETURNING *
   `, [nama, alamat, latitude, longitude, jumlahporsi, id_sppg, id_kelurahan, tanggal_pemberian,
     isactive !== undefined ? isactive : null, id]);
+  return result.rows[0] || null;
+}
+
+// Mengambil satu data sasaran sekolah berdasarkan ID
+async function findById(id) {
+  const result = await pool.query(
+    'SELECT * FROM sasaran WHERE id_sasaran = $1 AND datedeleted IS NULL',
+    [parseInt(id)]
+  );
   return result.rows[0] || null;
 }
 
@@ -151,5 +176,5 @@ async function bulkSoftDelete(ids) {
   return { deleted: result.rowCount, ids: result.rows.map(r => r.id_sasaran) };
 }
 
-module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
+module.exports = { findAll, findById, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
 

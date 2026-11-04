@@ -62,7 +62,6 @@ async function performSilentRefresh() {
   isRefreshing = true;
   refreshPromise = (async () => {
     try {
-      const savedRefreshToken = localStorage.getItem('mbg_refresh_token');
       const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         headers: {
@@ -71,7 +70,6 @@ async function performSilentRefresh() {
           'ngrok-skip-browser-warning': 'true',
         },
         credentials: 'include',
-        body: JSON.stringify({ refreshToken: savedRefreshToken }),
       });
 
       if (!refreshRes.ok) throw new Error('Sesi telah berakhir, silakan login kembali.');

@@ -8,7 +8,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const fs   = require('fs');
 const path = require('path');
-const XLSX = require('xlsx');
 
 const {
   readExcelBuffer,
@@ -61,7 +60,7 @@ async function main() {
   }
 
   const buf      = fs.readFileSync(fixturePath);
-  const workbook = readExcelBuffer(buf);
+  const workbook = await readExcelBuffer(buf);
 
   // ── Suite 1: buildMergeLookup ─────────────────────────────────────────────
   console.log('\n[Suite 1] buildMergeLookup()');

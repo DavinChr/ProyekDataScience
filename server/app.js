@@ -18,7 +18,7 @@ const requestIdMiddleware = require('./src/middleware/requestId');
 const logger = require('./src/config/logger');
 
 const routes = require('./src/routes');
-const { requireAdminOnly } = require('./src/middleware/authenticate');
+const { requireAdminOnly, requirePasswordSetup } = require('./src/middleware/authenticate');
 
 const app = express();
 
@@ -100,15 +100,14 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 /**
  * Endpoint informasi versi dan rilis aplikasi.
- * Memberikan informasi runtime environment dan versi package yang sedang aktif.
+ * Memberikan informasi versi package yang sedang aktif (hanya untuk Admin terotentikasi).
  *
  * @route GET /api/version
- * @returns {object} Metadata versi aplikasi, environment, dan waktu build.
+ * @returns {object} Metadata versi aplikasi dan waktu build.
  */
-app.get('/api/version', (req, res) => {
+app.get('/api/version', requireAdminOnly, requirePasswordSetup, (req, res) => {
   res.json({
     version: process.env.npm_package_version || '1.0.0',
-    environment: NODE_ENV,
     buildDate: new Date().toISOString()
   });
 });
@@ -120,7 +119,7 @@ app.get('/api/version', (req, res) => {
  * @route GET /api/metrics
  * @returns {object} Data metrik memori (RSS, Heap), CPU load average, dan uptime proses.
  */
-app.get('/api/metrics', requireAdminOnly, (req, res) => {
+app.get('/api/metrics', requireAdminOnly, requirePasswordSetup, (req, res) => {
   const memUsage = process.memoryUsage();
   res.json({
     uptime_seconds: process.uptime(),

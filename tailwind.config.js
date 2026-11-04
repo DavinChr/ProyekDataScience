@@ -8,6 +8,7 @@ export default {
         'navy-light':  '#1A3A5C',
         'bgn-green':   '#92D05D',
         'bgn-gold':    '#D1B06C',
+        'gold-accent': '#D1B06C',
         'bgn-pastel':  '#B5E0EA',
         'light-grey':  '#E5E7EB',
       },

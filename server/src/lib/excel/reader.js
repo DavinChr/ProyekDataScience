@@ -1,25 +1,106 @@
-// Utility pembaca berkas Excel (.xlsx) dan resolver sel gabungan (merged cells)
-// Mengonversi buffer biner Excel menjadi array objek JavaScript yang siap diproses
+// Utility pembaca berkas Excel (.xlsx) dan resolver sel gabungan (merged cells) menggunakan ExcelJS
+// Mengonversi buffer biner Excel menjadi array objek JavaScript yang aman dari CVE SheetJS
 
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 
-// Mem-parse Buffer mentah menjadi objek workbook XLSX
-function readExcelBuffer(buffer) {
-  return XLSX.read(buffer, { type: 'buffer' });
+// Helper: konversi huruf kolom Excel (misal "A", "H", "AA") menjadi integer 1-indexed
+function colLetterToNumber(letters) {
+  let col = 0;
+  for (let i = 0; i < letters.length; i++) {
+    col = col * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return col;
+}
+
+// Helper: parse string range seperti "H21:H24" menjadi rentang koordinat 0-indexed
+function parseRange(rangeStr) {
+  const [start, end] = rangeStr.split(':');
+  if (!start || !end) return null;
+  const mStart = start.match(/^([A-Z]+)([0-9]+)$/);
+  const mEnd = end.match(/^([A-Z]+)([0-9]+)$/);
+  if (!mStart || !mEnd) return null;
+  return {
+    startCol: colLetterToNumber(mStart[1]) - 1,
+    startRow: parseInt(mStart[2], 10) - 1,
+    endCol: colLetterToNumber(mEnd[1]) - 1,
+    endRow: parseInt(mEnd[2], 10) - 1,
+  };
+}
+
+// Helper: ekstrak nilai skalar dari berbagai jenis tipe sel ExcelJS
+function extractCellValue(val) {
+  if (val === null || val === undefined) return null;
+  if (typeof val === 'object') {
+    if (val instanceof Date) return val;
+    if (val.result !== undefined) return val.result;
+    if (val.richText && Array.isArray(val.richText)) {
+      return val.richText.map(t => t.text).join('');
+    }
+    if (val.text !== undefined) return val.text;
+  }
+  return val;
+}
+
+// Mem-parse Buffer mentah menjadi objek workbook kompatibel menggunakan ExcelJS
+async function readExcelBuffer(buffer) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const sheetNames = wb.worksheets.map(w => w.name);
+  const sheets = {};
+  wb.worksheets.forEach(w => {
+    sheets[w.name] = w;
+  });
+
+  return {
+    SheetNames: sheetNames,
+    Sheets: sheets,
+    _workbook: wb,
+  };
 }
 
 // Mengonversi worksheet menjadi array objek baris standar (tanpa penanganan merged cell)
 function sheetToJson(ws, defval = null) {
-  return XLSX.utils.sheet_to_json(ws, { defval });
+  if (!ws || typeof ws.getRow !== 'function') return [];
+  const rows = [];
+  const headerRow = ws.getRow(1);
+  const headers = [];
+
+  headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+    const val = extractCellValue(cell.value);
+    if (val !== null && val !== undefined && String(val).trim() !== '') {
+      headers[colNumber] = String(val).trim();
+    }
+  });
+
+  for (let r = 2; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    let hasValue = false;
+    const rowData = {};
+    for (let c = 1; c <= ws.columnCount; c++) {
+      const header = headers[c];
+      if (!header) continue;
+      const cell = row.getCell(c);
+      let val = extractCellValue(cell.value);
+      if (val === null || val === undefined) {
+        val = defval;
+      } else {
+        hasValue = true;
+      }
+      rowData[header] = val;
+    }
+    if (hasValue) {
+      rows.push(rowData);
+    }
+  }
+  return rows;
 }
 
 // Menghitung jumlah baris dan kolom aktif pada suatu worksheet
 function getSheetDimensions(ws) {
-  if (!ws || !ws['!ref']) return { rows: 0, cols: 0 };
-  const range = XLSX.utils.decode_range(ws['!ref']);
+  if (!ws) return { rows: 0, cols: 0 };
   return {
-    rows: range.e.r,       // Baris terakhir (0-indexed)
-    cols: range.e.c + 1,   // Jumlah kolom (1-indexed)
+    rows: ws.rowCount || 0,
+    cols: ws.columnCount || 0,
   };
 }
 
@@ -30,13 +111,15 @@ function getSheetDimensions(ws) {
 // Membangun peta koordinat yang memetakan seluruh sel turunan (slave) ke sel master kiri-atas
 function buildMergeLookup(ws) {
   const lookup = new Map();
-  const merges = ws['!merges'] || [];
+  const merges = ws?.model?.merges || [];
 
   for (const merge of merges) {
-    const masterR = merge.s.r;
-    const masterC = merge.s.c;
-    for (let r = merge.s.r; r <= merge.e.r; r++) {
-      for (let c = merge.s.c; c <= merge.e.c; c++) {
+    const range = typeof merge === 'string' ? parseRange(merge) : null;
+    if (!range) continue;
+    const masterR = range.startRow;
+    const masterC = range.startCol;
+    for (let r = range.startRow; r <= range.endRow; r++) {
+      for (let c = range.startCol; c <= range.endCol; c++) {
         if (r === masterR && c === masterC) continue;
         lookup.set(`${r},${c}`, { r: masterR, c: masterC });
       }
@@ -45,23 +128,31 @@ function buildMergeLookup(ws) {
   return lookup;
 }
 
-// Mengambil nilai sel, otomatis merujuk ke sel master jika sel berada di dalam rentang merge
+// Mengambil nilai efektif dari suatu sel (0-indexed koordinat r, c)
 function resolveMergedCellValue(ws, r, c, mergeLookup, defval = null) {
-  const addr = XLSX.utils.encode_cell({ r, c });
-  const cell = ws[addr];
+  if (!ws || typeof ws.getCell !== 'function') return defval;
 
-  // Jika sel memiliki nilai sendiri, langsung kembalikan
-  if (cell !== undefined && cell.v !== undefined && cell.v !== null && cell.v !== '') {
-    return cell.v;
+  const cell = ws.getCell(r + 1, c + 1);
+  const cellVal = extractCellValue(cell?.value);
+  if (cellVal !== null && cellVal !== undefined && cellVal !== '') {
+    return cellVal;
   }
 
-  // Jika sel kosong, cek apakah sel merupakan bagian dari grup merged cell
-  const masterCoord = mergeLookup.get(`${r},${c}`);
-  if (masterCoord) {
-    const masterAddr = XLSX.utils.encode_cell(masterCoord);
-    const masterCell = ws[masterAddr];
-    if (masterCell !== undefined && masterCell.v !== undefined && masterCell.v !== null) {
-      return masterCell.v;
+  if (cell?.isMerged && cell.master) {
+    const masterVal = extractCellValue(cell.master.value);
+    if (masterVal !== null && masterVal !== undefined && masterVal !== '') {
+      return masterVal;
+    }
+  }
+
+  if (mergeLookup) {
+    const masterCoord = mergeLookup.get(`${r},${c}`);
+    if (masterCoord) {
+      const masterCell = ws.getCell(masterCoord.r + 1, masterCoord.c + 1);
+      const masterVal = extractCellValue(masterCell?.value);
+      if (masterVal !== null && masterVal !== undefined && masterVal !== '') {
+        return masterVal;
+      }
     }
   }
 
@@ -70,12 +161,12 @@ function resolveMergedCellValue(ws, r, c, mergeLookup, defval = null) {
 
 // Mengonversi worksheet ke array objek dengan propagasi nilai sel gabungan ke semua baris turunannya
 function sheetToJsonWithMerges(ws, defval = null, headerRow = 0) {
-  if (!ws || !ws['!ref']) return [];
+  if (!ws) return [];
 
-  const range    = XLSX.utils.decode_range(ws['!ref']);
-  const lookup   = buildMergeLookup(ws);
-  const minC     = range.s.c;
-  const maxC     = range.e.c;
+  const lookup = buildMergeLookup(ws);
+  const minC = 0;
+  const maxC = (ws.columnCount || 1) - 1;
+  const maxR = (ws.rowCount || 1) - 1;
 
   // 1. Ekstraksi nama header kolom
   const headers = {};
@@ -88,14 +179,14 @@ function sheetToJsonWithMerges(ws, defval = null, headerRow = 0) {
 
   // 2. Ekstraksi baris data
   const rows = [];
-  for (let r = headerRow + 1; r <= range.e.r; r++) {
+  for (let r = headerRow + 1; r <= maxR; r++) {
     const row = {};
     let hasValue = false;
     for (let c = minC; c <= maxC; c++) {
       if (!headers[c]) continue;
       const val = resolveMergedCellValue(ws, r, c, lookup, defval);
       row[headers[c]] = val;
-      if (val !== null && val !== undefined && val !== '') hasValue = true;
+      if (val !== null && val !== undefined && val !== defval) hasValue = true;
     }
     if (hasValue) rows.push(row);
   }
@@ -105,15 +196,16 @@ function sheetToJsonWithMerges(ws, defval = null, headerRow = 0) {
 
 // Mem-parse sheet berformat relasi SPPG ke banyak Sekolah (1 SPPG membawahi banyak Sekolah)
 function extractSPPGToSekolahRows(ws, columnMap = null) {
-  if (!ws || !ws['!ref']) return { headerRowIndex: -1, rows: [] };
+  if (!ws) return { headerRowIndex: -1, rows: [] };
 
-  const range = XLSX.utils.decode_range(ws['!ref']);
   const lookup = buildMergeLookup(ws);
+  const maxR = (ws.rowCount || 1) - 1;
+  const maxC = (ws.columnCount || 1) - 1;
 
   // 1. Cari baris header yang memuat teks "NAMA SPPG" pada 10 baris pertama
   let headerRowIdx = -1;
-  for (let r = range.s.r; r <= Math.min(range.s.r + 10, range.e.r); r++) {
-    for (let c = range.s.c; c <= range.e.c; c++) {
+  for (let r = 0; r <= Math.min(10, maxR); r++) {
+    for (let c = 0; c <= maxC; c++) {
       const val = resolveMergedCellValue(ws, r, c, lookup, null);
       if (val && String(val).toUpperCase().includes('NAMA SPPG')) {
         headerRowIdx = r;
@@ -129,7 +221,7 @@ function extractSPPGToSekolahRows(ws, columnMap = null) {
 
   // 2. Petakan nama kolom
   const headers = {};
-  for (let c = range.s.c; c <= range.e.c; c++) {
+  for (let c = 0; c <= maxC; c++) {
     const val = resolveMergedCellValue(ws, headerRowIdx, c, lookup, null);
     if (val !== null && val !== undefined) {
       headers[c] = String(val).trim();
@@ -180,7 +272,7 @@ function extractSPPGToSekolahRows(ws, columnMap = null) {
   const rows = [];
   const SECTION_PATTERN = /^[A-Z]+\./;
 
-  for (let r = headerRowIdx + 1; r <= range.e.r; r++) {
+  for (let r = headerRowIdx + 1; r <= maxR; r++) {
     const row = {};
     let hasValue = false;
 

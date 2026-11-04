@@ -44,8 +44,8 @@ async function main() {
     console.log('  ✓ Seed selesai\n');
 
     // Create test non-dummy account directly via SQL
-    const { sha256 } = require('../../src/lib/crypto/hash');
-    const hashedPw = sha256(testPassword);
+    const { hash } = require('../../src/lib/crypto/bcrypt');
+    const hashedPw = await hash(testPassword, 12);
     const roleRes = await pool.query("SELECT id_role FROM roles WHERE nama = 'Editor' LIMIT 1");
     const roleId  = roleRes.rows[0]?.id_role;
     if (!roleId) throw new Error('Role Editor tidak ditemukan. Jalankan seed terlebih dahulu.');

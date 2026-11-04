@@ -1,6 +1,7 @@
 // Layanan logika bisnis untuk domain Sasaran/Sekolah (validasi nama + SPPG duplikat, CRUD, bulk delete)
 
 const SasaranRepo = require('../repositories/SasaranRepository');
+const { resolveKepalaOwnedSPPGIds } = require('../config/permissions');
 
 // Mengambil seluruh data sasaran dengan opsi filter aktif dan id_sppg
 async function getAll(aktif, id_sppg) {
@@ -37,8 +38,36 @@ async function createSasaran({ id_sppg, id_kelurahan, id_lokasi, nama, alamat,
   return { data: row };
 }
 
-// Memperbarui data sasaran sekolah
-async function updateSasaran(id, patch) {
+// Memperbarui data sasaran sekolah dan memastikan wewenang kepemilikan SPPG untuk Kepala SPPG
+async function updateSasaran(id, patch, { userRole, userId } = {}) {
+  const existing = await SasaranRepo.findById(id);
+  if (!existing) return { notFound: true };
+
+  // Validasi IDOR: Kepala SPPG hanya boleh mengubah sasaran yang terhubung ke unit SPPG miliknya
+  if (userRole === 'Kepala SPPG' && userId) {
+    const ownedIds = await resolveKepalaOwnedSPPGIds(userId);
+    if (!existing.id_sppg || !ownedIds.includes(parseInt(existing.id_sppg))) {
+      return {
+        forbidden: {
+          error: 'Akses ditolak: Anda hanya dapat mengubah data sasaran milik SPPG yang Anda kepalai',
+          role: userRole,
+          allowedSPPGs: ownedIds,
+        },
+      };
+    }
+
+    // Mencegah Kepala SPPG memindahkan sasaran ke unit SPPG lain di luar kepemilikannya
+    if (patch.id_sppg && !ownedIds.includes(parseInt(patch.id_sppg))) {
+      return {
+        forbidden: {
+          error: 'Akses ditolak: Tidak dapat memindahkan sasaran ke unit SPPG lain di luar kepemilikan Anda',
+          role: userRole,
+          allowedSPPGs: ownedIds,
+        },
+      };
+    }
+  }
+
   const row = await SasaranRepo.update(id, patch);
   if (!row) return { notFound: true };
   return { data: row };

@@ -5,6 +5,7 @@ const { handle } = require('../middleware/errorHandler');
 const pool = require('../database/connection');
 const { sanitizeCoord } = require('../utils/coordHelper');
 const MasterDataService = require('../services/MasterDataService');
+const AuditLog = require('../repositories/AuditLogRepository');
 
 // Helper: konversi nilai koordinat lintang/bujur menjadi tipe floating point yang aman
 function parseCoord(v, isLat = true) {
@@ -33,6 +34,16 @@ exports.createKoperasi = handle(async (req, res) => {
   `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
   const row = result.rows[0];
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: row.is_insert ? 'CREATE' : 'UPDATE',
+    entity_type: 'koperasi',
+    entity_id: row.id_koperasi,
+    entity_name: row.nama,
+    ip_address: req.ip || null,
+    new_values: row,
+    note: `${row.is_insert ? 'Menambahkan' : 'Memperbarui'} koperasi: ${row.nama}`,
+  });
   return res.status(row.is_insert ? 201 : 200).json(row);
 });
 
@@ -61,7 +72,18 @@ exports.updateKoperasi = handle(async (req, res) => {
   ]);
 
   if (!result.rows.length) return res.status(404).json({ error: 'Koperasi tidak ditemukan' });
-  res.json(result.rows[0]);
+  const row = result.rows[0];
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'koperasi',
+    entity_id: row.id_koperasi,
+    entity_name: row.nama,
+    ip_address: req.ip || null,
+    new_values: row,
+    note: `Memperbarui koperasi ID ${id}: ${row.nama}`,
+  });
+  res.json(row);
 });
 
 // Menghapus lunak (soft-delete) data Koperasi
@@ -74,6 +96,14 @@ exports.deleteKoperasi = handle(async (req, res) => {
   `, [id]);
 
   if (!result.rows.length) return res.status(404).json({ error: 'Koperasi tidak ditemukan' });
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'DELETE',
+    entity_type: 'koperasi',
+    entity_id: parseInt(id),
+    ip_address: req.ip || null,
+    note: `Menghapus koperasi ID ${id}`,
+  });
   res.json({ success: true, id_koperasi: parseInt(id) });
 });
 
@@ -99,6 +129,16 @@ exports.createPasar = handle(async (req, res) => {
   `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
   const row = result.rows[0];
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: row.is_insert ? 'CREATE' : 'UPDATE',
+    entity_type: 'pasar',
+    entity_id: row.id_pasar,
+    entity_name: row.nama,
+    ip_address: req.ip || null,
+    new_values: row,
+    note: `${row.is_insert ? 'Menambahkan' : 'Memperbarui'} pasar: ${row.nama}`,
+  });
   return res.status(row.is_insert ? 201 : 200).json(row);
 });
 
@@ -127,7 +167,18 @@ exports.updatePasar = handle(async (req, res) => {
   ]);
 
   if (!result.rows.length) return res.status(404).json({ error: 'Pasar tidak ditemukan' });
-  res.json(result.rows[0]);
+  const row = result.rows[0];
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'pasar',
+    entity_id: row.id_pasar,
+    entity_name: row.nama,
+    ip_address: req.ip || null,
+    new_values: row,
+    note: `Memperbarui pasar ID ${id}: ${row.nama}`,
+  });
+  res.json(row);
 });
 
 // Menghapus lunak (soft-delete) data Pasar
@@ -140,6 +191,14 @@ exports.deletePasar = handle(async (req, res) => {
   `, [id]);
 
   if (!result.rows.length) return res.status(404).json({ error: 'Pasar tidak ditemukan' });
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'DELETE',
+    entity_type: 'pasar',
+    entity_id: parseInt(id),
+    ip_address: req.ip || null,
+    note: `Menghapus pasar ID ${id}`,
+  });
   res.json({ success: true, id_pasar: parseInt(id) });
 });
 
@@ -282,6 +341,18 @@ exports.createBuruanSae = handle(async (req, res) => {
     await upsertKomoditasBuruan(client, buruan.id_buruan, komoditi);
 
     await client.query('COMMIT');
+
+    await AuditLog.createLog({
+      id_user: req.userId || null,
+      action: buruan.is_insert ? 'CREATE' : 'UPDATE',
+      entity_type: 'buruan_sae',
+      entity_id: buruan.id_buruan,
+      entity_name: buruan.nama,
+      ip_address: req.ip || null,
+      new_values: buruan,
+      note: `${buruan.is_insert ? 'Menambahkan' : 'Memperbarui'} Buruan SAE: ${buruan.nama}`,
+    });
+
     return res.status(buruan.is_insert ? 201 : 200).json(buruan);
   } catch (e) {
     await client.query('ROLLBACK');
@@ -337,7 +408,20 @@ exports.updateBuruanSae = handle(async (req, res) => {
     }
 
     await client.query('COMMIT');
-    res.json(result.rows[0]);
+    const updatedBuruan = result.rows[0];
+
+    await AuditLog.createLog({
+      id_user: req.userId || null,
+      action: 'UPDATE',
+      entity_type: 'buruan_sae',
+      entity_id: updatedBuruan.id_buruan,
+      entity_name: updatedBuruan.nama,
+      ip_address: req.ip || null,
+      new_values: updatedBuruan,
+      note: `Memperbarui Buruan SAE ID ${id}: ${updatedBuruan.nama}`,
+    });
+
+    res.json(updatedBuruan);
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -356,5 +440,15 @@ exports.deleteBuruanSae = handle(async (req, res) => {
   `, [id]);
 
   if (!result.rows.length) return res.status(404).json({ error: 'Buruan SAE tidak ditemukan' });
+
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'DELETE',
+    entity_type: 'buruan_sae',
+    entity_id: parseInt(id),
+    ip_address: req.ip || null,
+    note: `Menghapus Buruan SAE ID ${id}`,
+  });
+
   res.json({ success: true, id_buruan: parseInt(id) });
 });
