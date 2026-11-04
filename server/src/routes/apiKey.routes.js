@@ -3,7 +3,9 @@
 
 const router = require('express').Router();
 const ApiKeyController = require('../controllers/ApiKeyController');
-const { requireAdminOnly } = require('../middleware/authenticate');
+const { requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
+
+router.use(requirePasswordSetup);
 
 router.post('/',                  requireAdminOnly, ApiKeyController.generate);
 router.post('/generate',          requireAdminOnly, ApiKeyController.generate);

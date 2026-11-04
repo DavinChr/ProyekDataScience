@@ -8,7 +8,7 @@
 const ROLE_PERMISSIONS = {
   'Admin':        { create: true,  read: true,  update: true,  delete: true  },
   'Super Admin':  { create: true,  read: true,  update: true,  delete: true  },
-  'Editor':       { create: true,  read: true,  update: true,  delete: true  },
+  'Editor':       { create: true,  read: true,  update: true,  delete: false },
   'Kepala SPPG':  { create: false, read: true,  update: true,  delete: false },
   'Guest':        { create: false, read: true,  update: false, delete: false },
 };

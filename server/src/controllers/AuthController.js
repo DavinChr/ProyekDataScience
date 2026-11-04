@@ -25,12 +25,12 @@ const login = handle(async (req, res) => {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000 // Berlaku 7 hari
+    maxAge: 7 * 24 * 60 * 60 * 1000, // Berlaku 7 hari
+    path: '/'
   });
 
   res.json({
     accessToken: result.accessToken,
-    refreshToken: result.refreshToken,
     user: result.user
   });
 });
@@ -53,12 +53,12 @@ const loginGoogle = handle(async (req, res) => {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000 // Berlaku 7 hari
+    maxAge: 7 * 24 * 60 * 60 * 1000, // Berlaku 7 hari
+    path: '/'
   });
 
   res.json({
     accessToken: result.accessToken,
-    refreshToken: result.refreshToken,
     user: result.user
   });
 });
@@ -73,13 +73,25 @@ const changePassword = handle(async (req, res) => {
   res.json({ success: true, message: 'Password berhasil diubah, silakan login kembali.' });
 });
 
-// Memperbarui Access Token yang kadaluarsa menggunakan Refresh Token (dari cookie atau request body)
+// Memperbarui Access Token yang kadaluarsa menggunakan Refresh Token (dengan Refresh Token Rotation)
 const refresh = handle(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
   if (!refreshToken) return res.status(401).json({ error: 'Refresh token tidak ditemukan' });
 
   const result = await AuthService.refreshAccessToken(refreshToken);
   if (result.error) return res.status(result.status).json({ error: result.error });
+
+  // Rotasi cookie refresh token baru
+  if (result.refreshToken) {
+    const isProduction = process.env.NODE_ENV === 'production';
+    res.cookie('refreshToken', result.refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/'
+    });
+  }
 
   res.json({ accessToken: result.accessToken });
 });
@@ -89,7 +101,28 @@ const logout = handle(async (req, res) => {
   if (req.tokenJti && req.tokenExp) {
     await AuthService.logout(req.tokenJti, req.tokenExp);
   }
-  res.clearCookie('refreshToken');
+
+  // Cabut refresh token jika ada di cookie
+  const refreshToken = req.cookies?.refreshToken;
+  if (refreshToken) {
+    try {
+      const { verifyRefreshToken } = require('../lib/crypto/jwt');
+      const decoded = verifyRefreshToken(refreshToken);
+      if (decoded?.jti && decoded?.exp) {
+        await AuthService.logout(decoded.jti, decoded.exp);
+      }
+    } catch (_) {
+      // Abaikan jika token invalid/sudah kadaluarsa
+    }
+  }
+
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    path: '/'
+  });
   res.json({ success: true, message: 'Berhasil logout' });
 });
 

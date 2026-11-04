@@ -78,7 +78,6 @@ export function AuthProvider({ children }) {
       resetSessionGuard();
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
       if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
-      if (data.refreshToken) localStorage.setItem('mbg_refresh_token', data.refreshToken);
       setUser(data.user);
       return { success: true };
     } catch (_) {
@@ -110,7 +109,6 @@ export function AuthProvider({ children }) {
       resetSessionGuard();
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
       if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
-      if (data.refreshToken) localStorage.setItem('mbg_refresh_token', data.refreshToken);
       setUser(data.user);
       return { success: true, user: data.user };
     } catch (_) {

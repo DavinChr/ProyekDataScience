@@ -18,7 +18,7 @@ const requestIdMiddleware = require('./src/middleware/requestId');
 const logger = require('./src/config/logger');
 
 const routes = require('./src/routes');
-const { requireAdminOnly } = require('./src/middleware/authenticate');
+const { requireAdminOnly, requirePasswordSetup } = require('./src/middleware/authenticate');
 
 const app = express();
 
@@ -120,7 +120,7 @@ app.get('/api/version', (req, res) => {
  * @route GET /api/metrics
  * @returns {object} Data metrik memori (RSS, Heap), CPU load average, dan uptime proses.
  */
-app.get('/api/metrics', requireAdminOnly, (req, res) => {
+app.get('/api/metrics', requireAdminOnly, requirePasswordSetup, (req, res) => {
   const memUsage = process.memoryUsage();
   res.json({
     uptime_seconds: process.uptime(),

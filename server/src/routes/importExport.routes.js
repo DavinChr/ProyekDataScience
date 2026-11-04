@@ -16,17 +16,18 @@ const express    = require('express');
 const router     = express.Router();
 const ctrl       = require('../controllers/ImportExportController');
 const ctrlV2     = require('../controllers/ImportControllerV2');
-const { requireAuth, requireAdminOnly } = require('../middleware/authenticate');
+const { requireAuth, requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
 const { upload }           = require('../lib/upload/multer');
 
 // ── Export (Authenticated users only) ─────────────────────────────────────────
-router.get('/export/xlsx', requireAuth, ctrl.exportXlsx);
+router.get('/export/xlsx', requireAuth, requirePasswordSetup, ctrl.exportXlsx);
 
 // ── Import v1 (Admin / Super Admin only) — multipart file upload ──────────────
 // requireAdminOnly → upload.single (multer) → handler
 // Auth check BEFORE file parsing — prevents DoS via unauthenticated uploads
 router.post('/import/excel',
   requireAdminOnly,
+  requirePasswordSetup,
   upload.single('file'),
   ctrl.importExcel
 );
@@ -36,14 +37,15 @@ router.post('/import/excel',
 // express.json({ limit: '10mb' }) applied AFTER auth check for safety.
 router.post('/import/v2',
   requireAdminOnly,
+  requirePasswordSetup,
   express.json({ limit: '10mb' }),
   ctrlV2.importExcelV2
 );
 
 // ── Import Logs (Admin only) ──────────────────────────────────────────────────
-router.get('/import/logs',     requireAdminOnly, ctrl.getImportLogs);
-router.get('/import/logs/:id', requireAdminOnly, ctrl.getImportLogById);
-router.get('/import/stats',    requireAdminOnly, ctrl.getImportStats);
+router.get('/import/logs',     requireAdminOnly, requirePasswordSetup, ctrl.getImportLogs);
+router.get('/import/logs/:id', requireAdminOnly, requirePasswordSetup, ctrl.getImportLogById);
+router.get('/import/stats',    requireAdminOnly, requirePasswordSetup, ctrl.getImportStats);
 
 // ── Template (public — enable download for any user) ──────────────────────────
 router.get('/import/template', ctrl.getImportTemplate);

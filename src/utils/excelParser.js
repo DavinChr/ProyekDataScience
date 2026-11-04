@@ -1,7 +1,7 @@
 // Parser berkas Excel di sisi frontend untuk alur impor data massal V3
-// Membaca buffer file menggunakan SheetJS (xlsx), mengekstrak sel ter-merge, memetakan header kolom, dan menghitung total siswa
+// Membaca buffer file menggunakan ExcelJS, mengekstrak sel ter-merge, memetakan header kolom, dan menghitung total siswa
 
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 const SHEET_NAMES = {
   distribusi: 'Distribusi',
@@ -21,103 +21,88 @@ function readFileAsArrayBuffer(file) {
   });
 }
 
-// Membangun peta indeks koordinat sel turunan yang merujuk ke sel master kiri-atas
-function buildMergeLookup(ws) {
-  const lookup = new Map();
-  const merges = ws['!merges'] || [];
-
-  for (const merge of merges) {
-    const { s, e } = merge;
-    for (let r = s.r; r <= e.r; r++) {
-      for (let c = s.c; c <= e.c; c++) {
-        if (r === s.r && c === s.c) continue;
-        lookup.set(`${r},${c}`, { r: s.r, c: s.c });
-      }
+function extractCellValue(val) {
+  if (val === null || val === undefined) return null;
+  if (typeof val === 'object') {
+    if (val instanceof Date) return val;
+    if (val.result !== undefined) return val.result;
+    if (val.richText && Array.isArray(val.richText)) {
+      return val.richText.map(t => t.text).join('');
     }
+    if (val.text !== undefined) return val.text;
   }
-  return lookup;
+  return val;
 }
 
-// Mengambil nilai sel dengan fallback ke sel master jika sel berada dalam rentang merged cells
-function resolveCellValue(ws, rowIdx, colIdx, mergeLookup, defVal = null) {
-  let targetR = rowIdx;
-  let targetC = colIdx;
+function getSheetRows(ws, withMerges = false) {
+  if (!ws || ws.rowCount < 2) return [];
 
-  const master = mergeLookup.get(`${rowIdx},${colIdx}`);
-  if (master) {
-    targetR = master.r;
-    targetC = master.c;
-  }
-
-  const cellAddr = XLSX.utils.encode_cell({ r: targetR, c: targetC });
-  const cell = ws[cellAddr];
-  if (!cell) return defVal;
-
-  return cell.v !== undefined ? cell.v : defVal;
-}
-
-// Mengonversi worksheet ke array objek dengan propagasi nilai sel gabungan ke seluruh baris turunannya
-function sheetToJsonWithMerges(ws) {
-  if (!ws || !ws['!ref']) return [];
-
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  const mergeLookup = buildMergeLookup(ws);
   const headers = [];
+  const headerRow = ws.getRow(1);
+  headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+    const val = extractCellValue(cell.value);
+    if (val !== null && val !== undefined && String(val).trim() !== '') {
+      headers[colNumber] = String(val).trim();
+    }
+  });
+
   const rows = [];
-
-  for (let c = range.s.c; c <= range.e.c; c++) {
-    const val = resolveCellValue(ws, range.s.r, c, mergeLookup, '');
-    headers.push(val !== null && val !== '' ? String(val).trim() : `_col${c}`);
-  }
-
-  for (let r = range.s.r + 1; r <= range.e.r; r++) {
-    const obj = {};
+  for (let r = 2; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
     let hasValue = false;
+    const rowObj = {};
 
-    for (let c = range.s.c; c <= range.e.c; c++) {
-      const header = headers[c - range.s.c];
-      const val = resolveCellValue(ws, r, c, mergeLookup, null);
-      obj[header] = val;
-      if (val !== null && val !== '') hasValue = true;
+    for (let c = 1; c <= ws.columnCount; c++) {
+      const header = headers[c];
+      if (!header) continue;
+
+      const cell = row.getCell(c);
+      let val = extractCellValue(cell.value);
+
+      if (withMerges && (val === null || val === undefined || val === '') && cell.isMerged && cell.master) {
+        val = extractCellValue(cell.master.value);
+      }
+
+      if (val !== null && val !== undefined && val !== '') {
+        hasValue = true;
+      }
+      rowObj[header] = val;
     }
 
-    if (hasValue) rows.push(obj);
+    if (hasValue) {
+      rows.push(rowObj);
+    }
   }
 
   return rows;
 }
 
-// Mengonversi worksheet ke array objek standar tanpa resolusi merged cell
-function sheetToJsonSimple(ws) {
-  if (!ws || !ws['!ref']) return [];
-  return XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
-}
-
 // Membaca versi template dari sheet Metadata
 function readMetadata(workbook) {
-  const ws = workbook.Sheets[SHEET_NAMES.metadata];
+  const ws = workbook.getWorksheet(SHEET_NAMES.metadata);
   if (!ws) return { version: null };
 
-  const rows = sheetToJsonSimple(ws);
   const meta = {};
-  for (const row of rows) {
-    const vals = Object.values(row);
-    const key = String(vals[0] || '').trim().toLowerCase();
-    const value = String(vals[1] || '').trim();
-    if (key) meta[key] = value;
+  for (let r = 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const k = extractCellValue(row.getCell(1).value);
+    const v = extractCellValue(row.getCell(2).value);
+    if (k) {
+      meta[String(k).trim().toLowerCase()] = v ? String(v).trim() : '';
+    }
   }
   return { version: meta['version'] || null };
 }
 
 // Membaca data sheet secara aman dan mengabaikan baris panduan / header panah (← →)
 function readSheetSafe(workbook, sheetName, withMerges = false) {
-  const ws = workbook.Sheets[sheetName];
+  const ws = workbook.getWorksheet(sheetName);
   if (!ws) {
     console.warn(`[excelParser] Sheet "${sheetName}" tidak ditemukan di workbook.`);
     return [];
   }
 
-  const rows = withMerges ? sheetToJsonWithMerges(ws) : sheetToJsonSimple(ws);
+  const rows = getSheetRows(ws, withMerges);
 
   return rows.filter(row => {
     for (const key in row) {
@@ -254,12 +239,8 @@ export async function parseExcelFile(file) {
 
   const arrayBuffer = await readFileAsArrayBuffer(file);
 
-  const workbook = XLSX.read(arrayBuffer, {
-    type: 'array',
-    cellDates: true,
-    raw: true,
-    sheetStubs: false,
-  });
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
 
   const { version: templateVersion } = readMetadata(workbook);
 
@@ -314,4 +295,4 @@ export async function parseExcelFile(file) {
   };
 }
 
-export { buildMergeLookup, resolveCellValue, sheetToJsonWithMerges, sheetToJsonSimple };
+export { getSheetRows, readMetadata, readSheetSafe };

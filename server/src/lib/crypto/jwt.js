@@ -16,8 +16,10 @@ function signAccessToken(payload) {
 
 // Membuat refresh token berumur panjang (default 7 hari) untuk disimpan aman pada HttpOnly Cookie
 function signRefreshToken(payload) {
+  const jti = randomUUID();
   const token = jwt.sign(payload, JWT_REFRESH_SECRET, {
-    expiresIn: JWT_REFRESH_EXPIRES_IN
+    expiresIn: JWT_REFRESH_EXPIRES_IN,
+    jwtid: jti
   });
   return token;
 }

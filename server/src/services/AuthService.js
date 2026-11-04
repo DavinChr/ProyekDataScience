@@ -191,10 +191,19 @@ async function changePassword(userId, newPassword, oldPassword) {
   return { success: true };
 }
 
-// Memperbarui Access Token menggunakan Refresh Token yang valid
+// Memperbarui Access Token menggunakan Refresh Token yang valid dengan rotasi token (RTR)
 async function refreshAccessToken(refreshToken) {
   try {
     const decoded = require('../lib/crypto/jwt').verifyRefreshToken(refreshToken);
+
+    // Cek apakah refresh token sudah di-blacklist (sudah di-revoke / logout / dirotasi sebelumnya)
+    if (decoded.jti) {
+      const isBlacklisted = await AuthRepo.isTokenBlacklisted(decoded.jti);
+      if (isBlacklisted) {
+        return { error: 'Refresh token telah dicabut', status: 401 };
+      }
+    }
+
     const client = await pool.connect();
     let row;
     try {
@@ -211,8 +220,17 @@ async function refreshAccessToken(refreshToken) {
       return { error: 'Akun tidak valid atau tidak aktif', status: 401 };
     }
 
+    // Refresh Token Rotation (RTR):
+    // 1. Blacklist token lama jika memiliki jti
+    if (decoded.jti && decoded.exp) {
+      await AuthRepo.blacklistToken(decoded.jti, new Date(decoded.exp * 1000));
+    }
+
+    // 2. Terbitkan access token baru dan refresh token baru
     const { token: accessToken } = signAccessToken({ id: row.id_user, role: row.role_nama });
-    return { accessToken };
+    const newRefreshToken = signRefreshToken({ id: row.id_user });
+
+    return { accessToken, refreshToken: newRefreshToken };
   } catch (err) {
     return { error: 'Refresh token tidak valid atau kadaluarsa', status: 401 };
   }

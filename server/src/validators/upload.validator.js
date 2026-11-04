@@ -27,20 +27,18 @@ function validateXlsxMagicBytes(buffer) {
 
 // Memvalidasi batasan dimensi struktur lembar kerja (jumlah sheet, baris, dan kolom)
 function validateWorkbookShape(workbook) {
-  const sheetNames = workbook.SheetNames || [];
+  const sheetNames = workbook?.SheetNames || [];
 
   if (sheetNames.length > MAX_SHEETS) {
     return `Workbook memiliki terlalu banyak sheet (${sheetNames.length}). Maksimum: ${MAX_SHEETS}`;
   }
 
   for (const sheetName of sheetNames) {
-    const ws = workbook.Sheets[sheetName];
-    if (!ws || !ws['!ref']) continue;
+    const ws = workbook?.Sheets?.[sheetName];
+    if (!ws) continue;
 
-    const XLSX = require('xlsx');
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    const rowCount = range.e.r;
-    const colCount = range.e.c + 1;
+    const rowCount = ws.rowCount || 0;
+    const colCount = ws.columnCount || 0;
 
     if (rowCount > MAX_ROWS_PER_SHEET) {
       return `Sheet "${sheetName}" melebihi batas maksimum baris (${rowCount} > ${MAX_ROWS_PER_SHEET})`;

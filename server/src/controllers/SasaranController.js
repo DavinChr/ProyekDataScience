@@ -52,10 +52,12 @@ const update = handle(async (req, res) => {
     nama, alamat, latitude, longitude, jumlahporsi,
     id_sppg, id_kelurahan, isactive, tanggal_pemberian,
   }, {
+    userRole: req.userRole,
     userId: req.userId,
     ip_address: req.ip || req.headers['x-forwarded-for'] || null,
   });
 
+  if (result.forbidden) return res.status(403).json(result.forbidden);
   if (result.notFound) return res.status(404).json({ error: 'Sasaran tidak ditemukan' });
   res.json(result.data);
 });

@@ -7,7 +7,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const router            = require('express').Router();
 const BackupController  = require('../controllers/BackupController');
-const { requireAdminOnly, requireSuperAdminOnly } = require('../middleware/authenticate');
+const { requireAdminOnly, requireSuperAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
+
+router.use(requirePasswordSetup);
 
 router.post('/backup/create',   requireAdminOnly,       BackupController.createSnapshot);
 router.get('/backup/list',      requireAdminOnly,       BackupController.listSnapshots);

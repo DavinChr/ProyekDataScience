@@ -80,6 +80,15 @@ async function update(id, { nama, alamat, latitude, longitude, jumlahporsi, id_s
   return result.rows[0] || null;
 }
 
+// Mengambil satu data sasaran sekolah berdasarkan ID
+async function findById(id) {
+  const result = await pool.query(
+    'SELECT * FROM sasaran WHERE id_sasaran = $1 AND datedeleted IS NULL',
+    [parseInt(id)]
+  );
+  return result.rows[0] || null;
+}
+
 // Menghapus lunak (soft-delete) data sasaran sekolah
 async function softDelete(id) {
   await pool.query(
@@ -151,5 +160,5 @@ async function bulkSoftDelete(ids) {
   return { deleted: result.rowCount, ids: result.rows.map(r => r.id_sasaran) };
 }
 
-module.exports = { findAll, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
+module.exports = { findAll, findById, findDuplicate, create, update, softDelete, findAllForExport, upsertBatch, bulkSoftDelete };
 

@@ -51,7 +51,7 @@ async function importFromXlsx(fileBuffer, userId = null, filename = 'unknown', i
   }
 
   // 2. Parse workbook dan periksa batas ukuran shape
-  const workbook = readExcelBuffer(fileBuffer);
+  const workbook = await readExcelBuffer(fileBuffer);
   const shapeErr = validateWorkbookShape(workbook);
   if (shapeErr) {
     throw Object.assign(new Error(shapeErr), { statusCode: 400 });

@@ -2,7 +2,7 @@
 const router                    = require('express').Router();
 const LocationController        = require('../controllers/LocationController');
 const LocationMutationController = require('../controllers/LocationMutationController');
-const { requirePermission }     = require('../middleware/authenticate');
+const { requirePermission, requireMasterDataMutationAuth, requirePasswordSetup } = require('../middleware/authenticate');
 
 // ── GET (semua role) ─────────────────────────────────────────────────────────
 router.get('/kecamatan',  LocationController.getKecamatan);
@@ -12,18 +12,18 @@ router.get('/buruan-sae', LocationController.getBuruanSae);
 router.get('/koperasi',   LocationController.getKoperasi);
 
 // ── Koperasi CRUD ─────────────────────────────────────────────────────────────
-router.post('/koperasi',        requirePermission('create'), LocationMutationController.createKoperasi);
-router.put('/koperasi/:id',     requirePermission('update'), LocationMutationController.updateKoperasi);
-router.delete('/koperasi/:id',  requirePermission('delete'), LocationMutationController.deleteKoperasi);
+router.post('/koperasi',        requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('create'), LocationMutationController.createKoperasi);
+router.put('/koperasi/:id',     requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('update'), LocationMutationController.updateKoperasi);
+router.delete('/koperasi/:id',  requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('delete'), LocationMutationController.deleteKoperasi);
 
 // ── Pasar CRUD ────────────────────────────────────────────────────────────────
-router.post('/pasar',        requirePermission('create'), LocationMutationController.createPasar);
-router.put('/pasar/:id',     requirePermission('update'), LocationMutationController.updatePasar);
-router.delete('/pasar/:id',  requirePermission('delete'), LocationMutationController.deletePasar);
+router.post('/pasar',        requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('create'), LocationMutationController.createPasar);
+router.put('/pasar/:id',     requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('update'), LocationMutationController.updatePasar);
+router.delete('/pasar/:id',  requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('delete'), LocationMutationController.deletePasar);
 
 // ── Buruan SAE CRUD ───────────────────────────────────────────────────────────
-router.post('/buruan-sae',        requirePermission('create'), LocationMutationController.createBuruanSae);
-router.put('/buruan-sae/:id',     requirePermission('update'), LocationMutationController.updateBuruanSae);
-router.delete('/buruan-sae/:id',  requirePermission('delete'), LocationMutationController.deleteBuruanSae);
+router.post('/buruan-sae',        requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('create'), LocationMutationController.createBuruanSae);
+router.put('/buruan-sae/:id',     requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('update'), LocationMutationController.updateBuruanSae);
+router.delete('/buruan-sae/:id',  requireMasterDataMutationAuth, requirePasswordSetup, requirePermission('delete'), LocationMutationController.deleteBuruanSae);
 
 module.exports = router;

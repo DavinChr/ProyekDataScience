@@ -2,17 +2,8 @@
 // Mengatur styling tabel, perataan teks/angka, pewarnaan header, garis batas, dan baris total otomatis
 
 const ExcelJS = require('exceljs');
-const XLSX = require('xlsx');
 const { sanitizeCoord } = require('../../utils/coordHelper');
-
-// Pembaca buffer Excel dasar
-function readExcelBuffer(buffer) {
-  return XLSX.read(buffer, { type: 'buffer' });
-}
-
-function sheetToJson(ws, defval = null) {
-  return XLSX.utils.sheet_to_json(ws, { defval });
-}
+const { readExcelBuffer, sheetToJson } = require('./reader');
 
 // Menghitung jarak garis lurus (haversine) dalam satuan kilometer antara dua titik koordinat
 function haversine(lat1, lon1, lat2, lon2) {
