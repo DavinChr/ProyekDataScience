@@ -1,0 +1,452 @@
+## Ringkasan Eksekutif Audit Keamanan
+
+Audit statis menyeluruh dilakukan terhadap basis kode website MBG (Node.js, Express, PostgreSQL via `pg`, React/Vite, ExcelJS/XLSX). Tidak ada perubahan kode atau pengujian destruktif yang dilakukan.
+
+Ditemukan **17 temuan keamanan** yang terbagi dalam tingkat keparahan:
+- **CRITICAL**: 3 temuan (Credential leak di repo, Unauthenticated Password Change IDOR, Permissive CORS Wildcard Reflection + Credentials)
+- **HIGH**: 5 temuan (Refresh Token storage & no-rotation, IDOR/BAC mutasi data, Vulnerable SheetJS/xlsx, Hardcoded docker-compose secrets & DB port exposure, Dead middleware `requirePasswordSetup`)
+- **MEDIUM**: 5 temuan (Dynamic SQL interpolation, Formula Injection Excel export, DB error disclosure, Ketiadaan audit log mutasi, DoS pre-validation import)
+- **LOW / INFORMATIONAL**: 4 temuan (Unpinned CDN script tanpa SRI, Docker root execution, Legacy unsalted SHA-256, Over-permissive data export)
+
+---
+
+## Matriks Temuan Berdasarkan 21 Kategori
+
+| No | Kategori Keamanan | Status Audit | Tingkat Keparahan Teridentifikasi |
+|---|---|---|---|
+| 1 | SQL Injection (SQLi) | VULNERABLE | MEDIUM |
+| 2 | Broken Authentication & Session Management | VULNERABLE | CRITICAL / HIGH |
+| 3 | Sensitive Data Exposure & Credential Leaking | VULNERABLE | CRITICAL |
+| 4 | XML External Entity (XXE) / File Parsing Injection | VULNERABLE | HIGH / MEDIUM |
+| 5 | Broken Access Control (BAC) & IDOR | VULNERABLE | CRITICAL / HIGH |
+| 6 | Security Misconfiguration | VULNERABLE | CRITICAL / HIGH |
+| 7 | Cross-Site Scripting (XSS) | SECURE (DOM) / VULN (Supply) | LOW |
+| 8 | Insecure Deserialization / Prototype Pollution | VULNERABLE | HIGH |
+| 9 | Using Components with Known Vulnerabilities | VULNERABLE | HIGH |
+| 10 | Insufficient Logging & Monitoring | VULNERABLE | MEDIUM |
+| 11 | Server-Side Request Forgery (SSRF) | NOT APPLICABLE | NIL (No outbound HTTP) |
+| 12 | Denial of Service (DoS / ReDoS / Resource Exhaustion) | VULNERABLE | HIGH / MEDIUM |
+| 13 | File Upload & Path Traversal Vulnerabilities | VULNERABLE | MEDIUM |
+| 14 | CORS & CSRF Vulnerabilities | VULNERABLE | CRITICAL / HIGH |
+| 15 | Rate Limiting & Brute Force Protection | VULNERABLE | MEDIUM |
+| 16 | Secret Management & Environment Variables | VULNERABLE | CRITICAL / HIGH |
+| 17 | Business Logic Flaws | VULNERABLE | HIGH |
+| 18 | Information Disclosure (Error Handling & Headers) | VULNERABLE | MEDIUM |
+| 19 | Dependency Supply Chain Security | VULNERABLE | HIGH |
+| 20 | Docker & Deployment Security | VULNERABLE | HIGH / MEDIUM |
+| 21 | Frontend Security (Client-side & Storage) | VULNERABLE | HIGH |
+
+---
+
+## Rincian Temuan Kerentanan
+
+---
+
+### [CRITICAL-01] Hardcoded Kredensial Database Supabase Langsung di Repositori
+- **Kategori**: 3 (Sensitive Data Exposure), 16 (Secret Management)
+- **File**: `server/scripts/sync_from_supabase.js:8, 15`
+- **Kode Rentan**:
+```javascript
+const SUPABASE_URL = 'postgresql://postgres.ncygdbufrsfbjhrgboiv:[REDACTED_PASSWORD]@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres';
+// ...
+password: process.env.DB_PASSWORD || '8myq8qLxK5BbNQlKknU7lFliiw3th3Mi',
+```
+- **Mekanisme**: String koneksi PostgreSQL Supabase production lengkap dengan username `postgres.ncygdbufrsfbjhrgboiv` dan password aktif tertulis eksplisit dalam kode sumber terkomit ke Git.
+- **Dampak**: Penyerang dengan akses baca ke repositori dapat langsung menyambung ke cluster basis data Supabase, membaca seluruh data MBG, menghapus tabel (`DROP/TRUNCATE`), atau mengeksekusi operasi basis data sewenang-wenang.
+- **Rekomendasi Remediasi**:
+  1. Revoke dan ganti segera password basis data pada Supabase Dashboard.
+  2. Hapus file `sync_from_supabase.js` dari repositori atau ganti dengan pembacaan dari `process.env.SUPABASE_URL`.
+  3. Gunakan `git-filter-repo` atau BFG Repo-Cleaner untuk membersihkan commit history Git.
+
+---
+
+### [CRITICAL-02] Broken Access Control & IDOR pada Endpoint Ubah Password
+- **Kategori**: 2 (Authentication), 5 (Access Control), 17 (Business Logic)
+- **File**: `server/src/routes/auth.routes.js:10-11`, `server/src/controllers/AuthController.js:39-46`
+- **Kode Rentan**:
+```javascript
+// server/src/routes/auth.routes.js
+// POST /api/auth/change-password
+router.post('/change-password', authLimiter, AuthController.changePassword);
+```
+```javascript
+// server/src/controllers/AuthController.js
+const changePassword = handle(async (req, res) => {
+  const { userId, newPassword, oldPassword } = req.body;
+  if (!userId || !newPassword || !oldPassword) return res.status(400).json({ error: 'Data tidak lengkap. oldPassword wajib disertakan.' });
+
+  const result = await AuthService.changePassword(userId, newPassword, oldPassword);
+  // ...
+});
+```
+- **Mekanisme**: Rute `POST /api/auth/change-password` tidak dilindungi middleware `requireAuth`. Parameter `userId` diambil mentah dari `req.body.userId`. Tidak ada verifikasi token JWT atau validasi kepemilikan sesi.
+- **Dampak**: Pengguna publik tanpa login dapat mengganti kata sandi target pengguna manapun jika mengetahui kata sandi lama (misal: kata sandi bawaan `changepass123` untuk akun baru). Mengakibatkan Full Account Takeover.
+- **Rekomendasi Remediasi**:
+  1. Pasang `requireAuth` pada endpoint `/change-password` dan ambil ID pengguna secara ketat dari `req.userId` (hasil dekode token JWT), bukan dari `req.body.userId`.
+  2. Untuk alur `is_first_login`, terbitkan *temporary single-use setup token* khusus yang di-bind ke ID akun tersebut.
+
+---
+
+### [CRITICAL-03] CORS Wildcard Reflection dengan `Access-Control-Allow-Credentials: true`
+- **Kategori**: 6 (Misconfiguration), 14 (CORS & CSRF)
+- **File**: `server/src/config/cors.js:16-23, 40`, `docker-compose.yml:45`
+- **Kode Rentan**:
+```javascript
+// server/src/config/cors.js
+if (ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.includes('*')) {
+  return callback(null, true);
+}
+
+// Regex bypass:
+if (/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung([a-zA-Z0-9-]*)\.pages\.dev$/.test(origin)) {
+  return callback(null, true);
+}
+// ...
+credentials: true
+```
+```yaml
+# docker-compose.yml
+ALLOWED_ORIGINS: "*"
+```
+- **Mekanisme**:
+  1. `docker-compose.yml` menyetel `ALLOWED_ORIGINS: "*"`. Modul `cors` Express akan memantulkan (*reflect*) header `Origin` apapun yang dikirim client sembari menyetel header `Access-Control-Allow-Credentials: true`.
+  2. Regular expression regex pada `pages.dev` tidak mengunci pemisah domain: `mbg-bandung([a-zA-Z0-9-]*)` mencocokkan origin pihak ketiga seperti `https://mbg-bandung-evil.pages.dev`.
+- **Dampak**: Situs web penyerang dapat mengeksekusi request lintas domain terotentikasi (CORS credential theft) dan mencuri respon API serta cookie sesi pengguna.
+- **Rekomendasi Remediasi**:
+  1. Larang nilai `*` saat `credentials: true`.
+  2. Batasi origin strictly pada domain terverifikasi.
+  3. Perbaiki regex origin Cloudflare Pages: `/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung\.pages\.dev$/`.
+
+---
+
+### [HIGH-01] Refresh Token Dikirim di Response Body, Disimpan di LocalStorage, Tanpa Rotasi
+- **Kategori**: 2 (Authentication), 21 (Frontend Security)
+- **File**:
+  - `server/src/controllers/AuthController.js:31-35, 50`
+  - `server/src/services/AuthService.js:47, 74-98, 101-105`
+  - `src/context/AuthContext.jsx:81`
+  - `src/api/apiClient.js:65-74`
+- **Kode Rentan**:
+```javascript
+// server/src/controllers/AuthController.js
+res.json({
+  accessToken: result.accessToken,
+  refreshToken: result.refreshToken, // Dikirim ke body JSON
+  user: result.user
+});
+```
+```javascript
+// src/context/AuthContext.jsx
+if (data.refreshToken) localStorage.setItem('mbg_refresh_token', data.refreshToken);
+```
+```javascript
+// server/src/services/AuthService.js
+async function logout(jti, expTimestamp) {
+  const expiresAt = new Date(expTimestamp * 1000);
+  await AuthRepo.blacklistToken(jti, expiresAt); // Hanya blacklist jti Access Token!
+  return { success: true };
+}
+```
+- **Mekanisme**:
+  1. Backend mengirim `refreshToken` ke body JSON selain via cookie `HttpOnly`.
+  2. Frontend menyimpannya ke `localStorage`. Tujuan perlindungan cookie `HttpOnly` terhadap XSS menjadi hancur.
+  3. Tidak ada Refresh Token Rotation (RTR). Token yang sama dapat dipakai berulang selama 7 hari.
+  4. Logout hanya memasukkan JTI Access Token ke blacklist. Refresh token tidak memiliki JTI dan tidak dicabut di basis data. Refresh token yang dicuri tetap aktif menerbitkan Access Token baru selama 7 hari penuh.
+  5. Masa berlaku Access Token terlalu panjang (24 jam).
+- **Dampak**: Session hijacking persisten; pencurian token dari `localStorage` memungkinkan penyerang mempertahankan akses penuh meskipun korban sudah menekan tombol logout.
+- **Rekomendasi Remediasi**:
+  1. Hapus pengiriman `refreshToken` dari JSON response body; gunakan exclusively `HttpOnly`, `Secure`, `SameSite=Strict` cookie.
+  2. Terapkan Refresh Token Rotation (terbitkan refresh token baru tiap `/refresh`, batalkan token lama).
+  3. Simpan hash refresh token aktif di basis data untuk pembatalan instan saat logout atau password reset.
+  4. Turunkan masa aktif Access Token ke 15–30 menit.
+
+---
+
+### [HIGH-02] Broken Access Control & IDOR pada Mutasi Sasaran dan Pelanggaran Matriks Role Editor
+- **Kategori**: 5 (Broken Access Control), 17 (Business Logic)
+- **File**:
+  - `server/src/routes/sppg.routes.js:14`
+  - `server/src/routes/sasaran.routes.js:8, 12`
+  - `server/src/services/SasaranService.js:41-45`
+  - `server/src/constants/permissions.js:11-12`
+- **Kode Rentan**:
+```javascript
+// server/src/services/SasaranService.js
+async function updateSasaran(id, patch) {
+  const row = await SasaranRepo.update(id, patch); // Tidak ada verifikasi kepemilikan SPPG!
+  if (!row) return { notFound: true };
+  return { data: row };
+}
+```
+```javascript
+// server/src/constants/permissions.js
+const ROLE_PERMISSIONS = {
+  'Admin':        { create: true,  read: true,  update: true,  delete: true  },
+  'Super Admin':  { create: true,  read: true,  update: true,  delete: true  },
+  'Editor':       { create: true,  read: true,  update: true,  delete: true  }, // Editor bisa delete!
+  'Kepala SPPG':  { create: false, read: true,  update: true,  delete: false },
+};
+```
+- **Mekanisme**:
+  1. `SPPGService.updateSPPG` memiliki validasi kepemilikan unit SPPG untuk role `Kepala SPPG`, namun `SasaranService.updateSasaran` TIDAK MEMILIKI validasi kepemilikan apapun.
+  2. Seorang `Kepala SPPG` (yang memiliki hak `update: true`) dapat memodifikasi data sekolah sasaran manapun di kota Bandung, mengubah jumlah porsi, atau memindahkan relasi sekolah ke SPPG lain via `PUT /api/sasaran/:id`.
+  3. Role `Editor` pada matriks `ROLE_PERMISSIONS` diberikan hak `delete: true`, bertentangan langsung dengan dokumen teknis dan skenario UAT ("Editor: Create + Update tanpa delete").
+  4. Role `Kepala SPPG` memiliki hak `update: true` umum yang memungkinkannya mengedit entitas Koperasi, Pasar, dan Buruan SAE di `LocationMutationController`.
+- **Dampak**: Manipulasi data antar unit SPPG (IDOR horizontal), manipulasi master logistik oleh pihak non-otoritas, dan penghapusan data sepihak oleh role Editor.
+- **Rekomendasi Remediasi**:
+  1. Tambahkan pengecekan kepemilikan SPPG pada `SasaranService.updateSasaran` (pastikan `sasaran.id_sppg` berada di bawah wewenang user).
+  2. Ubah `ROLE_PERMISSIONS['Editor'].delete` menjadi `false`.
+  3. Pisahkan permission granular per domain (misal: `sasaran:update`, `sppg:update`, `lokasi:update`) alih-alih aksi CRUD generik.
+
+---
+
+### [HIGH-03] Dependensi Rentan: Prototype Pollution & ReDoS pada Pustaka `xlsx` (SheetJS)
+- **Kategori**: 8 (Insecure Deserialization), 9 (Known Vulnerabilities), 12 (DoS), 19 (Supply Chain)
+- **File**: `package.json:26`, `server/package.json:32`, `server/src/lib/excel/reader.js:8-14`
+- **Kode Rentan**:
+```json
+// server/package.json
+"xlsx": "^0.18.5"
+```
+- **Mekanisme**: Versi `xlsx` 0.18.5 memiliki kerentanan publik tercatat pada GitHub Advisory Database:
+  - **GHSA-4r6h-8v6p-xvw6** (CVE-2023-30533): Prototype Pollution via parsing craft sheet file (CVSS 7.8).
+  - **GHSA-5pgg-2g8v-p4x9** (CVE-2024-22363): Regular Expression Denial of Service (ReDoS) (CVSS 7.5).
+  NPM audit mencatat bahwa versi 0.18.5 tidak lagi dipelihara pada registry npm publik standar.
+- **Dampak**: Berkas Excel impor yang dimanipulasi dapat membekukan event loop Node.js atau memanipulasi properti global prototype server.
+- **Rekomendasi Remediasi**:
+  1. Migrasikan seluruh pipeline pembacaan file Excel di backend dari pustaka `xlsx` ke pustaka `exceljs` yang sudah terpasang di proyek (`exceljs: ^4.4.0`).
+  2. Hapus dependensi `xlsx` dari `server/package.json` dan root `package.json`.
+
+---
+
+### [HIGH-04] Hardcoded Default Secrets pada `docker-compose.yml` & Eksposur Port Basis Data Publik
+- **Kategori**: 3 (Sensitive Data Exposure), 6 (Misconfiguration), 16 (Secrets), 20 (Docker)
+- **File**: `docker-compose.yml:8-14, 41-45`
+- **Kode Rentan**:
+```yaml
+db:
+  ports:
+    - "${DB_EXTERNAL_PORT:-5432}:5432"
+  environment:
+    POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
+
+backend:
+  environment:
+    JWT_SECRET: ${JWT_SECRET:-kuncirahasiajwtprodsbandung2026sangatrahasia}
+    JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-kuncirahasiasrefreshjwtprodsbandung2026}
+    API_KEY_HMAC_SECRET: ${API_KEY_HMAC_SECRET:-kuncirahasiaapikeymbgsangatamansekali}
+```
+- **Mekanisme**: `docker-compose.yml` menetapkan fallback default kunci rahasia kriptografis dan kata sandi basis data di dalam repositori. Port 5432 basis data PostgreSQL dipetakan ke host antarmuka luar `0.0.0.0`.
+- **Dampak**: Jika container dijalankan di server tanpa file `.env` kustom, penyerang dapat langsung memalsukan token JWT Admin (menggunakan fallback `JWT_SECRET`), memalsukan API Key HMAC, dan membobol database PostgreSQL port 5432 dengan password default `postgres123`.
+- **Rekomendasi Remediasi**:
+  1. Hapus nilai fallback default di `docker-compose.yml`. Gunakan sintaks mandatory: `${JWT_SECRET:?JWT_SECRET wajib disetel}`.
+  2. Hapus `ports` pada service `db` agar port 5432 hanya dapat diakses melalui internal Docker network `mbg_network`.
+
+---
+
+### [HIGH-05] Dead Security Control: Middleware `requirePasswordSetup` Tidak Pernah Dipasang
+- **Kategori**: 2 (Authentication), 17 (Business Logic)
+- **File**: `server/src/middleware/requirePasswordSetup.js`, `server/src/routes/*.js`
+- **Kode Rentan**:
+```javascript
+// server/src/middleware/requirePasswordSetup.js
+async function requirePasswordSetup(req, res, next) {
+  if (user.is_first_login) {
+    return res.status(403).json({ error: 'Anda harus mengganti password sebelum mengakses fitur ini.' });
+  }
+  next();
+}
+```
+- **Mekanisme**: Middleware `requirePasswordSetup` dibuat dan didokumentasikan di seluruh manual arsitektur sebagai penegak ganti password saat login pertama. Namun, tidak ada satu rute pun di dalam folder `server/src/routes/` atau `server/app.js` yang mengimpor atau mengeksekusi middleware ini.
+- **Dampak**: Akun baru dengan flag `is_first_login = true` dapat mengeksekusi request ke endpoint terproteksi tanpa mengganti kata sandi bawaannya jika memiliki token valid atau bypass endpoint.
+- **Rekomendasi Remediasi**:
+  1. Pasang middleware `requirePasswordSetup` secara global di `app.js` setelah `requireAuth` atau daftarkan pada rute aplikasi.
+
+---
+
+### [MEDIUM-01] Dynamic String Interpolation pada Kueri SQL Basis Data
+- **Kategori**: 1 (SQL Injection)
+- **File**:
+  - `server/src/repositories/SasaranRepository.js:11`
+  - `server/src/services/BackupService.js:158-175`
+- **Kode Rentan**:
+```javascript
+// server/src/repositories/SasaranRepository.js
+if (id_sppg) whereClause += ` AND sa.id_sppg = ${parseInt(id_sppg)}`;
+```
+```javascript
+// server/src/services/BackupService.js
+const keys = Object.keys(row).filter(k => k !== 'statuschangedat');
+const cols = keys.join(', ');
+const updateSet = keys.map(k => `k=EXCLUDED.{k}`).join(', ');
+await client.query(`INSERT INTO entity.name({cols}) VALUES (${params}) ON CONFLICT ... DO UPDATE SET ${updateSet}`);
+```
+- **Mekanisme**:
+  1. Pada `SasaranRepository.js`, parameter query diinterpolasi melalui template string `${parseInt(id_sppg)}`. Jika input bernilai non-numerik, ekspresi menghasilkan `NaN` yang memicu error SQL syntax `column "nan" does not exist` (500 internal server error).
+  2. Pada `BackupService.js`, nama-nama kolom pada statement `INSERT` dan `DO UPDATE SET` diambil dinamis dari `Object.keys(row)` tanpa escaping identifier (`quote_ident` atau whitelist kolom).
+- **Dampak**: Denial of service via crash error SQL, serta risiko manipulasi identifier kueri jika struktur backup dimodifikasi.
+- **Rekomendasi Remediasi**:
+  1. Ubah query `SasaranRepository` menggunakan parameterized query (`sa.id_sppg = $X`).
+  2. Gunakan whitelist schema kolom tabel saat proses restore data di `BackupService`.
+
+---
+
+### [MEDIUM-02] Formula Injection (CSV / Excel Injection) pada Fitur Ekspor Data XLSX
+- **Kategori**: 4 (File Parsing Injection), 13 (File Processing)
+- **File**: `server/src/lib/excel/excel.js:99-135, 220-240`
+- **Mekanisme**: Seluruh data teks (nama SPPG, nama sasaran, alamat, nama kepala) yang disimpan di database langsung ditulis ke dalam sel lembar kerja ExcelJS tanpa sanitasi karakter awalan formula (`=`, `+`, `-`, `@`, `\t`, `\r`).
+- **Dampak**: Jika penyerang memasukkan input berbahaya (misal nama SPPG `=cmd|' /C calc'!A0`), saat admin mengunduh laporan via `/api/export/xlsx` dan membukanya di Microsoft Excel, payload formula dapat tereksekusi di workstation admin.
+- **Rekomendasi Remediasi**:
+  1. Lakukan sanitasi pada setiap field teks sebelum diekspor ke Excel: jika diawali karakter `=`, `+`, `-`, atau `@`, sisipkan tanda kutip tunggal `'` di depannya.
+
+---
+
+### [MEDIUM-03] Information Disclosure: Kebocoran Detail Driver Basis Data & API Metadata
+- **Kategori**: 18 (Information Disclosure)
+- **File**: `server/src/controllers/ImportControllerV2.js:20-23`, `server/app.js:108-114`, `server/src/database/connection.js:10-15`
+- **Kode Rentan**:
+```javascript
+// server/src/controllers/ImportControllerV2.js
+res.status(400).json({
+  error: `Gagal memproses impor: ${error.message}`,
+  detail: error.detail || null,
+  code: error.code || null
+});
+```
+```javascript
+// server/src/database/connection.js
+ssl: process.env.DB_CA_CERT ? ... : { rejectUnauthorized: false }
+```
+- **Mekanisme**:
+  1. `ImportControllerV2` mengembalikan `error.detail` dan kode internal PostgreSQL ke respon HTTP klien.
+  2. Endpoint `/api/version` terbuka untuk publik tanpa otentikasi dan membocorkan versi framework dan variabel `NODE_ENV`.
+  3. Koneksi database PostgreSQL mengaktifkan `rejectUnauthorized: false` secara default, mematikan validasi sertifikat TLS server database.
+- **Dampak**: Reconnaissance informasi struktur tabel/constraint database bagi penyerang; risiko serangan Man-in-the-Middle (MitM) pada komunikasi backend ke basis data cloud.
+- **Rekomendasi Remediasi**:
+  1. Hapus `error.detail` dan `error.code` pada respon produksi; catat hanya di log server.
+  2. Lindungi rute `/api/version` atau batasi informasi yang diekspos.
+  3. Konfigurasi verifikasi sertifikat CA database (`rejectUnauthorized: true`).
+
+---
+
+### [MEDIUM-04] Ketiadaan Jejak Audit Log pada Seluruh Operasi Mutasi Data Utama (CRUD)
+- **Kategori**: 10 (Logging & Monitoring)
+- **File**:
+  - `server/src/controllers/SPPGController.js`
+  - `server/src/controllers/SasaranController.js`
+  - `server/src/controllers/LocationMutationController.js`
+  - `server/src/controllers/UserController.js`
+- **Mekanisme**: Tabel `audit_logs` dan modul `AuditLogRepository` telah dibuat di sistem. Namun, controller untuk `SPPG`, `Sasaran`, `Koperasi`, `Pasar`, `Buruan SAE`, serta manajemen user (`resetPassword`, `toggleActive`, `createUser`) sama sekali tidak memanggil `AuditLog.createLog`.
+- **Dampak**: Penghapusan data, perubahan porsi makanan, manipulasi titik lokasi dapur SPPG, atau reset password oleh admin tidak tercatat dalam riwayat audit. Pelanggaran kepatuhan non-repudiation dan kegagalan investigasi insiden.
+- **Rekomendasi Remediasi**:
+  1. Panggil `AuditLog.createLog` di dalam controller atau service layer pada setiap operasi mutasi (Create, Update, Delete, Bulk Delete, Reset Password).
+
+---
+
+### [MEDIUM-05] Potensi Denial of Service (Resource Exhaustion) via Pre-Validation Parsing Excel
+- **Kategori**: 12 (Denial of Service), 13 (File Upload)
+- **File**: `server/src/services/import/ImportService.js:54-58`
+- **Kode Rentan**:
+```javascript
+// server/src/services/import/ImportService.js
+// 2. Parse workbook dan periksa batas ukuran shape
+const workbook = readExcelBuffer(fileBuffer); // Parsing file terjadi DI AWAL
+const shapeErr = validateWorkbookShape(workbook); // Validasi shape baru dijalankan setelah parsing selesai
+```
+- **Mekanisme**: Pustaka `readExcelBuffer(fileBuffer)` mem-parse keseluruhan file XML/ZIP Excel ke dalam memori proses Node.js sebelum fungsi `validateWorkbookShape` memeriksa batas sheet, baris, dan kolom.
+- **Dampak**: Penyerang terotentikasi dapat mengunggah file zip bomb / decompress expansion payload dalam batas 15MB yang membengkak di RAM menjadi gigabytes saat proses unzipping/parsing, memicu Out-of-Memory (OOM crash).
+- **Rekomendasi Remediasi**:
+  1. Lakukan pembacaan streaming berbasis SAX parser (`exceljs.stream.reader`) atau batasi uncompressed size limit sebelum parsing penuh.
+
+---
+
+### [LOW-01] Dependensi Script Eksternal Tailwind CDN Tanpa Subresource Integrity (SRI)
+- **Kategori**: 7 (XSS), 19 (Supply Chain), 21 (Frontend Security)
+- **File**: `index.html:53`
+- **Kode Rentan**:
+```html
+<script src="https://cdn.tailwindcss.com"></script>
+```
+- **Mekanisme**: Script JIT compiler Tailwind dimuat langsung dari CDN pihak ketiga tanpa atribut `integrity="sha384-..."` dan `crossorigin="anonymous"`. Jika CDN atau DNS dibajak, kode JavaScript berbahaya dapat dieksekusi di browser seluruh pengunjung dashboard.
+- **Dampak**: Potensi XSS supply chain attack pada seluruh pengunjung dashboard.
+- **Rekomendasi Remediasi**:
+  1. Hapus tag script CDN; gunakan pre-compiled CSS build Tailwind yang sudah terpasang melalui Vite/PostCSS di `src/index.css`.
+
+---
+
+### [LOW-02] Eksekusi Kontainer Docker Menggunakan Hak Akses Root
+- **Kategori**: 20 (Docker & Deployment Security)
+- **File**: `Dockerfile:2`, `server/Dockerfile:2`
+- **Kode Rentan**:
+```dockerfile
+FROM node:latest
+WORKDIR /app
+COPY . .
+# Tidak ada direktif USER node
+```
+- **Mekanisme**: Container frontend dan backend berjalan di bawah user root default.
+- **Dampak**: Jika terjadi Remote Code Execution (RCE) di dalam runtime Node.js, penyerang langsung memiliki hak istimewa root di dalam container, mempermudah pelarian container (container escape).
+- **Rekomendasi Remediasi**:
+  1. Tambahkan instruksi `USER node` sebelum menjalankan `CMD` pada Dockerfile backend dan unprivileged user pada Nginx.
+
+---
+
+### [LOW-03] Penggunaan Algoritma Hashing Legacy Unsalted SHA-256 untuk Kata Sandi
+- **Kategori**: 2 (Authentication), 3 (Credential Exposure)
+- **File**: `server/src/services/AuthService.js:10-18`, `server/src/lib/crypto/hash.js:6`
+- **Kode Rentan**:
+```javascript
+async function verifyPassword(plaintext, stored) {
+  const sha256Hash = sha256(plaintext);
+  if (stored === sha256Hash) return true; // Unsalted SHA-256 comparison
+  try {
+    return await compare(plaintext, stored);
+  } catch (_) { ... }
+}
+```
+- **Mekanisme**: Sistem masih memelihara mekanisme verifikasi password legacy unsalted SHA-256. Fungsi seed dan beberapa data lama menyimpan hash mentah SHA-256 tanpa salt.
+- **Dampak**: Hash SHA-256 tanpa salt dapat dipecahkan dalam hitungan detik menggunakan rainbow tables atau GPU cracking modern jika database bocor.
+- **Rekomendasi Remediasi**:
+  1. Hapus dukungan SHA-256; migrasikan seluruh akun legacy ke Bcrypt (cost factor minimal 12) atau Argon2id.
+
+---
+
+### [LOW-04] Endpoint Ekspor Data PII Kontak SPPG Tanpa Pembatasan Role Khusus
+- **Kategori**: 3 (Sensitive Data Exposure), 5 (Access Control)
+- **File**: `server/src/routes/importExport.routes.js:23`, `server/src/repositories/LocationRepository.js:159-180`
+- **Kode Rentan**:
+```javascript
+// server/src/routes/importExport.routes.js
+router.get('/export/xlsx', requireAuth, ctrl.exportXlsx);
+```
+- **Mekanisme**: Endpoint `/export/xlsx` hanya diverifikasi dengan `requireAuth`. Akun dengan role terendah (`Guest`) dapat mengunduh berkas Excel yang memuat seluruh nomor handphone pribadi dan email kepala SPPG se-Kota Bandung.
+- **Dampak**: Kebocoran data pribadi (PII) pengelola unit SPPG ke pihak non-otoritas internal.
+- **Rekomendasi Remediasi**:
+  1. Batasi rute `/export/xlsx` menggunakan `requirePermission('export')` atau `requireAdminOnly`.
+
+---
+
+## Roadmap Remediasi Bertahap (Prioritas Eksekusi)
+
+Pelaksanaan perbaikan disarankan dilakukan berdasarkan urutan fase berikut:
+
+### Fase 1 — Kritis (Mitigasi Segera / 24-48 Jam)
+1. **Ganti Kredensial Database**: Putar password database Supabase segera. Hapus file `sync_from_supabase.js` dari repositori atau amankan dengan variabel environment.
+2. **Kunci Endpoint `/api/auth/change-password`**: Tambahkan middleware `requireAuth`, hilangkan pembacaan `userId` dari body, bind pergantian password ke `req.userId`.
+3. **Koreksi CORS & Docker Compose**: Hapus `*` dari `ALLOWED_ORIGINS` di `docker-compose.yml`, perbaiki regex origin di `cors.js`, dan hapus port database publik `5432:5432` dari host exposure.
+4. **Hapus Hardcoded Secrets**: Ganti nilai fallback default `JWT_SECRET`, `JWT_REFRESH_SECRET`, dan `API_KEY_HMAC_SECRET` dengan penegakan error jika variabel env tidak diatur.
+
+### Fase 2 — Tinggi (Siklus Rilis Berikutnya / 1 Minggu)
+1. **Perbaiki Siklus Hidup Token**: Hapus `refreshToken` dari body JSON dan `localStorage`. Terapkan Refresh Token Rotation, simpan hash refresh token di DB, dan tambahkan mekanisme revokasi saat logout.
+2. **Perbaiki Matriks RBAC & IDOR**:
+   - Pasang validasi kepemilikan SPPG pada `SasaranService.updateSasaran`.
+   - Ubah `ROLE_PERMISSIONS['Editor'].delete` menjadi `false`.
+   - Pasang middleware `requirePasswordSetup` pada rute aplikasi.
+3. **Remediasi SheetJS (`xlsx`)**: Hapus dependensi `xlsx` yang rentan, alihkan seluruh parsing Excel ke `exceljs`.
+
+### Fase 3 — Sedang & Pengerasan (Hardening / 2 Minggu)
+1. **Audit Logging Penuh**: Integrasikan `AuditLog.createLog` ke seluruh endpoint mutasi (SPPG, Sasaran, Lokasi, User Management).
+2. **Sanitasi Formula Excel**: Pasang pengaman tanda kutip `'` pada seluruh ekspor sel teks di `excel.js`.
+3. **Information Disclosure & Container Hardening**: Sembunyikan detail SQL di `ImportControllerV2`, aktifkan validasi SSL DB `rejectUnauthorized: true`, dan jalankan container Docker di bawah non-root user (`USER node`).
+
+

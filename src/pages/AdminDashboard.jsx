@@ -71,20 +71,66 @@ function validateSekolah(form) {
 
 // Data Completeness Helper (tanpa persentase/skor buatan)
 function getMissingFields(row, type) {
+  if (!row) return [];
   const missing = [];
-  const hasCoord = row.lat && row.lng && !isNaN(row.lat) && !isNaN(row.lng) && Math.abs(row.lat) > 0.001;
-  if (!hasCoord) missing.push('Koordinat');
-  if (!row.alamat || String(row.alamat).trim().length <= 2) missing.push('Alamat');
-  if (type === 'sppg') {
-    // Kepala SPPG bersifat opsional (tidak ada di kolom import Excel), jadi di-skip dari kelengkapan
-    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
-    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
-  } else {
-    if (!row.namaSPPG || !String(row.namaSPPG).trim()) missing.push('SPPG Pengirim');
-    if (!row.kecamatan || !String(row.kecamatan).trim()) missing.push('Kecamatan');
-    if (!row.kelurahan || !String(row.kelurahan).trim()) missing.push('Kelurahan');
-    if (!row.jumlahSiswa || row.jumlahSiswa <= 0) missing.push('Jml Siswa');
+  const latNum = parseFloat(row.lat != null ? row.lat : row.latitude);
+  const lngNum = parseFloat(row.lng != null ? row.lng : row.longitude);
+  const hasCoord = !isNaN(latNum) && !isNaN(lngNum) && Math.abs(latNum) > 0.001 && Math.abs(lngNum) > 0.001;
+
+  const kecStr = String(row.kecamatan || row.kecamatan_nama || '').trim();
+  const hasKecamatan = kecStr.length > 0 && kecStr !== '-';
+
+  const kelStr = String(row.kelurahan || row.kelurahan_nama || '').trim();
+  const hasKelurahan = kelStr.length > 0 && kelStr !== '-';
+
+  const alamatStr = String(row.alamat || '').trim();
+  const hasAlamat = alamatStr.length > 2 && alamatStr !== '-';
+
+  const t = String(type || '').toLowerCase().trim();
+
+  if (t === 'buruan' || t === 'buruan sae' || t === 'buruan_sae') {
+    const ket = (row.keterangan || '').toUpperCase();
+    const isKoordMissing = !hasCoord || ket.includes('TITIK KOORDINAT');
+    if (isKoordMissing) missing.push('Koordinat');
+
+    const komoditiArr = Array.isArray(row.komoditi) ? row.komoditi : (Array.isArray(row.bahan_baku) ? row.bahan_baku : []);
+    const komoditasStr = String(row.komoditas || '').trim();
+    const hasKomoditas = komoditiArr.length > 0 || (komoditasStr.length > 0 && komoditasStr !== '-');
+    const isKomoditasMissing = !hasKomoditas || ket.includes('KOMODITAS');
+    if (isKomoditasMissing) missing.push('Komoditas');
+
+    if (ket === 'BELUM LENGKAP') {
+      if (!missing.includes('Koordinat')) missing.push('Koordinat');
+      if (!missing.includes('Komoditas')) missing.push('Komoditas');
+    }
+
+    if (!hasKecamatan) missing.push('Kecamatan');
+    if (!hasKelurahan) missing.push('Kelurahan');
+    return missing;
   }
+
+  // Koordinat & Alamat untuk entitas selain Buruan SAE
+  if (!hasCoord) missing.push('Koordinat');
+  if (!hasAlamat) missing.push('Alamat');
+
+  if (t === 'sppg') {
+    // Kepala SPPG bersifat opsional (tidak ada di kolom import Excel), jadi di-skip dari kelengkapan
+    if (!hasKecamatan) missing.push('Kecamatan');
+    if (!hasKelurahan) missing.push('Kelurahan');
+  } else if (t === 'sekolah') {
+    const sppgStr = String(row.namaSPPG || '').trim();
+    if (!sppgStr || sppgStr === '-') missing.push('SPPG Pengirim');
+    if (!hasKecamatan) missing.push('Kecamatan');
+    if (!hasKelurahan) missing.push('Kelurahan');
+    if (!row.jumlahSiswa || Number(row.jumlahSiswa) <= 0) missing.push('Jml Siswa');
+  } else if (t === 'pasar') {
+    if (!hasKecamatan) missing.push('Kecamatan');
+    if (!hasKelurahan) missing.push('Kelurahan');
+  } else if (t === 'koperasi') {
+    if (!hasKecamatan) missing.push('Kecamatan');
+    if (!hasKelurahan) missing.push('Kelurahan');
+  }
+
   return missing;
 }
 
@@ -520,10 +566,19 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="modal-enter w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-        <h2 className="text-lg font-bold mb-6" style={{ color: 'var(--text-primary)' }}>
-          {initial ? 'Edit' : 'Tambah'} {type}
-        </h2>
+      <div className="modal-enter w-full max-w-lg rounded-3xl p-8 shadow-2xl my-auto relative" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+            {initial ? 'Edit' : 'Tambah'} {type === 'Pasar' ? 'Pasar Tradisional' : type}
+          </h2>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-white/10 transition-colors"
+            aria-label="Tutup modal"
+          >
+            ✕
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div className="col-span-2">
@@ -785,10 +840,10 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
 
 // KPI Card
 const KCard = ({ label, value, desc, color = 'var(--accent-blue)' }) => (
-  <div className="glass-card rounded-2xl p-5" title={desc}>
-    <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--text-muted)' }}>{label}</p>
-    <p className="text-2xl font-bold" style={{ color }}>{value}</p>
-    {desc && <p className="text-[11px] mt-2 opacity-80" style={{ color: 'var(--text-muted)' }}>{desc}</p>}
+  <div className="glass-card rounded-2xl p-5 lg:p-6 transition-all hover:border-[var(--accent-blue)]/40 shadow-sm" title={desc}>
+    <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>{label}</p>
+    <p className="text-2xl lg:text-3xl font-extrabold tracking-tight" style={{ color }}>{value}</p>
+    {desc && <p className="text-xs mt-2.5 opacity-85 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{desc}</p>}
   </div>
 );
 
@@ -802,7 +857,7 @@ const RoleBadge = ({ role }) => {
   };
   const c = colors[role] || colors['Admin'];
   return (
-    <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider"
+    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
       style={{ background: c.bg, color: c.text, border: `1px solid ${c.border}` }}>
       {role}
     </span>
@@ -1053,6 +1108,7 @@ export default function AdminDashboard() {
   }, [isKepala, kepalaOwnedSPPG, sekolahData]);
 
   const [nav, setNav] = useState('Dashboard');
+  const [analisisTab, setAnalisisTab] = useState('kapasitas'); // 'kapasitas' | 'blankspot' | 'pangan'
   const [modal, setModal] = useState(null);
   const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
   const [issuePopup, setIssuePopup] = useState(null); // { items, rect }
@@ -1116,7 +1172,8 @@ export default function AdminDashboard() {
     return q ? pasarData.filter(p => 
       (p.nama || '').toLowerCase().includes(q) || 
       (p.kecamatan || '').toLowerCase().includes(q) ||
-      (p.kelurahan || '').toLowerCase().includes(q)
+      (p.kelurahan || '').toLowerCase().includes(q) ||
+      (p.alamat || '').toLowerCase().includes(q)
     ) : pasarData;
   }, [pasarData, dbSearchPasar]);
 
@@ -1125,7 +1182,8 @@ export default function AdminDashboard() {
     return q ? koperasiData.filter(k => 
       (k.nama || '').toLowerCase().includes(q) || 
       (k.kecamatan || '').toLowerCase().includes(q) ||
-      (k.kelurahan || '').toLowerCase().includes(q)
+      (k.kelurahan || '').toLowerCase().includes(q) ||
+      (k.alamat || '').toLowerCase().includes(q)
     ) : koperasiData;
   }, [koperasiData, dbSearchKoperasi]);
 
@@ -1145,7 +1203,8 @@ export default function AdminDashboard() {
       (s.nama || '').toLowerCase().includes(q) || 
       (s.kecamatan || '').toLowerCase().includes(q) ||
       (s.kelurahan || '').toLowerCase().includes(q) ||
-      (s.nama_yayasan || s.namaYayasan || '').toLowerCase().includes(q)
+      (s.nama_yayasan || s.namaYayasan || '').toLowerCase().includes(q) ||
+      (s.emailKa || s.email_kepala || s.email || '').toLowerCase().includes(q)
     ) : src;
   }, [isKepala, visibleSPPG, sppgData, dbSearchSPPG]);
 
@@ -1287,6 +1346,112 @@ export default function AdminDashboard() {
   }, [relationsData]);
 
 
+  // Analisis 1: Kapasitas & Beban Dapur SPPG (Live IQR & Kapasitas Riil)
+  const kapasitasAnalysis = useMemo(() => {
+    const activeRels = relationsData.filter(r => r.isActive);
+    const activeSPPGs = sppgData.filter(s => s.isActive !== false);
+
+    const sppgLoadMap = {};
+    activeRels.forEach(r => {
+      sppgLoadMap[r.namaSPPG] = (sppgLoadMap[r.namaSPPG] || 0) + (r.jumlahSiswa || 0);
+    });
+
+    let overloadCount = 0;
+    let optimalCount = 0;
+    let underloadCount = 0;
+    let totalDilayani = 0;
+
+    activeSPPGs.forEach(s => {
+      const load = sppgLoadMap[s.nama] || 0;
+      if (load > 0) {
+        totalDilayani += load;
+        if (load > 2000) overloadCount++;
+        else if (load < 1000) underloadCount++;
+        else optimalCount++;
+      }
+    });
+
+    const totalDapur = overloadCount + optimalCount + underloadCount;
+
+    const pieData = [
+      { name: 'Overload (>2.000)', count: overloadCount, value: overloadCount, fill: '#EF4444', pct: totalDapur ? ((overloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Dapur berisiko tinggi keterlambatan' },
+      { name: 'Optimal (1.000-2.000)', count: optimalCount, value: optimalCount, fill: '#10B981', pct: totalDapur ? ((optimalCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Kapasitas produksi ideal' },
+      { name: 'Underload (<1.000)', count: underloadCount, value: underloadCount, fill: '#F59E0B', pct: totalDapur ? ((underloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Siap menampung redistribusi' },
+    ];
+
+    return { pieData, overloadCount, optimalCount, underloadCount, totalDapur, totalDilayani };
+  }, [sppgData, relationsData]);
+
+  // Analisis 2: Blank Spot & Rasio Beban Sekolah per SPPG per Kecamatan
+  const blankSpotAnalysis = useMemo(() => {
+    const kecSPPG = {};
+    sppgData.filter(s => s.isActive !== false).forEach(s => {
+      if (s.kecamatan) kecSPPG[s.kecamatan] = (kecSPPG[s.kecamatan] || 0) + 1;
+    });
+
+    const kecSekolah = {};
+    const kecSiswa = {};
+    relationsData.filter(r => r.isActive).forEach(r => {
+      if (r.kecamatan) {
+        if (!kecSekolah[r.kecamatan]) kecSekolah[r.kecamatan] = new Set();
+        kecSekolah[r.kecamatan].add(r.namaSekolah);
+        kecSiswa[r.kecamatan] = (kecSiswa[r.kecamatan] || 0) + (r.jumlahSiswa || 0);
+      }
+    });
+
+    const list = Object.keys(kecSekolah).map(kec => {
+      const sekolahCount = kecSekolah[kec].size;
+      const dapurCount = kecSPPG[kec] || 0;
+      const rasio = dapurCount > 0 ? (sekolahCount / dapurCount) : sekolahCount;
+      return {
+        kecamatan: kec,
+        kecLabel: kec.length > 13 ? kec.substring(0, 12) + '…' : kec,
+        sekolah: sekolahCount,
+        dapur: dapurCount,
+        porsi: kecSiswa[kec] || 0,
+        rasio: +rasio.toFixed(1),
+        isSevere: dapurCount === 0 || rasio >= 8,
+      };
+    }).sort((a, b) => b.rasio - a.rasio);
+
+    return {
+      topBlankSpots: list.slice(0, 8),
+      severeCount: list.filter(l => l.isSevere).length,
+    };
+  }, [sppgData, relationsData]);
+
+  // Analisis 3: Ekosistem Pasokan Pangan Lokal (Buruan SAE & Pasar Rakyat)
+  const panganAnalysis = useMemo(() => {
+    const buruanMap = {};
+    const pasarMap = {};
+
+    buruanSaeData.forEach(b => {
+      if (b.kecamatan) buruanMap[b.kecamatan] = (buruanMap[b.kecamatan] || 0) + 1;
+    });
+    pasarData.forEach(p => {
+      if (p.kecamatan) pasarMap[p.kecamatan] = (pasarMap[p.kecamatan] || 0) + 1;
+    });
+
+    const allKec = Array.from(new Set([...Object.keys(buruanMap), ...Object.keys(pasarMap)]));
+    const list = allKec.map(kec => {
+      const buruan = buruanMap[kec] || 0;
+      const pasar = pasarMap[kec] || 0;
+      return {
+        kecamatan: kec,
+        kecLabel: kec.length > 13 ? kec.substring(0, 12) + '…' : kec,
+        buruan,
+        pasar,
+        total: buruan + pasar,
+      };
+    }).sort((a, b) => b.total - a.total).slice(0, 8);
+
+    return {
+      topPangan: list,
+      totalBuruan: buruanSaeData.length,
+      totalPasar: pasarData.length,
+    };
+  }, [buruanSaeData, pasarData]);
+
   const efisChart = useMemo(() =>
     metrikSPPG.filter(m => m.jarakOptimalKm > 0 && m.efisiensiDistribusi > 0)
       .map(m => ({ nama: m.namaSPPG.substring(0, 20), jarak: +m.jarakOptimalKm.toFixed(2), efisiensi: +m.efisiensiDistribusi.toFixed(2) }))
@@ -1337,74 +1502,291 @@ export default function AdminDashboard() {
             <KCard label="Sekolah Outlier" value={kpis.totalOutlier ?? '—'} color="#F59E0B" desc="Sekolah dengan jarak jauh dari SPPG" />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="glass-card rounded-2xl p-6">
-              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Top 15 SPPG — Beban Siswa</h3>
-              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Grafik ini menunjukkan daftar dapur (SPPG) yang paling sibuk, yaitu yang melayani paling banyak porsi makan. Ini membantu kita melihat apakah ada dapur yang kelebihan beban (overload).</p>
-              <ResponsiveContainer width="100%" height={260}>
+            <div className="glass-card rounded-2xl p-5 lg:p-6">
+              <div className="mb-3">
+                <h3 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Top 15 SPPG — Beban Siswa</h3>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Daftar dapur SPPG dengan volume layanan porsi tertinggi untuk pemantauan ambang batas beban operasional.</p>
+              </div>
+              <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={bebanChart} layout="vertical" margin={{ left: 10, right: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis type="number" tick={{ fill: '#9ca3af', fontSize: 10 }} />
-                  <YAxis type="category" dataKey="nama" tick={{ fill: '#9ca3af', fontSize: 9 }} width={125} />
+                  <XAxis type="number" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                  <YAxis type="category" dataKey="nama" tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} width={170} />
                   <Tooltip content={<CustomBebanTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
                   <Bar dataKey="siswa" radius={[0, 6, 6, 0]}>
-                    {bebanChart.map((_, i) => <Cell key={i} fill={`hsl(${40 + i * 5},80%,55%)`} />)}
+                    {bebanChart.map((_, i) => (
+                      <Cell
+                        key={i}
+                        fill={i === 0 ? '#EF4444' : i < 3 ? '#F87171' : i < 7 ? '#F59E0B' : '#EAB308'}
+                      />
+                    ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="glass-card rounded-2xl p-6">
-              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Efisiensi vs Jarak Optimal</h3>
-              <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Grafik ini menunjukkan perbandingan antara seberapa efisien pengantaran makanan dengan seberapa jauh jaraknya. Idealnya, pengantaran yang efisien berada di kiri atas (jarak dekat, efisiensi tinggi).</p>
-              <ResponsiveContainer width="100%" height={260}>
-                <ScatterChart margin={{ left: 10, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(7,30,73,0.05)" />
-                  <XAxis dataKey="jarak" type="number" name="Jarak (km)" tick={{ fill: '#9ca3af', fontSize: 10 }} domain={['auto', 'auto']} />
-                  <YAxis dataKey="efisiensi" type="number" name="Efisiensi" tick={{ fill: '#9ca3af', fontSize: 10 }} domain={['auto', 'auto']} />
-                  <Tooltip {...TT} cursor={{ strokeDasharray: '3 3' }} />
-                  <Scatter data={efisChart} fill="var(--accent-blue)" opacity={0.75} />
-                </ScatterChart>
-              </ResponsiveContainer>
+
+            {/* Modul Analisis Spasial & Kapasitas Dinamis (Non-Sintetis & Non-Statis) */}
+            <div className="glass-card rounded-2xl p-5 lg:p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                      <span>Hasil Analisis Spasial & Kapasitas</span>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">Live</span>
+                    </h3>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                      {analisisTab === 'kapasitas' && 'Evaluasi distribusi beban dapur SPPG berdasarkan standar kapasitas BGN.'}
+                      {analisisTab === 'blankspot' && 'Identifikasi kecamatan dengan rasio sekolah tinggi per dapur SPPG.'}
+                      {analisisTab === 'pangan' && 'Kesiapan pasokan bahan segar lokal dari Buruan SAE dan Pasar Tradisional.'}
+                    </p>
+                  </div>
+
+                  {/* Tab Switcher Pills */}
+                  <div className="flex items-center gap-1 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex-shrink-0">
+                    {[
+                      { id: 'kapasitas', label: 'Beban SPPG' },
+                      { id: 'blankspot', label: 'Blank Spot' },
+                      { id: 'pangan', label: 'Pangan Lokal' },
+                    ].map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setAnalisisTab(t.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          analisisTab === t.id
+                            ? 'bg-[var(--accent-blue)] text-white shadow-sm'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tab 1: Kapasitas & Beban SPPG */}
+                {analisisTab === 'kapasitas' && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                      <div className="md:col-span-5 h-[210px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={kapasitasAnalysis.pieData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={50}
+                              outerRadius={75}
+                              paddingAngle={4}
+                              dataKey="value"
+                            >
+                              {kapasitasAnalysis.pieData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                  const d = payload[0].payload;
+                                  return (
+                                    <div className="glass-card p-3 rounded-xl text-xs border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg">
+                                      <p className="font-bold mb-1" style={{ color: d.fill }}>{d.name}</p>
+                                      <p className="text-[var(--text-primary)]"><strong>Jumlah:</strong> {d.count} SPPG ({d.pct}%)</p>
+                                      <p className="text-[var(--text-muted)] mt-1">{d.desc}</p>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="md:col-span-7 space-y-2">
+                        {kapasitasAnalysis.pieData.map(item => (
+                          <div key={item.name} className="flex items-center justify-between p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)]">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: item.fill }} />
+                              <div>
+                                <p className="text-xs font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>{item.name}</p>
+                                <p className="text-[11px] text-[var(--text-muted)]">{item.desc}</p>
+                              </div>
+                            </div>
+                            <div className="text-right flex-shrink-0 pl-2">
+                              <span className="text-sm font-extrabold" style={{ color: item.fill }}>{item.count}</span>
+                              <span className="text-xs text-[var(--text-muted)] ml-1">({item.pct}%)</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs p-2.5 rounded-xl border border-blue-500/20 bg-blue-500/5 text-[var(--text-secondary)] leading-relaxed">
+                      💡 <strong>Rekomendasi Spasial:</strong> Terdapat <strong>{kapasitasAnalysis.underloadCount} dapur underload</strong> yang memiliki kapasitas idle untuk menyerap limpahan porsi dari <strong>{kapasitasAnalysis.overloadCount} dapur overload</strong> tanpa memerlukan pembangunan dapur baru.
+                    </p>
+                  </div>
+                )}
+
+                {/* Tab 2: Blank Spot Wilayah */}
+                {analisisTab === 'blankspot' && (
+                  <div className="space-y-4">
+                    <div className="h-[210px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={blankSpotAnalysis.topBlankSpots} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                          <XAxis dataKey="kecLabel" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} angle={-25} textAnchor="end" interval={0} />
+                          <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                          <Tooltip
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const d = payload[0].payload;
+                                return (
+                                  <div className="glass-card p-3 rounded-xl text-xs border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg">
+                                    <p className="font-bold text-[var(--accent-blue)] mb-1">{d.kecamatan}</p>
+                                    <p className="text-[var(--text-primary)]">Rasio Beban: <strong>{d.rasio}x</strong> (Sekolah/SPPG)</p>
+                                    <p className="text-[var(--text-muted)]">Sekolah: {d.sekolah} | Dapur SPPG: {d.dapur}</p>
+                                    <p className="text-[var(--text-muted)]">Total Porsi: {d.porsi.toLocaleString('id-ID')}</p>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
+                          <Bar dataKey="rasio" radius={[6, 6, 0, 0]} name="Rasio Sekolah/SPPG">
+                            {blankSpotAnalysis.topBlankSpots.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.dapur === 0 || entry.rasio >= 10 ? '#EF4444' : entry.rasio >= 7 ? '#F59E0B' : '#3B82F6'} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <p className="text-xs p-2.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-[var(--text-secondary)] leading-relaxed">
+                      ⚠️ <strong>Prioritas Pengadaan:</strong> Kecamatan <strong>{blankSpotAnalysis.topBlankSpots[0]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[0]?.rasio} sek/SPPG) dan <strong>{blankSpotAnalysis.topBlankSpots[1]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[1]?.rasio} sek/SPPG) membutuhkan prioritas penambahan dapur SPPG.
+                    </p>
+                  </div>
+                )}
+
+                {/* Tab 3: Dukungan Pangan Lokal */}
+                {analisisTab === 'pangan' && (
+                  <div className="space-y-3">
+                    {/* Legend badges */}
+                    <div className="flex items-center gap-4 text-xs font-semibold pt-1">
+                      <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] inline-block"></span>
+                        Buruan SAE (Kebun Pangan)
+                      </span>
+                      <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] inline-block"></span>
+                        Pasar Tradisional
+                      </span>
+                    </div>
+                    <div className="h-[200px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={panganAnalysis.topPangan} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                          <XAxis dataKey="kecLabel" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} angle={-25} textAnchor="end" interval={0} />
+                          <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                          <Tooltip
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const d = payload[0].payload;
+                                return (
+                                  <div className="glass-card p-3 rounded-xl text-xs border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg">
+                                    <p className="font-bold text-emerald-500 mb-1">{d.kecamatan}</p>
+                                    <p className="text-[var(--text-primary)]">Buruan SAE (Kebun): <strong>{d.buruan}</strong> titik</p>
+                                    <p className="text-[var(--text-primary)]">Pasar Tradisional: <strong>{d.pasar}</strong> unit</p>
+                                    <p className="text-[var(--text-muted)] mt-1">Total Ekosistem: {d.total} sentra pangan</p>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
+                          <Bar dataKey="buruan" stackId="a" fill="#10B981" name="Buruan SAE" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="pasar" stackId="a" fill="#F59E0B" name="Pasar Tradisional" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <p className="text-xs p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-[var(--text-secondary)] leading-relaxed">
+                      🌿 <strong>Sinergi Rantai Pasok:</strong> Terdata <strong>{panganAnalysis.totalBuruan} kebun Buruan SAE</strong> dan <strong>{panganAnalysis.totalPasar} pasar tradisional</strong> aktif yang siap menyuplai sayuran, telur, dan ikan segar ke dapur SPPG terdekat.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          <div className="glass-card rounded-2xl p-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            {[
-              ['Avg Jarak (km)', kpis.avgJarakKm?.toFixed(2)],
-              ['Threshold Outlier', `${kpis.outlierThreshold?.toFixed(2)} km`],
-              ['Avg Indeks Macet', kpis.avgIndeksMacet?.toFixed(3)],
-              ['Relasi Aktif', kpis.activeRelasi],
-            ].map(([l, v]) => (
-              <div key={l}>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{v}</p>
-                <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>{l}</p>
-              </div>
-            ))}
+          {/* 4 Kartu Metrik Operasional */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
+              <p className="text-2xl lg:text-3xl font-extrabold text-[var(--accent-blue)]">
+                {kpis.avgJarakKm != null ? `${kpis.avgJarakKm.toFixed(2)} km` : '—'}
+              </p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Rata-rata Jarak Distribusi</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                Ideal (&lt; 3.0 km)
+              </span>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
+              <p className="text-2xl lg:text-3xl font-extrabold text-amber-500">
+                {kpis.outlierThreshold != null ? `${kpis.outlierThreshold.toFixed(2)} km` : '—'}
+              </p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Ambang Batas Outlier (1.5σ)</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                {kpis.totalOutlier ?? 0} Sekolah Perlu Reroute
+              </span>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
+              <p className="text-2xl lg:text-3xl font-extrabold text-emerald-500">
+                {kapasitasAnalysis.underloadCount} Dapur
+              </p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">SPPG Siap Redistribusi</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                Kapasitas Idle Tersedia
+              </span>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
+              <p className="text-2xl lg:text-3xl font-extrabold text-red-500">
+                {blankSpotAnalysis.severeCount} Kecamatan
+              </p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Wilayah Blank Spot</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-600 border border-red-500/20">
+                Rasio Beban Kritis
+              </span>
+            </div>
           </div>
           {/* Grafik Distribusi Beban per Kecamatan + Jenjang Sekolah */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="glass-card rounded-2xl p-6">
-              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Beban Siswa per Kecamatan</h3>
+            <div className="glass-card rounded-2xl p-5 lg:p-6">
+              <h3 className="text-base font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Beban Siswa per Kecamatan</h3>
               <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Total porsi yang harus diantarkan di setiap kecamatan. Kecamatan dengan nilai tinggi membutuhkan koordinasi distribusi yang lebih ketat.</p>
-              <ResponsiveContainer width="100%" height={240}>
+              <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={distribusiKecChart} margin={{ left: 0, right: 10, bottom: 40 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="kec" tick={{ fill: '#9ca3af', fontSize: 9 }} angle={-35} textAnchor="end" interval={0} />
-                  <YAxis tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                  <XAxis dataKey="kec" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
+                  <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
                   <Tooltip {...TT} />
                   <Bar dataKey="siswa" name="Porsi/Siswa" radius={[6, 6, 0, 0]}>
-                    {distribusiKecChart.map((_, i) => <Cell key={i} fill={`hsl(${200 + i * 15},70%,55%)`} />)}
+                    {distribusiKecChart.map((_, i) => (
+                      <Cell
+                        key={i}
+                        fill={`hsl(215, ${82 - Math.min(i * 3, 40)}%, ${46 + Math.min(i * 2.2, 25)}%)`}
+                      />
+                    ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="glass-card rounded-2xl p-6">
-              <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Proporsi Porsi per Jenjang Pendidikan</h3>
+            <div className="glass-card rounded-2xl p-5 lg:p-6">
+              <h3 className="text-base font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Proporsi Porsi per Jenjang Pendidikan</h3>
               <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>Persentase total porsi makan yang didistribusikan berdasarkan jenjang sekolah. Berguna untuk merencanakan kapasitas dapur sesuai volume per jenjang.</p>
-              <ResponsiveContainer width="100%" height={240}>
+              <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
                   <Pie data={jenjangChart} cx="50%" cy="50%" outerRadius={85} dataKey="value" nameKey="name"
                     label={({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%`}
                     labelLine={{ stroke: 'rgba(255,255,255,0.2)' }}
-                    fontSize={9}>
+                    fontSize={11}>
                     {jenjangChart.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                   </Pie>
                   <Tooltip {...TT} formatter={(v) => [v.toLocaleString('id-ID'), 'Porsi']} />
@@ -1603,17 +1985,17 @@ export default function AdminDashboard() {
                   + Tambah Buruan SAE
                 </button>
               )}
-              {dbTab === 'Pasar & Koperasi' && (
-                <>
-                  <button onClick={() => setModal({ type: 'Pasar' })}
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
-                    + Tambah Pasar
-                  </button>
-                  <button onClick={() => setModal({ type: 'Koperasi' })}
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
-                    + Tambah Koperasi
-                  </button>
-                </>
+              {dbTab === 'Pasar Tradisional' && (
+                <button onClick={() => setModal({ type: 'Pasar' })}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
+                  + Tambah Pasar Tradisional
+                </button>
+              )}
+              {dbTab === 'Koperasi Merah Putih' && (
+                <button onClick={() => setModal({ type: 'Koperasi' })}
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
+                  + Tambah Koperasi
+                </button>
               )}
             </RBACGuard>
 
@@ -1659,8 +2041,8 @@ export default function AdminDashboard() {
               {/* Tombol Log Riwayat Impor — Admin & Super Admin */}
               {(isAdmin || user?.role === 'Super Admin') && (
                 <button id="btn-import-log" onClick={handleOpenImportLog}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
-                  style={{ background: 'rgba(96,165,250,0.1)', border: '1px solid rgba(96,165,250,0.35)', color: '#60A5FA' }}>
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(96,165,250,0.4)', color: 'var(--accent-blue)' }}>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
@@ -1671,8 +2053,8 @@ export default function AdminDashboard() {
               {/* Tombol Backup & Restore — Admin & Super Admin */}
               {(isAdmin || user?.role === 'Super Admin') && (
                 <button id="btn-backup-restore" onClick={handleOpenBackup}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
-                  style={{ background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.4)', color: '#a78bfa' }}>
+                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(139,92,246,0.45)', color: '#a78bfa' }}>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
                   </svg>
@@ -1684,7 +2066,7 @@ export default function AdminDashboard() {
 
           {/* Tabs Navigation */}
           <div className="flex border-b mb-2 overflow-x-auto hide-scrollbar" style={{ borderColor: 'var(--border-subtle)' }}>
-            {['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar & Koperasi'].map(t => (
+            {['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar Tradisional', 'Koperasi Merah Putih'].map(t => (
               <button key={t} onClick={() => setDbTab(t)}
                 className={`px-5 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${dbTab === t ? 'border-blue-500 text-blue-500' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
                 {t}
@@ -1735,7 +2117,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama SPPG', 'Nama Yayasan', 'Kelengkapan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
+                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-black whitespace-nowrap ${h === 'Beban Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--accent-blue)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -1746,8 +2128,12 @@ export default function AdminDashboard() {
                           <input type="checkbox" checked={selectedSppgIds.includes(s.id)} onChange={() => handleToggleSelectSppg(s.id)} aria-label={`Pilih ${s.nama}`} />
                         </td>
                       )}
-                      <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama}</td>
-                      <td className="py-3 px-3 text-xs max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{s.namaYayasan || '—'}</td>
+                      <td className="py-3 px-3 max-w-[210px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={s.nama}>
+                        {s.nama.replace(/^SPPG Kota Bandung\s*/i, '')}
+                      </td>
+                      <td className="py-3 px-3 text-xs min-w-[200px] whitespace-normal break-words leading-relaxed" style={{ color: 'var(--text-muted)' }} title={s.namaYayasan || ''}>
+                        {s.namaYayasan || '—'}
+                      </td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge
                           missing={getMissingFields(s, 'sppg')}
@@ -1760,11 +2146,19 @@ export default function AdminDashboard() {
                           onLeave={() => setIssuePopup(null)}
                         />
                       </td>
-                      <td className="py-3 px-3 text-xs max-w-[160px] truncate" style={{ color: 'var(--text-muted)' }}>{s.emailKa || '—'}</td>
+                      <td className="py-3 px-3 text-xs font-mono min-w-[220px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} title={s.emailKa || s.email_kepala || s.email || ''}>
+                        {s.emailKa || s.email_kepala || s.email || '—'}
+                      </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
-                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
+                      <td className="py-3 px-3 font-bold text-right tabular-nums font-mono" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {isNaN(s.lat) || isNaN(s.lng) || !s.lat || !s.lng ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
+                        ) : (
+                          `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`
+                        )}
+                      </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
                           <div className="flex gap-2">
@@ -1829,7 +2223,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama Sekolah', 'SPPG Pengirim', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-green)' }}>{h}</th>
+                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-black whitespace-nowrap ${h === 'Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--accent-green)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -1856,7 +2250,9 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{s.jumlahSiswa || '—'}</td>
+                      <td className="py-3 px-3 font-bold text-right tabular-nums font-mono" style={{ color: 'var(--text-muted)' }}>
+                        {s.jumlahSiswa ? Number(s.jumlahSiswa).toLocaleString('id-ID') : '—'}
+                      </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.tanggalPemberian ? new Date(s.tanggalPemberian).toLocaleDateString('id-ID') : '—'}</td>
                       <td className="py-3 px-3">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider`}
@@ -1868,7 +2264,13 @@ export default function AdminDashboard() {
                           {s.isActive !== false ? 'Aktif' : 'Tidak Aktif'}
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.lat?.toFixed(4)}, {s.lng?.toFixed(4)}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {isNaN(s.lat) || isNaN(s.lng) || !s.lat || !s.lng ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
+                        ) : (
+                          `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`
+                        )}
+                      </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
                           <div className="flex gap-2">
@@ -1906,8 +2308,8 @@ export default function AdminDashboard() {
               </div>
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {['Nama', 'Kecamatan', 'Kelurahan', 'Komoditas', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500">{h}</th>
+                  {['Nama', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Komoditas', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500 whitespace-nowrap">{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -1916,6 +2318,18 @@ export default function AdminDashboard() {
                     return (
                       <tr key={b.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
                         <td className="py-3 px-3 max-w-[180px] truncate font-medium text-emerald-400" title={b.nama}>{b.nama}</td>
+                        <td className="py-3 px-3 text-xs">
+                          <CompletenessBadge
+                            missing={getMissingFields(b, 'buruan')}
+                            onHover={(e) => {
+                              const missing = getMissingFields(b, 'buruan');
+                              if (missing.length <= 1) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setIssuePopup({ items: missing, rect });
+                            }}
+                            onLeave={() => setIssuePopup(null)}
+                          />
+                        </td>
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kecamatan || '—'}</td>
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{b.kelurahan || '—'}</td>
                         <td className="py-3 px-3 max-w-[220px]" style={{ color: 'var(--text-muted)' }}>
@@ -1971,99 +2385,139 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {dbTab === 'Pasar & Koperasi' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Pasar Table */}
-              <div className="glass-card rounded-2xl p-6 overflow-auto">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                  <h3 className="text-sm font-bold text-amber-500">
-                    Pasar ({filteredPasar.length})
-                  </h3>
-                  <div className="relative">
-                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input value={dbSearchPasar} onChange={e => { setDbSearchPasar(e.target.value); setDbPagePasar(0); }}
-                      placeholder="Cari Pasar…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-full"
-                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-                  </div>
+          {/* Tab Pasar Tradisional — Tampilan Penuh */}
+          {dbTab === 'Pasar Tradisional' && (
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold text-amber-500">
+                  Pasar Tradisional ({filteredPasar.length} dari {pasarData.length} total)
+                </h3>
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input value={dbSearchPasar} onChange={e => { setDbSearchPasar(e.target.value); setDbPagePasar(0); }}
+                    placeholder="Cari Pasar Tradisional…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-64"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    {['Nama', 'Kecamatan', 'Kelurahan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                      <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500">{h}</th>
-                    ))}
-                  </tr></thead>
-                  <tbody>
-                    {pagePasarData.map((p, i) => (
-                      <tr key={p.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <td className="py-3 px-3 max-w-[150px] truncate font-medium text-amber-500">{p.nama}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan || '—'}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kelurahan || '—'}</td>
-                        {(can('update') || can('delete')) && (
-                          <td className="py-3 px-3">
-                            <div className="flex gap-2">
-                              <RBACGuard requires="update">
-                                <button onClick={() => setModal({ type: 'Pasar', initial: p })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-white transition-all">Edit</button>
-                              </RBACGuard>
-                              <RBACGuard requires="delete">
-                                <button onClick={() => { if (confirm(`Hapus Pasar "${p.nama}"?`)) deletePasar(p.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
-                              </RBACGuard>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} color="#f59e0b" />
               </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {['Nama Pasar Tradisional', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500 whitespace-nowrap">{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pagePasarData.map((p) => (
+                    <tr key={p.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-amber-500" title={p.nama}>{p.nama}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(p, 'pasar')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(p, 'pasar');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kecamatan || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{p.kelurahan || '—'}</td>
+                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }}>{p.alamat || '—'}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {isNaN(p.lat) || isNaN(p.lng) || !p.lat || !p.lng ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
+                        ) : (
+                          `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`
+                        )}
+                      </td>
+                      {(can('update') || can('delete')) && (
+                        <td className="py-3 px-3">
+                          <div className="flex gap-2">
+                            <RBACGuard requires="update">
+                              <button onClick={() => setModal({ type: 'Pasar', initial: p })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-white transition-all">Edit</button>
+                            </RBACGuard>
+                            <RBACGuard requires="delete">
+                              <button onClick={() => { if (confirm(`Hapus Pasar "${p.nama}"?`)) deletePasar(p.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            </RBACGuard>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} color="#f59e0b" />
+            </div>
+          )}
 
-              {/* Koperasi Table */}
-              <div className="glass-card rounded-2xl p-6 overflow-auto">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                  <h3 className="text-sm font-bold text-indigo-500">
-                    Koperasi ({filteredKoperasi.length})
-                  </h3>
-                  <div className="relative">
-                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input value={dbSearchKoperasi} onChange={e => { setDbSearchKoperasi(e.target.value); setDbPageKoperasi(0); }}
-                      placeholder="Cari Koperasi…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-full"
-                      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-                  </div>
+          {/* Tab Koperasi Merah Putih — Tampilan Penuh */}
+          {dbTab === 'Koperasi Merah Putih' && (
+            <div className="glass-card rounded-2xl p-6 overflow-auto">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold text-indigo-500">
+                  Koperasi Merah Putih ({filteredKoperasi.length} dari {koperasiData.length} total)
+                </h3>
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-muted)' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input value={dbSearchKoperasi} onChange={e => { setDbSearchKoperasi(e.target.value); setDbPageKoperasi(0); }}
+                    placeholder="Cari Koperasi…" className="pl-8 pr-3 py-1.5 text-xs rounded-xl focus:outline-none w-64"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    {['Nama', 'Kecamatan', 'Kelurahan', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                      <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500">{h}</th>
-                    ))}
-                  </tr></thead>
-                  <tbody>
-                    {pageKoperasiData.map((k, i) => (
-                      <tr key={k.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <td className="py-3 px-3 max-w-[150px] truncate font-medium text-indigo-400">{k.nama}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan || '—'}</td>
-                        <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kelurahan || '—'}</td>
-                        {(can('update') || can('delete')) && (
-                          <td className="py-3 px-3">
-                            <div className="flex gap-2">
-                              <RBACGuard requires="update">
-                                <button onClick={() => setModal({ type: 'Koperasi', initial: k })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all">Edit</button>
-                              </RBACGuard>
-                              <RBACGuard requires="delete">
-                                <button onClick={() => { if (confirm(`Hapus Koperasi "${k.nama}"?`)) deleteKoperasi(k.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
-                              </RBACGuard>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} color="#6366f1" />
               </div>
+              <table className="w-full text-sm">
+                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {['Nama Koperasi', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500 whitespace-nowrap">{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {pageKoperasiData.map((k) => (
+                    <tr key={k.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-indigo-400" title={k.nama}>{k.nama}</td>
+                      <td className="py-3 px-3 text-xs">
+                        <CompletenessBadge
+                          missing={getMissingFields(k, 'koperasi')}
+                          onHover={(e) => {
+                            const missing = getMissingFields(k, 'koperasi');
+                            if (missing.length <= 1) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setIssuePopup({ items: missing, rect });
+                          }}
+                          onLeave={() => setIssuePopup(null)}
+                        />
+                      </td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kecamatan || '—'}</td>
+                      <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{k.kelurahan || '—'}</td>
+                      <td className="py-3 px-3 text-xs max-w-[220px] truncate" style={{ color: 'var(--text-muted)' }}>{k.alamat || '—'}</td>
+                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {isNaN(k.lat) || isNaN(k.lng) || !k.lat || !k.lng ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
+                        ) : (
+                          `${k.lat.toFixed(4)}, ${k.lng.toFixed(4)}`
+                        )}
+                      </td>
+                      {(can('update') || can('delete')) && (
+                        <td className="py-3 px-3">
+                          <div className="flex gap-2">
+                            <RBACGuard requires="update">
+                              <button onClick={() => setModal({ type: 'Koperasi', initial: k })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all">Edit</button>
+                            </RBACGuard>
+                            <RBACGuard requires="delete">
+                              <button onClick={() => { if (confirm(`Hapus Koperasi "${k.nama}"?`)) deleteKoperasi(k.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                            </RBACGuard>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} color="#6366f1" />
             </div>
           )}
         </div>
@@ -2075,12 +2529,12 @@ export default function AdminDashboard() {
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
-      <header className="h-16 px-8 flex items-center justify-between border-b flex-shrink-0"
+      <header className="h-16 px-6 lg:px-8 flex items-center justify-between border-b flex-shrink-0"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-3">
           <img src='images/DKPP.png' className="h-9 w-auto object-contain" alt="DKPP Logo" />
-          <span className="font-bold text-sm">Admin Dashboard</span>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>— MBG Kota Bandung</span>
+          <span className="font-bold text-sm lg:text-base">Admin Dashboard</span>
+          <span className="text-xs hidden sm:inline" style={{ color: 'var(--text-muted)' }}>— MBG Kota Bandung</span>
         </div>
         <div className="flex items-center gap-3">
           {/* Role badge */}
@@ -2090,14 +2544,14 @@ export default function AdminDashboard() {
               {user.username}
             </span>
           )}
-          <Link to="/" className="text-xs font-bold px-4 py-1.5 rounded-full border transition-all"
+          <Link to="/" className="text-xs font-semibold px-4 py-1.5 rounded-full border transition-all"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--accent-blue)'; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>
             ← Beranda
           </Link>
           <button onClick={handleLogout}
-            className="text-xs font-bold px-4 py-1.5 rounded-full border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5">
+            className="text-xs font-semibold px-4 py-1.5 rounded-full border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -2108,11 +2562,11 @@ export default function AdminDashboard() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-52 flex flex-col py-6 px-3 gap-1 flex-shrink-0 border-r"
+        <aside className="w-56 lg:w-64 flex flex-col py-6 px-4 gap-1.5 flex-shrink-0 border-r"
           style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           {NAV.map(n => (
             <button key={n} onClick={() => setNav(n)}
-              className="w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+              className="w-full text-left px-4 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold transition-all"
               style={{
                 background: nav === n ? 'var(--border-subtle)' : 'transparent',
                 color: nav === n ? 'var(--accent-blue)' : 'var(--text-muted)',
@@ -2124,7 +2578,7 @@ export default function AdminDashboard() {
 
           {/* Kepala SPPG notice */}
           {isKepala && (
-            <div className="mt-auto mx-1 p-3 rounded-xl text-[10px] leading-relaxed"
+            <div className="mt-auto mx-1 p-3.5 rounded-xl text-xs leading-relaxed"
               style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', color: '#F59E0B' }}>
               <p className="font-bold mb-1">🔒 Mode Kepala SPPG</p>
               <p>Anda dapat mengubah data SPPG yang Anda kepalai. Hubungi Admin untuk perubahan data lain.</p>
@@ -2132,8 +2586,9 @@ export default function AdminDashboard() {
           )}
         </aside>
 
-        <main className="flex-1 overflow-y-auto p-6">
-          <h2 className="text-lg font-bold mb-6" style={{ color: 'var(--text-primary)' }}>{nav}</h2>
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8 relative">
+          <div className="max-w-[1600px] w-full mx-auto relative z-10">
+            <h2 className="text-xl lg:text-2xl font-extrabold tracking-tight mb-6" style={{ color: 'var(--text-primary)' }}>{nav}</h2>
 
           {/* Loading indicator */}
           {loading && (
@@ -2164,6 +2619,7 @@ export default function AdminDashboard() {
           )}
 
           {renderContent()}
+          </div>
         </main>
       </div>
 

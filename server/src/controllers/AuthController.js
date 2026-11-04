@@ -1,4 +1,4 @@
-// Handler endpoint autentikasi pengguna (Login, Refresh Token, Ganti Password, Logout, dan Profil)
+// Handler endpoint autentikasi pengguna (Login, Google SSO, Refresh Token, Ganti Password, Logout, dan Profil)
 
 const { handle } = require('../middleware/errorHandler');
 const { validateLoginInput } = require('../validators/auth.validator');
@@ -20,6 +20,34 @@ const login = handle(async (req, res) => {
   }
 
   // Simpan refresh token di HttpOnly Cookie agar aman dari pencurian via serangan XSS
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie('refreshToken', result.refreshToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // Berlaku 7 hari
+  });
+
+  res.json({
+    accessToken: result.accessToken,
+    refreshToken: result.refreshToken,
+    user: result.user
+  });
+});
+
+// Proses login via Google Single Sign-On (SSO)
+const loginGoogle = handle(async (req, res) => {
+  const credential = req.body?.credential || req.body?.idToken;
+  if (!credential) {
+    return res.status(400).json({ error: 'Kredensial Google (credential/idToken) wajib disertakan' });
+  }
+
+  const result = await AuthService.loginWithGoogle(credential);
+
+  if (result.error) {
+    return res.status(result.status || 401).json({ error: result.error });
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
   res.cookie('refreshToken', result.refreshToken, {
     httpOnly: true,
@@ -75,4 +103,4 @@ const me = handle(async (req, res) => {
   });
 });
 
-module.exports = { login, changePassword, refresh, logout, me };
+module.exports = { login, loginGoogle, changePassword, refresh, logout, me };

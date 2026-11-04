@@ -1,27 +1,23 @@
-// Komponen bilah navigasi atas (Header) dengan dukungan efek scroll, ganti tema, navigasi cepat, dan menu mobile
+// Header.jsx — Bilah navigasi atas
+// Skip-to-content, semantic <a href="#">, accessible mobile drawer,
+// CSS hover (bukan JS onMouseEnter), pill CTA, focus-visible rings.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { useAuth } from '../context/AuthContext';
 
 const SunIcon = () => (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
       d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 5a7 7 0 100 14A7 7 0 0012 5z" />
   </svg>
 );
+
 const MoonIcon = () => (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
       d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-  </svg>
-);
-
-const LogoutIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
   </svg>
 );
 
@@ -37,166 +33,250 @@ export default function Header() {
   const { isLoggedIn, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const hamburgerRef = useRef(null);
 
-  // scroll window untuk transisi navbar
+  // Scroll sentinel — nav transition
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollTo = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setMenuOpen(false);
-  };
+  // Close menu on Escape; return focus to hamburger
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        hamburgerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [menuOpen]);
+
+  // Close menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e) => {
+      if (!menuRef.current?.contains(e.target) && !hamburgerRef.current?.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [menuOpen]);
 
   const handleLogout = () => {
     logout();
     setMenuOpen(false);
   };
 
+  const handleNavClick = (id) => {
+    setMenuOpen(false);
+    // Smooth scroll handled by href="#id" — this just closes mobile menu
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <header
-      className={`fixed top-0 w-full z-50 transition-[background,padding,border,box-shadow] duration-200 ease-out ${
-        scrolled ? 'glass-header py-3 shadow-md border-b border-[var(--border-subtle)]' : 'bg-transparent py-5'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-3 flex items-center justify-between">
+    <>
+      {/* ── Skip to main content — first focusable DOM element (WCAG 2.4.1) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-pill focus:font-semibold focus:text-sm"
+        style={{
+          background: 'var(--color-brand-primary)',
+          color: 'var(--color-text-tertiary)',
+          borderRadius: 'var(--radius-md)',
+        }}
+      >
+        Lompat ke konten utama
+      </a>
 
-        {/* Bagian Kiri: Identitas Logo */}
-        <div className="flex-1 flex items-center justify-start min-w-0">
-          <button onClick={() => scrollTo('home')} className="flex items-center gap-4 group" style={{ marginLeft: '-8px' }}>
-            {/* #10 FIX: hapus rotate-3 — rotasi logo institusi tidak profesional */}
-            <img src="/images/KotaBandung.png" alt="Logo Kota Bandung" className="w-12 h-12 md:w-14 md:h-14 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105" />
-            <div className="flex flex-col text-left">
-              <span className="font-playfair text-lg md:text-xl font-black tracking-wide leading-tight transition-colors duration-300 group-hover:text-[var(--gold)]" style={{ color: 'var(--text-primary)' }}>
-                SKB GEO MBG
-              </span>
-              <span className="text-[10px] md:text-[12px] font-bold tracking-[0.2em] opacity-80" style={{ color: 'var(--text-muted)' }}>
-                KOTA BANDUNG
-              </span>
-            </div>
-          </button>
-        </div>
+      <header
+        className={`fixed top-0 w-full z-50 transition-[background,padding,border,box-shadow] ease-out ${scrolled
+            ? 'glass-header py-3 shadow-sm border-b'
+            : 'bg-transparent py-5'
+          }`}
+        style={scrolled ? { borderColor: 'var(--color-border-default)' } : {}}
+      >
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-4">
 
-        {/* Bagian Tengah: Menu Desktop */}
-        {/* #9 FIX: nav hover pakai CSS hover:, bukan JS onMouseEnter/Leave */}
-        <nav className="hidden md:flex flex-none items-center justify-center gap-8 px-4">
-          {NAV_ITEMS.map(({ id, label }) => (
-            <button key={id} onClick={() => scrollTo(id)}
-              className="text-sm font-black uppercase tracking-widest transition-[color,transform] duration-200 ease-out hover:text-[var(--gold)] hover:-translate-y-px"
-              style={{ color: scrolled ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-              {label}
-            </button>
-          ))}
-        </nav>
+          {/* ── Brand Identity ──────────────────────────────────────── */}
+          <div className="flex-shrink-0">
+            <a
+              href="#home"
+              onClick={(e) => { e.preventDefault(); handleNavClick('home'); }}
+              className="flex items-center gap-3 group focus-visible:outline-none"
+              aria-label="SKB GEO MBG — Kembali ke beranda"
+              style={{ '--tw-ring-color': 'transparent' }}
+            >
+              <img
+                src="/images/KotaBandung.png"
+                alt="Logo Kota Bandung"
+                className="w-11 h-11 object-contain transition-transform duration-300 group-hover:scale-105"
+                width="44" height="44"
+              />
+              <div className="flex flex-col text-left leading-none">
+                <span
+                  className="text-[17px] font-bold tracking-tight transition-colors duration-300 group-hover:text-[var(--color-brand-accent)]"
+                  style={{ color: 'var(--color-text-primary)' }}
+                >
+                  SKB GEO MBG
+                </span>
+                <span
+                  className="text-[11px] font-semibold tracking-wider mt-0.5"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  Kota Bandung
+                </span>
+              </div>
+            </a>
+          </div>
 
-        {/* Bagian Kanan: Tema dan Status Login */}
-        <div className="flex-1 flex items-center justify-end gap-3 min-w-0">
-          {/* Tombol dark mode light mode */}
-          <button
-            onClick={toggleTheme}
-            className="w-9 h-9 rounded-full flex items-center justify-center transition-all"
-            style={{
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-            }}
-            title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
+          {/* ── Desktop Navigation ──────────────────────────────────── */}
+          <nav
+            className="hidden md:flex items-center gap-1"
+            aria-label="Navigasi utama"
           >
-            {theme === 'light' ? <MoonIcon /> : <SunIcon />}
-          </button>
+            {NAV_ITEMS.map(({ id, label }) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={(e) => { e.preventDefault(); handleNavClick(id); }}
+                className="nav-link px-4 py-2 rounded-full text-sm font-semibold hover:bg-[var(--color-surface-muted)] transition-all duration-300"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
 
-          {isLoggedIn ? (
-            <>
-              {/* ke Admin Dashboard */}
-              <Link to="/admin"
-                className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
-                style={{
-                  background: 'var(--accent-blue)', color: '#FFFFFF',
-                }}
-                onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
-                onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
-                Admin
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                </svg>
-              </Link>
-              {/* Logout */}
-              <button
-                onClick={handleLogout}
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all"
-                style={{
-                  background: 'transparent',
-                  border: '1px solid rgba(239,68,68,0.3)',
-                  color: '#F87171',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = 'rgba(239,68,68,0.1)';
-                  e.currentTarget.style.borderColor = 'rgba(239,68,68,0.5)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.borderColor = 'rgba(239,68,68,0.3)';
-                }}
-                title="Logout dari Admin">
-                <LogoutIcon />
-                Logout
-              </button>
-            </>
-          ) : null}
-
-          {/* hamburger */}
-          <button onClick={() => setMenuOpen(p => !p)}
-            className="md:hidden w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d={menuOpen ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'} />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* #8: Mobile menu dengan entrance animation — translateY + opacity */}
-      {menuOpen && (
-        <div
-          className="md:hidden px-6 pt-2 pb-4 space-y-1 glass-card mx-4 mt-2 rounded-2xl"
-          style={{
-            animation: 'slideInUp 0.2s cubic-bezier(0.23,1,0.32,1) forwards',
-          }}
-        >
-          {NAV_ITEMS.map(({ id, label }) => (
-            <button key={id} onClick={() => scrollTo(id)}
-              className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold transition-colors"
-              style={{ color: 'var(--text-primary)' }}
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-              {label}
+          {/* ── Right: Controls ─────────────────────────────────────── */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Theme toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-105"
+              style={{
+                background: 'var(--color-surface-muted)',
+                border: '1px solid var(--color-border-default)',
+                color: 'var(--color-text-primary)',
+              }}
+              aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}
+            >
+              {theme === 'light' ? <MoonIcon /> : <SunIcon />}
             </button>
-          ))}
 
-          {isLoggedIn ? (
-            <>
-              <Link to="/admin"
-                className="block w-full text-center py-2.5 rounded-xl text-sm font-bold mt-2"
-                style={{ background: 'var(--accent-blue)', color: '#FFFFFF' }}>
-                Admin Dashboard
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="w-full text-center py-2.5 rounded-xl text-sm font-bold mt-1"
-                style={{
-                  background: 'transparent',
-                  border: '1px solid rgba(239,68,68,0.3)',
-                  color: '#F87171',
-                }}>
-                Logout
-              </button>
-            </>
-          ) : null}
+            {isLoggedIn && (
+              <>
+                {/* Admin pill */}
+                <Link
+                  to="/admin"
+                  className="hidden md:inline-flex btn btn-primary text-sm"
+                  style={{ padding: '8px 20px' }}
+                >
+                  Dasbor Admin
+                </Link>
+                {/* Logout — outline danger */}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="hidden md:inline-flex btn btn-outline text-sm"
+                  style={{
+                    borderColor: 'rgba(220,38,38,0.35)',
+                    color: 'var(--color-status-error)',
+                    padding: '8px 16px',
+                  }}
+                  aria-label="Keluar dari akun admin"
+                >
+                  Keluar
+                </button>
+              </>
+            )}
+
+            {/* Hamburger ── mobile only */}
+            <button
+              ref={hamburgerRef}
+              type="button"
+              onClick={() => setMenuOpen((p) => !p)}
+              className="md:hidden w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300"
+              style={{
+                background: 'var(--color-surface-muted)',
+                border: '1px solid var(--color-border-default)',
+                color: 'var(--color-text-primary)',
+              }}
+              aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d={menuOpen ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'} />
+              </svg>
+            </button>
+          </div>
         </div>
-      )}
-    </header>
+
+        {/* ── Mobile Menu Drawer ───────────────────────────────────── */}
+        {menuOpen && (
+          <div
+            id="mobile-menu"
+            ref={menuRef}
+            role="dialog"
+            aria-label="Menu navigasi mobile"
+            className="md:hidden mx-4 mt-2 rounded-[20px] overflow-hidden"
+            style={{
+              background: 'var(--color-surface-strong)',
+              border: '1px solid var(--color-border-default)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+              animation: 'slideInUp 0.22s var(--ease-ui) forwards',
+            }}
+          >
+            <nav className="p-4 space-y-1" aria-label="Navigasi mobile">
+              {NAV_ITEMS.map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={(e) => { e.preventDefault(); handleNavClick(id); }}
+                  className="flex w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors duration-200"
+                  style={{ color: 'var(--color-text-primary)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-muted)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+
+            {isLoggedIn && (
+              <div className="px-4 pb-4 space-y-2">
+                <div style={{ height: '1px', background: 'var(--color-border-default)' }} />
+                <Link
+                  to="/admin"
+                  className="btn btn-primary w-full justify-center text-sm mt-2"
+                  style={{ display: 'flex' }}
+                >
+                  Dasbor Admin
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn btn-outline w-full justify-center text-sm"
+                  style={{
+                    display: 'flex',
+                    borderColor: 'rgba(220,38,38,0.35)',
+                    color: 'var(--color-status-error)',
+                  }}
+                >
+                  Keluar
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+    </>
   );
 }

@@ -16,9 +16,43 @@ async function findUserByUsername(username) {
   return result.rows[0] || null;
 }
 
+// Mengambil data user lengkap berdasarkan email (tidak termasuk akun yang dihapus)
+async function findUserByEmail(email) {
+  const result = await pool.query(
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
+            r.nama AS role_nama
+     FROM users u
+     LEFT JOIN roles r ON u.id_role = r.id_role
+     WHERE LOWER(TRIM(u.email)) = LOWER(TRIM($1)) AND u.datedeleted IS NULL`,
+    [email]
+  );
+  return result.rows[0] || null;
+}
+
+// Mencari data SPPG berdasarkan email kepala (untuk otentikasi Google atau registrasi Kepala SPPG)
+async function findSPPGByEmailKepala(email) {
+  const result = await pool.query(
+    `SELECT s.id_sppg, s.nama, s.nama_kepala, s.id_user
+     FROM sppg s
+     WHERE LOWER(TRIM(s.email_kepala)) = LOWER(TRIM($1)) AND s.datedeleted IS NULL
+     LIMIT 1`,
+    [email]
+  );
+  return result.rows[0] || null;
+}
+
+// Menautkan user_id ke SPPG jika belum tertaut
+async function linkSPPGToUser(sppgId, userId) {
+  await pool.query(
+    'UPDATE sppg SET id_user = $1 WHERE id_sppg = $2 AND (id_user IS NULL OR id_user = $1)',
+    [userId, sppgId]
+  );
+}
+
 // Mencari role berdasarkan nama peran
-async function findRoleByName(client, roleName) {
-  const result = await client.query(
+async function findRoleByName(clientOrPool, roleName) {
+  const db = clientOrPool || pool;
+  const result = await db.query(
     'SELECT id_role FROM roles WHERE LOWER(TRIM(nama)) = LOWER(TRIM($1)) AND datedeleted IS NULL',
     [roleName]
   );
@@ -26,8 +60,9 @@ async function findRoleByName(client, roleName) {
 }
 
 // Menambahkan data master role baru ke database
-async function createRole(client, roleName) {
-  const result = await client.query(
+async function createRole(clientOrPool, roleName) {
+  const db = clientOrPool || pool;
+  const result = await db.query(
     'INSERT INTO roles (nama) VALUES ($1) RETURNING id_role',
     [roleName]
   );
@@ -35,8 +70,9 @@ async function createRole(client, roleName) {
 }
 
 // Mencari user berdasarkan username (versi ringan untuk kebutuhan seed)
-async function findUserByUsernameLight(client, username) {
-  const result = await client.query(
+async function findUserByUsernameLight(clientOrPool, username) {
+  const db = clientOrPool || pool;
+  const result = await db.query(
     'SELECT id_user FROM users WHERE username = $1 AND datedeleted IS NULL',
     [username]
   );
@@ -44,20 +80,24 @@ async function findUserByUsernameLight(client, username) {
 }
 
 // Memperbarui role dan hash password akun pengguna
-async function updateUserRoleAndPassword(client, userId, roleId, hashedPw) {
-  await client.query(
+async function updateUserRoleAndPassword(clientOrPool, userId, roleId, hashedPw) {
+  const db = clientOrPool || pool;
+  await db.query(
     'UPDATE users SET id_role = $1, password = $2 WHERE id_user = $3',
     [roleId, hashedPw, userId]
   );
 }
 
 // Menambahkan akun pengguna baru (default is_first_login = true agar wajib ubah password saat login)
-async function createUser(client, { roleId, username, email, hashedPw, isFirstLogin = true }) {
-  await client.query(
+async function createUser(clientOrPool, { roleId, username, email, hashedPw, isFirstLogin = true }) {
+  const db = clientOrPool || pool;
+  const result = await db.query(
     `INSERT INTO users (id_role, username, email, password, isactive, is_first_login)
-     VALUES ($1, $2, $3, $4, TRUE, $5)`,
+     VALUES ($1, $2, $3, $4, TRUE, $5)
+     RETURNING id_user, username, email`,
     [roleId, username, email, hashedPw, isFirstLogin]
   );
+  return result.rows[0];
 }
 
 // Memperbarui kata sandi user dan menonaktifkan flag is_first_login
@@ -109,6 +149,9 @@ async function findSPPGIdByUserId(userId) {
 
 module.exports = {
   findUserByUsername,
+  findUserByEmail,
+  findSPPGByEmailKepala,
+  linkSPPGToUser,
   findUserById,
   findRoleByName,
   createRole,

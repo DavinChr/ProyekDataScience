@@ -86,6 +86,38 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Menangani proses login menggunakan Google Single Sign-On
+  const loginWithGoogle = useCallback(async (credential) => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential }),
+      });
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {
+        return { success: false, error: 'Tidak dapat terhubung ke server. Coba lagi.' };
+      }
+
+      if (!res.ok) {
+        return { success: false, error: data.error || 'Login dengan Google gagal. Hubungi administrator.' };
+      }
+
+      resetSessionGuard();
+      localStorage.setItem('mbg_user', JSON.stringify(data.user));
+      if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
+      if (data.refreshToken) localStorage.setItem('mbg_refresh_token', data.refreshToken);
+      setUser(data.user);
+      return { success: true, user: data.user };
+    } catch (_) {
+      return { success: false, error: 'Tidak dapat terhubung ke server. Pastikan koneksi internet Anda aktif.' };
+    }
+  }, []);
+
   // Menangani proses logout pengguna dan pembersihan token lokal
   const logout = useCallback(async () => {
     try {
@@ -101,7 +133,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      isLoggedIn, user, login, logout,
+      isLoggedIn, user, login, loginWithGoogle, logout,
       can, permissions, isAdmin, isKepala, isGuest,
     }}>
       {children}
