@@ -195,7 +195,7 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
           {pageRows.map((row, ri) => {
             const absIdx = safePage * PAGE_SIZE + ri;
             return (
-              <tr key={absIdx} style={{ background: absIdx % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.02)' }}>
+              <tr key={absIdx} style={{ background: row._is_duplicate ? 'rgba(245,158,11,0.1)' : (absIdx % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.02)') }}>
                 <td style={{ padding: '3px 6px', textAlign: 'center', fontSize: 9, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}>
                   {absIdx + 1}
                 </td>
@@ -207,11 +207,34 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
                     <td key={col.key} style={{
                       padding: '2px 6px', border: '1px solid var(--border-subtle)', background: bg,
                     }}>
-                      <EditableCell
-                        value={row[col.key]}
-                        colKey={col.key}
-                        onChange={val => onUpdateRow(absIdx, col.key, val)}
-                      />
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <EditableCell
+                            value={row[col.key]}
+                            colKey={col.key}
+                            onChange={val => onUpdateRow(absIdx, col.key, val)}
+                          />
+                        </div>
+                        {col.key === 'sasaran_nama' && row._is_duplicate && (
+                          <span
+                            title={row._dup_reason || 'Sekolah terdaftar di lebih dari satu SPPG atau baris duplikat'}
+                            style={{
+                              flexShrink: 0,
+                              padding: '1px 5px',
+                              fontSize: 8.5,
+                              fontWeight: 700,
+                              borderRadius: 4,
+                              background: '#FEF3C7',
+                              color: '#B45309',
+                              border: '1px solid #FCD34D',
+                              cursor: 'help',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            ⚠️ Duplikat
+                          </span>
+                        )}
+                      </div>
                     </td>
                   );
                 })}
@@ -397,9 +420,12 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
           </div>
 
           {warnings?.length > 0 && (
-            <div style={{ padding: '10px 24px', background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)', flexShrink: 0, maxHeight: '80px', overflowY: 'auto' }}>
+            <div style={{ padding: '10px 24px', background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)', flexShrink: 0, maxHeight: '110px', overflowY: 'auto' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#B45309', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>⚠️ Peringatan Validasi & Duplikasi Data:</span>
+              </div>
               {warnings.map((w, i) => (
-                <p key={i} style={{ margin: '2px 0', fontSize: 11, color: '#92400E' }}>⚠️ {w}</p>
+                <p key={i} style={{ margin: '2px 0', fontSize: 10.5, color: '#92400E', lineHeight: 1.4 }}>• {w}</p>
               ))}
             </div>
           )}
