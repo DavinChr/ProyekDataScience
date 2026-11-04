@@ -46,7 +46,7 @@ const icons = {
 };
 
 export default function FloatingInfoPanel({ onDismiss }) {
-  const { selectedEntity, clearSelected, relationsData, metrikSPPG, sppgBebanMap, getSPPGSisaKapasitas } = useDataWarehouse();
+  const { selectedEntity, clearSelected, relationsData, metrikSPPG, sppgBebanMap } = useDataWarehouse();
   const panelRef = useRef(null);
 
   // Close on Escape
@@ -73,23 +73,16 @@ export default function FloatingInfoPanel({ onDismiss }) {
     relInfo = relationsData.find(r => r.namaSekolah === data.nama);
   }
 
-  // Capacity progress (SPPG only)
+  // Beban siswa / porsi (SPPG only)
   const beban = type === 'SPPG' ? (sppgBebanMap[data.nama] || 0) : 0;
-  const maxKap = type === 'SPPG' ? 4000 : 0;
-  const pct = maxKap > 0 ? Math.min((beban / maxKap) * 100, 100) : 0;
 
   return (
     <>
-      {/* Backdrop (click to close) */}
-      <div
-        className="fixed inset-0 z-[900]"
-        onClick={() => { clearSelected(); onDismiss?.(); }}
-        style={{ background: 'transparent' }}
-      />
-
       {/* Panel - LEFT side, anchored top so it never overflows bottom */}
       <div
         ref={panelRef}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         className="panel-enter floating-panel fixed z-[901] flex flex-col"
         style={{
           left: 16,
@@ -127,19 +120,24 @@ export default function FloatingInfoPanel({ onDismiss }) {
           <div className="mt-2">
             <StatusPill active={data.isActive !== false} />
           </div>
-          {lineCount > 0 && (
+          {lineCount > 0 ? (
             <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
               style={{ background: 'rgba(52,211,153,0.18)', color: '#34D399', border: '1px solid rgba(52,211,153,0.35)' }}>
               {lineCount} jalur distribusi aktif
             </div>
-          )}
+          ) : (type === 'SPPG' || type === 'Sekolah') ? (
+            <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
+              style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
+              ⚠️ Belum ada jalur distribusi
+            </div>
+          ) : null}
         </div>
 
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto p-4 space-y-0.5">
 
           {/* Info rows */}
-          {data.alamat && (
+          {data.alamat && type !== 'Pasar' && type !== 'Koperasi' && (
             <InfoRow icon={icons.location} label="Alamat" value={data.alamat} />
           )}
           {data.kecamatan && (
@@ -156,36 +154,7 @@ export default function FloatingInfoPanel({ onDismiss }) {
                 valueClass="text-amber-400 font-bold"
               />
               {metrik && (
-                <>
-                  <InfoRow icon={icons.school} label="Jumlah Sekolah" value={`${metrik.jumlahSekolah} sekolah`} />
-                  <InfoRow icon={icons.route} label="Jarak Rute Optimal" value={`${metrik.jarakOptimalKm.toFixed(2)} km`} />
-                  <InfoRow icon={icons.clock} label="Estimasi Waktu" value={`${metrik.estimasiWaktuMenit.toFixed(0)} menit`} />
-                </>
-              )}
-
-              {/* Capacity progress bar */}
-              {maxKap > 0 && (
-                <div className="mt-4 p-4 rounded-2xl" style={{ background: 'var(--bg-elevated)' }}>
-                  <div className="flex justify-between items-center mb-2">
-                    <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Utilisasi Kapasitas</p>
-                    <p className="text-sm font-bold" style={{ color: pct > 90 ? '#10b981' : pct > 70 ? '#f59e0b' : '#ef4444' }}>
-                      {pct.toFixed(1)}%
-                    </p>
-                  </div>
-                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${pct}%`,
-                        background: pct > 90 ? '#10b981' : pct > 70 ? '#f59e0b' : '#ef4444',
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between mt-1.5">
-                    <p className="text-[9px]" style={{ color: 'var(--text-muted)' }}>Diisi: {beban.toLocaleString('id-ID')}</p>
-                    <p className="text-[9px]" style={{ color: 'var(--text-muted)' }}>Maks: {maxKap.toLocaleString('id-ID')}</p>
-                  </div>
-                </div>
+                <InfoRow icon={icons.school} label="Jumlah Sekolah" value={`${metrik.jumlahSekolah} sekolah`} />
               )}
             </>
           )}
@@ -301,14 +270,37 @@ export default function FloatingInfoPanel({ onDismiss }) {
 
           {/* Pasar / Koperasi */}
           {(type === 'Pasar' || type === 'Koperasi') && (
-            <div className="mt-2 p-3 rounded-xl" style={{ background: type === 'Pasar' ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${type === 'Pasar' ? 'rgba(249,115,22,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
-              <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: type === 'Pasar' ? '#f97316' : '#ef4444' }}>
-                {type === 'Pasar' ? '🧺 Pasar' : '🏢 Koperasi Merah Putih'}
-              </p>
-              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                {type === 'Pasar' ? 'Pusat distribusi bahan pangan lokal.' : 'Mendukung penyediaan bahan baku bergizi bagi SPPG.'}
-              </p>
-            </div>
+            <>
+              <InfoRow
+                icon={icons.location}
+                label="Alamat"
+                value={data.alamat || 'Alamat belum diatur'}
+              />
+              {data.kelurahan && (
+                <InfoRow
+                  icon={icons.location}
+                  label="Kelurahan"
+                  value={data.kelurahan}
+                />
+              )}
+              <InfoRow
+                icon={icons.location}
+                label="Koordinat"
+                value={
+                  data.lat && data.lng && !isNaN(data.lat) && !isNaN(data.lng)
+                    ? `${Number(data.lat).toFixed(6)}, ${Number(data.lng).toFixed(6)}`
+                    : 'Belum diatur'
+                }
+              />
+              <div className="mt-2 p-3 rounded-xl" style={{ background: type === 'Pasar' ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${type === 'Pasar' ? 'rgba(249,115,22,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
+                <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: type === 'Pasar' ? '#f97316' : '#ef4444' }}>
+                  {type === 'Pasar' ? '🧺 Pasar' : '🏢 Koperasi Merah Putih'}
+                </p>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  {type === 'Pasar' ? 'Pusat distribusi bahan pangan lokal.' : 'Mendukung penyediaan bahan baku bergizi bagi SPPG.'}
+                </p>
+              </div>
+            </>
           )}
 
           {/* Sekolah */}
@@ -320,14 +312,15 @@ export default function FloatingInfoPanel({ onDismiss }) {
                 value={(data.jumlahSiswa || relInfo?.jumlahSiswa || 0).toLocaleString('id-ID') + ' siswa'}
                 valueClass="text-blue-400 font-bold"
               />
-              {relInfo?.namaSPPG && (
+              {relInfo?.namaSPPG ? (
                 <InfoRow icon={icons.food} label="Disuplai oleh SPPG" value={relInfo.namaSPPG} />
-              )}
-              {relInfo?.jarakRuteKm != null && (
-                <InfoRow icon={icons.route} label="Jarak dari SPPG" value={`${relInfo.jarakRuteKm.toFixed(2)} km`} />
-              )}
-              {relInfo?.estimasiMenit != null && (
-                <InfoRow icon={icons.clock} label="Estimasi Waktu Antar" value={`${relInfo.estimasiMenit.toFixed(0)} menit`} />
+              ) : (
+                <InfoRow
+                  icon={icons.food}
+                  label="Disuplai oleh SPPG"
+                  value={data.namaSPPG || 'Belum ditugaskan'}
+                  valueClass={!data.namaSPPG ? 'text-red-400' : ''}
+                />
               )}
               {relInfo?.jamMakan && (
                 <InfoRow icon={icons.clock} label="Jam Makan" value={`${relInfo.jamMakan} WIB`} />

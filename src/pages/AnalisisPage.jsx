@@ -294,7 +294,7 @@ function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
                 const diff = s.beban - stats.threshold;
                 return (
                   <tr key={i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-2.5 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{s.nama.replace('SPPG Kota Bandung ', '')}</td>
+                    <td className="py-2.5 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={s.nama}>{s.nama.replace('SPPG Kota Bandung ', '')}</td>
                     <td className="py-2.5 px-3" style={{ color: 'var(--text-muted)' }}>{s.kecamatan}</td>
                     <td className="py-2.5 px-3" style={{ color: 'var(--text-muted)' }}>{s.jumlahSekolah}</td>
                     <td className="py-2.5 px-3 font-bold" style={{ color: s.severity === 'critical' ? '#EF4444' : s.severity === 'warning' ? '#F59E0B' : 'var(--accent-blue)' }}>
@@ -454,8 +454,8 @@ function RuteKritisTab({ relationsData, kpis }) {
                 return (
                   <tr key={i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-2.5 px-3" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
-                    <td className="py-2.5 px-3 max-w-[160px] truncate font-medium" style={{ color: 'var(--text-secondary)' }}>{r.namaSekolah}</td>
-                    <td className="py-2.5 px-3 max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }}>{r.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
+                    <td className="py-2.5 px-3 max-w-[160px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={r.namaSekolah}>{r.namaSekolah}</td>
+                    <td className="py-2.5 px-3 max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }} title={r.namaSPPG}>{r.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
                     <td className="py-2.5 px-3" style={{ color: 'var(--text-muted)' }}>{r.kecamatan}</td>
                     <td className="py-2.5 px-3 font-bold" style={{ color: sev === 'critical' ? '#EF4444' : sev === 'warning' ? '#F59E0B' : 'var(--text-muted)' }}>
                       {r.jarakRuteKm.toFixed(2)}
