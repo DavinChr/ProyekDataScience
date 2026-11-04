@@ -35,15 +35,22 @@ Jika Anda hanya ingin menjalankan salah satu sisi (misalnya sedang fokus memperb
 
 ## Akun Uji Coba Login (Sistem RBAC)
 
-Sistem aplikasi ini sudah dilengkapi pembatasan *Role-Based Access Control* (RBAC). Gunakan akun-akun *dummy* ini di halaman login sesuai peran yang ingin Anda demokan:
+Sistem aplikasi ini sudah dilengkapi pembatasan *Role-Based Access Control* (RBAC) dan perlindungan hashing Bcrypt (cost factor 12). Gunakan akun-akun bawaan ini di halaman login sesuai peran yang ingin Anda demokan:
 
-| Peran (Role) | Username | Password | Keterangan Hak Akses |
+| Peran (Role) | Username | Password Bawaan | Keterangan Hak Akses |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `changeme123` | **Akses Penuh** (Bisa Tambah, Edit, Hapus, dan Ekspor Excel) |
-| **Super Admin** | `superadmin` | `super123` | **Akses Penuh** (Sama dengan Admin) |
-| **Editor** | `editor` | `editor123` | **Akses Penuh** (Sama dengan Admin) |
-| **Kepala SPPG**| `kepala` | `kepala123` | **Read-only** (Bisa melihat data & ekspor Excel, tapi menu *Tambah/Edit/Hapus* otomatis dihilangkan) |
-| **Guest** | `guest` | `guest123` | **Read-only murni** (Hanya melihat data saja) |
+| **Admin** | `admin` | `changepass123` | **Akses Penuh** (Kelola User, Impor, Tambah, Edit, Hapus, dan Ekspor Excel) |
+| **Super Admin** | `superadmin` | `changepass123` | **Akses Penuh** (Sama dengan Admin) |
+| **Editor** | `editor` | `changepass123` | **Operasional Data** (Tambah, Edit, dan Ekspor Excel) |
+| **Kepala SPPG**| `kepala` | `changepass123` | **Pengelola SPPG Terkait** (Hanya dapat mengubah unit SPPG miliknya; tidak dapat ekspor data kontak publik) |
+| **Guest** | `guest` | `changepass123` | **Read-only** (Hanya melihat persebaran titik di peta) |
+
+---
+
+## Deployment ke Server Produksi
+
+Untuk panduan lengkap rilis aplikasi ke server produksi atau VPS Universitas Katolik Parahyangan, silakan membaca dokumen:
+👉 **[Panduan Lengkap Deployment VPS UNPAR](PANDUAN_DEPLOYMENT_VPS_UNPAR.md)**
 
 ---
 

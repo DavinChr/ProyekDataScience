@@ -18,7 +18,7 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 | :--- | :--- | :--- | :---: | :--- |
 | `POST` | `/auth/login` | Melakukan otentikasi akun. Payload: `username`, `password`. Mengembalikan token JWT & detail user. | ❌ | Publik |
 | `GET` | `/auth/me` | Memverifikasi token aktif & pemantauan sesi proaktif (*silent refresh*). | ✅ | Semua Role |
-| `POST` | `/auth/change-password` | Memperbarui kata sandi pengguna (Wajib saat *first_login = true*). | ❌ (Val ID) | User Terkait |
+| `POST` | `/auth/change-password` | Memperbarui kata sandi pengguna secara aman terikat pada ID token aktif (`req.userId`). | ✅ | Semua Role |
 | `POST` | `/auth/logout` | Keluar sesi dan memasukkan JTI token ke `token_blacklist`. | ✅ | Semua Role |
 
 ---
@@ -70,11 +70,14 @@ Dokumen ini memuat daftar *endpoint* REST API yang disediakan oleh Backend Expre
 
 ---
 
-## 4.6 Modul Dashboard Metrik & Bulk Impor (`/dashboard`, `/import-export`)
+## 4.6 Modul Dashboard Metrik & Bulk Impor/Ekspor (`/dashboard`, `/export`, `/import`, `/version`)
 
 | Method | Endpoint | Keterangan | Butuh Token? | Minimum Role |
 | :--- | :--- | :--- | :---: | :--- |
 | `GET` | `/dashboard/metrics` | Menarik agregasi data ringkas (Total SPPG, Total Sasaran, Total Porsi) untuk dashboard. | ✅ | Semua Role |
-| `POST` | `/import-export/import/v2` | Unggah massal workbook Excel (`.xlsx`) via Merged-Cell Engine V2. | ✅ | Admin, Superadmin |
-| `GET` | `/import-export/template` | Mengunduh berkas template Excel kosong untuk pengisian data. | ✅ | Admin, Superadmin |
-| `GET` | `/import-export/logs` | Mengambil riwayat *audit trail* impor massal dari `import_logs`. | ✅ | Admin, Superadmin |
+| `GET` | `/export/xlsx` | Mengunduh file Excel lengkap data distribusi dan logistik (Dilindungi izin `export` & sanitasi formula). | ✅ | Editor, Admin, Superadmin |
+| `POST` | `/import/excel` | Unggah massal berkas fisik `.xlsx` (Pipeline V1 multipart dengan proteksi Zip Bomb 50MB). | ✅ | Admin, Superadmin |
+| `POST` | `/import/v2` | Unggah massal payload JSON hasil parsing frontend (Pipeline V2 atomic transaction). | ✅ | Admin, Superadmin |
+| `GET` | `/import/template` | Mengunduh berkas template Excel kosong untuk pengisian data. | ❌ | Publik / Semua Role |
+| `GET` | `/import/logs` | Mengambil riwayat *audit trail* impor massal dari `import_logs`. | ✅ | Admin, Superadmin |
+| `GET` | `/version` | Metadata versi aplikasi dan build date. | ✅ | Admin, Superadmin |
