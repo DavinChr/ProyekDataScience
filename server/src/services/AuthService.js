@@ -1,16 +1,13 @@
 // Logika bisnis untuk autentikasi pengguna, penerbitan token JWT, logout, dan inisialisasi data seed
 
 const { compare, hash } = require('../lib/crypto/bcrypt');
-const { sha256 } = require('../lib/crypto/hash');
 const pool    = require('../database/connection');
 const AuthRepo = require('../repositories/AuthRepository');
 const { signAccessToken, signRefreshToken } = require('../lib/crypto/jwt');
 const { OAuth2Client } = require('google-auth-library');
 
-// Memverifikasi kecocokan password teks mentah dengan hash yang tersimpan (mendukung legacy SHA-256 dan Bcrypt)
+// Memverifikasi kecocokan password teks mentah dengan hash yang tersimpan (hanya Bcrypt)
 async function verifyPassword(plaintext, stored) {
-  const sha256Hash = sha256(plaintext);
-  if (stored === sha256Hash) return true;
   try {
     return await compare(plaintext, stored);
   } catch (_) {
@@ -274,7 +271,7 @@ async function seedDevelopmentData() {
 
     const results = [];
     for (const du of dummyUsers) {
-      const hashedPw = sha256(du.password);
+      const hashedPw = await hash(du.password, 12);
       const exists = await AuthRepo.findUserByUsernameLight(client, du.username);
       if (exists) {
         await client.query(

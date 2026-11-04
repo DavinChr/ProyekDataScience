@@ -27,7 +27,7 @@ HTTP Request ──► Middleware (Auth, CORS, Helmet, Rate Limit, RequestID)
                 Repositories (Data Access Layer, SQL Queries, PostgreSQL Pool)
                       │
                       ▼
-                PostgreSQL Database (Supabase Cloud / Local)
+                PostgreSQL Database (Docker Container / Self-Hosted VPS)
 ```
 
 1. **Routes (`server/src/routes/`)**: Memetakan endpoint HTTP ke handler controller terkait serta menerapkan middleware autentikasi dan otorisasi.
@@ -68,7 +68,7 @@ Sistem MBG Bandung dibangun menggunakan stack teknologi modern, performa tinggi,
 | :--- | :--- | :--- | :--- | :--- |
 | **Runtime Backend** | Node.js | `>= v18.x` | MIT | Lingkungan eksekusi JavaScript sisi server |
 | **Framework Backend** | Express.js | `^4.18.2` | MIT | Web framework untuk pembuatan RESTful API |
-| **Database** | PostgreSQL / Supabase | `>= 15.0` | PostgreSQL | Relational Database Management System (RDBMS) |
+| **Database** | PostgreSQL | `>= 15.0` | PostgreSQL | Relational Database Management System (RDBMS) |
 | **Frontend Engine** | React | `^19.2.0` | MIT | Library antarmuka pengguna berbasis komponen |
 | **Build Tool** | Vite | `^7.3.1` | MIT | Build tool dan dev server ultra-cepat |
 | **Styling** | Tailwind CSS & CSS Vanilla | `^4.2.1` | MIT | Utility-first CSS framework & styling kustom |
@@ -115,14 +115,14 @@ File `.env` diletakkan di dalam direktori `server/`. Contoh konfigurasi lengkap 
 NODE_ENV=development
 PORT=3000
 
-# ─── Database Configuration (PostgreSQL / Supabase) ───────────────────────────
+# ─── Database Configuration (PostgreSQL) ──────────────────────────────────────
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=mbg_bandung
 DB_USER=postgres
 DB_PASSWORD=postgres
-# Opsi koneksi langsung URI (wajib untuk Cloud Supabase/Railway)
-DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
+# Opsi koneksi langsung URI (atau internal Docker "postgresql://user:pass@db:5432/mbg_bandung")
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/mbg_bandung
 
 # ─── Security Secrets ─────────────────────────────────────────────────────────
 # Hasilkan kunci acak 64-character hex dengan: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
@@ -547,7 +547,7 @@ Berikut adalah daftar masalah teknis yang sering ditemui beserta penanganannya:
 
 | Gejala Masalah | Penyebab Utama | Solusi Penanganan |
 | :--- | :--- | :--- |
-| **Koneksi DB Gagal (`ECONNREFUSED` / SSL error)** | Konfigurasi `DATABASE_URL` salah atau sertifikat SSL Supabase ditolak. | Pastikan `DATABASE_URL` benar. Pada lingkungan cloud, pastikan `ssl: { rejectUnauthorized: false }` aktif pada `server/src/database/connection.js`. |
+| **Koneksi DB Gagal (`ECONNREFUSED` / SSL error)** | Konfigurasi `DATABASE_URL` salah atau server PostgreSQL tidak berjalan. | Pastikan `DATABASE_URL` benar dan service PostgreSQL aktif. Pada koneksi cloud dengan TLS mandiri, pastikan `DB_SSL_REJECT_UNAUTHORIZED=false` jika menggunakan sertifikat internal. |
 | **CORS Error (`Access-Control-Allow-Origin`)** | Domain frontend tidak terdaftar pada `ALLOWED_ORIGINS` di backend `.env`. | Tambahkan URL frontend (contoh: `https://mbg-bandung.pages.dev` atau `http://127.0.0.1:5173`) ke dalam variabel `ALLOWED_ORIGINS` di `server/.env` pisahkan dengan koma. |
 | **Token Tidak Valid (HTTP Status 401)** | Token telah expired atau JTI token terdaftar di `token_blacklist`. | Lakukan re-login via halaman `/login` untuk me-generate token JWT baru. |
 | **Gagal Impor Excel (`Merged Cell Parsing Error`)** | Format sel tergabung (*merged cell*) workbook Excel tidak sesuai dengan standar V2. | Unduh kembali berkas template resmi dari `/api/import-export/template`, salin data ke template standar, lalu unggah ulang. |

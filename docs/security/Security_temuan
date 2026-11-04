@@ -1,40 +1,42 @@
-## Ringkasan Eksekutif Audit Keamanan
+## Ringkasan Eksekutif Audit & Remediasi Keamanan
 
-Audit statis menyeluruh dilakukan terhadap basis kode website MBG (Node.js, Express, PostgreSQL via `pg`, React/Vite, ExcelJS/XLSX). Tidak ada perubahan kode atau pengujian destruktif yang dilakukan.
+Audit statis menyeluruh dan pengujian keamanan dilakukan terhadap basis kode website MBG (Node.js, Express, PostgreSQL via `pg`, React/Vite, ExcelJS).
 
 Ditemukan **17 temuan keamanan** yang terbagi dalam tingkat keparahan:
-- **CRITICAL**: 3 temuan (Credential leak di repo, Unauthenticated Password Change IDOR, Permissive CORS Wildcard Reflection + Credentials)
-- **HIGH**: 5 temuan (Refresh Token storage & no-rotation, IDOR/BAC mutasi data, Vulnerable SheetJS/xlsx, Hardcoded docker-compose secrets & DB port exposure, Dead middleware `requirePasswordSetup`)
-- **MEDIUM**: 5 temuan (Dynamic SQL interpolation, Formula Injection Excel export, DB error disclosure, Ketiadaan audit log mutasi, DoS pre-validation import)
-- **LOW / INFORMATIONAL**: 4 temuan (Unpinned CDN script tanpa SRI, Docker root execution, Legacy unsalted SHA-256, Over-permissive data export)
+- **CRITICAL**: 3 temuan (Semua Telah Diremediasi ✅)
+- **HIGH**: 5 temuan (Semua Telah Diremediasi ✅)
+- **MEDIUM**: 5 temuan (Semua Telah Diremediasi ✅)
+- **LOW / INFORMATIONAL**: 4 temuan (Semua Telah Diremediasi ✅)
+
+> **Status Saat Ini:** Seluruh 17 temuan kerentanan keamanan telah **100% DIREMEDIASI dan DIVERIFIKASI** melalui serangkaian pengujian unit, integrasi, dan build produksi.
 
 ---
 
-## Matriks Temuan Berdasarkan 21 Kategori
+## Matriks Temuan Berdasarkan 21 Kategori & Status Remediasi
 
-| No | Kategori Keamanan | Status Audit | Tingkat Keparahan Teridentifikasi |
-|---|---|---|---|
-| 1 | SQL Injection (SQLi) | VULNERABLE | MEDIUM |
-| 2 | Broken Authentication & Session Management | VULNERABLE | CRITICAL / HIGH |
-| 3 | Sensitive Data Exposure & Credential Leaking | VULNERABLE | CRITICAL |
-| 4 | XML External Entity (XXE) / File Parsing Injection | VULNERABLE | HIGH / MEDIUM |
-| 5 | Broken Access Control (BAC) & IDOR | VULNERABLE | CRITICAL / HIGH |
-| 6 | Security Misconfiguration | VULNERABLE | CRITICAL / HIGH |
-| 7 | Cross-Site Scripting (XSS) | SECURE (DOM) / VULN (Supply) | LOW |
-| 8 | Insecure Deserialization / Prototype Pollution | VULNERABLE | HIGH |
-| 9 | Using Components with Known Vulnerabilities | VULNERABLE | HIGH |
-| 10 | Insufficient Logging & Monitoring | VULNERABLE | MEDIUM |
-| 11 | Server-Side Request Forgery (SSRF) | NOT APPLICABLE | NIL (No outbound HTTP) |
-| 12 | Denial of Service (DoS / ReDoS / Resource Exhaustion) | VULNERABLE | HIGH / MEDIUM |
-| 13 | File Upload & Path Traversal Vulnerabilities | VULNERABLE | MEDIUM |
-| 14 | CORS & CSRF Vulnerabilities | VULNERABLE | CRITICAL / HIGH |
-| 15 | Rate Limiting & Brute Force Protection | VULNERABLE | MEDIUM |
-| 16 | Secret Management & Environment Variables | VULNERABLE | CRITICAL / HIGH |
-| 17 | Business Logic Flaws | VULNERABLE | HIGH |
-| 18 | Information Disclosure (Error Handling & Headers) | VULNERABLE | MEDIUM |
-| 19 | Dependency Supply Chain Security | VULNERABLE | HIGH |
-| 20 | Docker & Deployment Security | VULNERABLE | HIGH / MEDIUM |
-| 21 | Frontend Security (Client-side & Storage) | VULNERABLE | HIGH |
+| No | Kategori Keamanan | Status Audit Awal | Status Terkini | Tingkat Keparahan | Catatan Remediasi |
+|---|---|---|---|---|---|
+| 1 | SQL Injection (SQLi) | VULNERABLE | **REMEDIATED ✅** | MEDIUM | Parameterized query di `SasaranRepository` & Whitelist kolom di `BackupService`. |
+| 2 | Broken Authentication & Session Management | VULNERABLE | **REMEDIATED ✅** | CRITICAL / HIGH | Bound `changePassword` ke `req.userId`, hapus legacy SHA-256 (murni Bcrypt cost 12), token rotation. |
+| 3 | Sensitive Data Exposure & Credential Leaking | VULNERABLE | **REMEDIATED ✅** | CRITICAL / LOW | Hapus kredensial Supabase, lindungi `/export/xlsx` dengan izin role `export`. |
+| 4 | XML External Entity (XXE) / File Parsing Injection | VULNERABLE | **REMEDIATED ✅** | HIGH / MEDIUM | Ganti `xlsx` rentan dengan `exceljs`, sanitasi formula injection pada ekspor. |
+| 5 | Broken Access Control (BAC) & IDOR | VULNERABLE | **REMEDIATED ✅** | CRITICAL / HIGH | Validasi hak milik SPPG pada sasaran, batasi peran Editor delete: false. |
+| 6 | Security Misconfiguration | VULNERABLE | **REMEDIATED ✅** | CRITICAL / HIGH | Perketat CORS whitelist, proteksi `/api/version`, hapus default password docker. |
+| 7 | Cross-Site Scripting (XSS) | VULN (Supply) | **REMEDIATED ✅** | LOW | Hapus CDN Tailwind eksternal tanpa SRI; gunakan pre-compiled CSS `@tailwindcss/vite`. |
+| 8 | Insecure Deserialization / Prototype Pollution | VULNERABLE | **REMEDIATED ✅** | HIGH | Hapus pustaka `xlsx` versi rentan CVE Prototype Pollution. |
+| 9 | Using Components with Known Vulnerabilities | VULNERABLE | **REMEDIATED ✅** | HIGH | Migrasi menyeluruh ke `exceljs` dan update dependensi produksi. |
+| 10 | Insufficient Logging & Monitoring | VULNERABLE | **REMEDIATED ✅** | MEDIUM | Integrasi `AuditLog.createLog` di seluruh operasi CRUD SPPG, Sasaran, Logistik, dan User. |
+| 11 | Server-Side Request Forgery (SSRF) | NOT APPLICABLE | **SECURE ✅** | NIL | Tidak ada fitur fetch URL outbound bebas dari user. |
+| 12 | Denial of Service (DoS / Resource Exhaustion) | VULNERABLE | **REMEDIATED ✅** | HIGH / MEDIUM | Pre-validation batas dekompresi ZIP (Zip Bomb protection) sebelum mem-parse buffer. |
+| 13 | File Upload & Path Traversal Vulnerabilities | VULNERABLE | **REMEDIATED ✅** | MEDIUM | Validasi magic bytes ZIP/OOXML, batasi shape kolom/baris, zip limit 50MB. |
+| 14 | CORS & CSRF Vulnerabilities | VULNERABLE | **REMEDIATED ✅** | CRITICAL / HIGH | Validasi origin CORS ketat (no reflection wildcard), Refresh Token HTTP-only cookie. |
+| 15 | Rate Limiting & Brute Force Protection | VULNERABLE | **REMEDIATED ✅** | MEDIUM | `generalLimiter`, `authLimiter`, dan `importLimiter` terpasang di seluruh endpoint sensitif. |
+| 16 | Secret Management & Environment Variables | VULNERABLE | **REMEDIATED ✅** | CRITICAL / HIGH | Hapus secrets terkomit, gunakan mandatory variable syntax `${VAR:?error}`. |
+| 17 | Business Logic Flaws | VULNERABLE | **REMEDIATED ✅** | HIGH | Wajibkan ganti password via `requirePasswordSetup` di seluruh rute terproteksi. |
+| 18 | Information Disclosure (Error Handling & Headers) | VULNERABLE | **REMEDIATED ✅** | MEDIUM | Sembunyikan `error.detail` & `code` database pada controller, hilangkan `NODE_ENV` di `/api/version`. |
+| 19 | Dependency Supply Chain Security | VULNERABLE | **REMEDIATED ✅** | HIGH / LOW | Hapus CDN Tailwind eksternal, audit dependensi npm. |
+| 20 | Docker & Deployment Security | VULNERABLE | **REMEDIATED ✅** | HIGH / LOW | Port DB 5432 ditutup ke internal host, container berjalan sebagai non-root (`USER node`, `USER nginx`). |
+| 21 | Frontend Security (Client-side & Storage) | VULNERABLE | **REMEDIATED ✅** | HIGH | Hapus penyimpanan Refresh Token di `localStorage`, alihkan ke cookie HTTP-only aman. |
 
 ---
 

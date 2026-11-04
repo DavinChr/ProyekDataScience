@@ -100,15 +100,14 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 /**
  * Endpoint informasi versi dan rilis aplikasi.
- * Memberikan informasi runtime environment dan versi package yang sedang aktif.
+ * Memberikan informasi versi package yang sedang aktif (hanya untuk Admin terotentikasi).
  *
  * @route GET /api/version
- * @returns {object} Metadata versi aplikasi, environment, dan waktu build.
+ * @returns {object} Metadata versi aplikasi dan waktu build.
  */
-app.get('/api/version', (req, res) => {
+app.get('/api/version', requireAdminOnly, requirePasswordSetup, (req, res) => {
   res.json({
     version: process.env.npm_package_version || '1.0.0',
-    environment: NODE_ENV,
     buildDate: new Date().toISOString()
   });
 });

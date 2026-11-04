@@ -3,7 +3,7 @@
 
 const pool = require('../../database/connection');
 const { readExcelBuffer, sheetToJson } = require('../../lib/excel/reader');
-const { validateXlsxMagicBytes, validateWorkbookShape } = require('../../validators/upload.validator');
+const { validateXlsxMagicBytes, validateZipDecompressionLimit, validateWorkbookShape } = require('../../validators/upload.validator');
 const ImportLogRepo = require('../../repositories/ImportLogRepository');
 const SPPGProcessor = require('./processors/SPPGProcessor');
 const SasaranProcessor = require('./processors/SasaranProcessor');
@@ -48,6 +48,12 @@ async function importFromXlsx(fileBuffer, userId = null, filename = 'unknown', i
   const magicErr = validateXlsxMagicBytes(fileBuffer);
   if (magicErr) {
     throw Object.assign(new Error(magicErr), { statusCode: 400 });
+  }
+
+  // 1b. Validasi batas dekompresi arsip ZIP/XLSX (mencegah Zip Bomb / Decompression Bomb DoS)
+  const zipErr = validateZipDecompressionLimit(fileBuffer);
+  if (zipErr) {
+    throw Object.assign(new Error(zipErr), { statusCode: 400 });
   }
 
   // 2. Parse workbook dan periksa batas ukuran shape

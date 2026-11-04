@@ -5,6 +5,20 @@ const ExcelJS = require('exceljs');
 const { sanitizeCoord } = require('../../utils/coordHelper');
 const { readExcelBuffer, sheetToJson } = require('./reader');
 
+/**
+ * Mencegah Formula Injection (CSV / Excel Injection) pada berkas ekspor XLSX.
+ * Jika nilai berupa teks dan diawali karakter formula (=, +, -, @, \t, \r),
+ * sisipkan tanda kutip tunggal ' di depannya agar dievaluasi sebagai teks biasa oleh Excel.
+ */
+function sanitizeFormula(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val !== 'string') return val;
+  if (/^[=+\-@\t\r]/.test(val)) {
+    return `'${val}`;
+  }
+  return val;
+}
+
 // Menghitung jarak garis lurus (haversine) dalam satuan kilometer antara dua titik koordinat
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -242,25 +256,25 @@ async function generateExcel(params = {}) {
     (distribusiData || []).forEach((r, idx) => {
       const row = wsDist.addRow([
         idx + 1,
-        r.sppg_nama || '',
-        r.sppg_nama_yayasan || '',
-        r.sppg_alamat || '',
+        sanitizeFormula(r.sppg_nama),
+        sanitizeFormula(r.sppg_nama_yayasan),
+        sanitizeFormula(r.sppg_alamat),
         r.sppg_latitude != null ? sanitizeCoord(r.sppg_latitude, true) : null,
         r.sppg_longitude != null ? sanitizeCoord(r.sppg_longitude, false) : null,
-        r.sppg_email_kepala || '',
-        r.sppg_nohp_kepala || '',
-        r.sppg_kecamatan || '',
-        r.sppg_kelurahan || '',
-        r.sasaran_nama || '',
-        r.sasaran_alamat || '',
+        sanitizeFormula(r.sppg_email_kepala),
+        sanitizeFormula(r.sppg_nohp_kepala),
+        sanitizeFormula(r.sppg_kecamatan),
+        sanitizeFormula(r.sppg_kelurahan),
+        sanitizeFormula(r.sasaran_nama),
+        sanitizeFormula(r.sasaran_alamat),
         r.sasaran_latitude != null ? sanitizeCoord(r.sasaran_latitude, true) : null,
         r.sasaran_longitude != null ? sanitizeCoord(r.sasaran_longitude, false) : null,
-        r.sasaran_kecamatan || '',
-        r.sasaran_kelurahan || '',
+        sanitizeFormula(r.sasaran_kecamatan),
+        sanitizeFormula(r.sasaran_kelurahan),
         r.sasaran_jumlah_porsi != null ? parseInt(r.sasaran_jumlah_porsi) : 0,
         r.sppg_total_siswa != null ? parseInt(r.sppg_total_siswa) : 0,
-        r.sasaran_tanggal_pemberian || '',
-        r.sasaran_isactive || 'Ya',
+        sanitizeFormula(r.sasaran_tanggal_pemberian),
+        sanitizeFormula(r.sasaran_isactive || 'Ya'),
       ]);
       row.height = 20;
       for (let c = 1; c <= distHeaders.length; c++) styleDataCellV3(row.getCell(c));
@@ -297,14 +311,14 @@ async function generateExcel(params = {}) {
       komoditas.forEach(k => {
         const row = wsBs.addRow([
           bsRowNo,
-          b.nama || '',
-          b.alamat || '',
-          b.kelurahan_nama || '',
-          b.kecamatan_nama || '',
+          sanitizeFormula(b.nama),
+          sanitizeFormula(b.alamat),
+          sanitizeFormula(b.kelurahan_nama),
+          sanitizeFormula(b.kecamatan_nama),
           b.latitude != null ? sanitizeCoord(b.latitude, true) : null,
           b.longitude != null ? sanitizeCoord(b.longitude, false) : null,
-          k ? (k.jenis || '') : '',
-          k ? (k.nama || '') : '',
+          k ? sanitizeFormula(k.jenis) : '',
+          k ? sanitizeFormula(k.nama) : '',
           k && k.rata2produksi != null ? parseFloat(String(k.rata2produksi).replace(',', '.')) : null,
         ]);
         row.height = 20;
@@ -334,10 +348,10 @@ async function generateExcel(params = {}) {
     (pasarData || []).forEach((p, idx) => {
       const row = wsPasar.addRow([
         idx + 1,
-        p.nama || '',
-        p.alamat || '',
-        p.kecamatan_nama || '',
-        p.kelurahan_nama || '',
+        sanitizeFormula(p.nama),
+        sanitizeFormula(p.alamat),
+        sanitizeFormula(p.kecamatan_nama),
+        sanitizeFormula(p.kelurahan_nama),
         p.latitude != null ? sanitizeCoord(p.latitude, true) : null,
         p.longitude != null ? sanitizeCoord(p.longitude, false) : null,
       ]);
@@ -357,10 +371,10 @@ async function generateExcel(params = {}) {
     (koperasiData || []).forEach((k, idx) => {
       const row = wsKop.addRow([
         idx + 1,
-        k.nama || '',
-        k.alamat || '',
-        k.kecamatan_nama || '',
-        k.kelurahan_nama || '',
+        sanitizeFormula(k.nama),
+        sanitizeFormula(k.alamat),
+        sanitizeFormula(k.kecamatan_nama),
+        sanitizeFormula(k.kelurahan_nama),
         k.latitude != null ? sanitizeCoord(k.latitude, true) : null,
         k.longitude != null ? sanitizeCoord(k.longitude, false) : null,
       ]);
@@ -400,11 +414,11 @@ async function generateExcel(params = {}) {
   (sppgData || []).forEach((s, i) => {
     wsSppg.addRow({
       no: i + 1,
-      nama: s.nama || '',
-      nama_kepala: s.nama_kepala || '',
-      kecamatan: s.kecamatan_nama || '',
-      kelurahan: s.kelurahan_nama || '',
-      alamat: s.alamat || '',
+      nama: sanitizeFormula(s.nama),
+      nama_kepala: sanitizeFormula(s.nama_kepala),
+      kecamatan: sanitizeFormula(s.kecamatan_nama),
+      kelurahan: sanitizeFormula(s.kelurahan_nama),
+      alamat: sanitizeFormula(s.alamat),
       latitude: s.latitude ? parseFloat(s.latitude) : null,
       longitude: s.longitude ? parseFloat(s.longitude) : null,
       status: s.isactive ? 'Aktif' : 'Tidak Aktif',
@@ -432,11 +446,11 @@ async function generateExcel(params = {}) {
   (sasaranData || []).forEach((s, i) => {
     wsSek.addRow({
       no: i + 1,
-      nama: s.nama || '',
-      sppg_nama: s.sppg_nama || '',
-      kecamatan: s.kecamatan_nama || '',
-      kelurahan: s.kelurahan_nama || '',
-      alamat: s.alamat || '',
+      nama: sanitizeFormula(s.nama),
+      sppg_nama: sanitizeFormula(s.sppg_nama),
+      kecamatan: sanitizeFormula(s.kecamatan_nama),
+      kelurahan: sanitizeFormula(s.kelurahan_nama),
+      alamat: sanitizeFormula(s.alamat),
       jumlahporsi: s.jumlahporsi ? parseInt(s.jumlahporsi) : 0,
       latitude: s.latitude ? parseFloat(s.latitude) : null,
       longitude: s.longitude ? parseFloat(s.longitude) : null,
@@ -473,12 +487,12 @@ async function generateExcel(params = {}) {
 
     wsRel.addRow({
       no: i + 1,
-      namaSPPG:      r.namaSPPG || '',
-      namaKaSPPG:    r.namaKaSPPG || '',
-      kecamatan:     r.kecamatan || '',
-      alamatDapur:   r.alamatDapur || '',
-      namaSekolah:   r.namaSekolah || '',
-      alamatSekolah: r.alamatSekolah || '',
+      namaSPPG:      sanitizeFormula(r.namaSPPG),
+      namaKaSPPG:    sanitizeFormula(r.namaKaSPPG),
+      kecamatan:     sanitizeFormula(r.kecamatan),
+      alamatDapur:   sanitizeFormula(r.alamatDapur),
+      namaSekolah:   sanitizeFormula(r.namaSekolah),
+      alamatSekolah: sanitizeFormula(r.alamatSekolah),
       jumlahSiswa:   r.jumlahSiswa ? parseInt(r.jumlahSiswa) : 0,
       jarakKm:       jarak,
       status:        r.isActive ? 'Aktif' : 'Tidak Aktif',

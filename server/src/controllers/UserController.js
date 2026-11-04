@@ -4,6 +4,7 @@
 const pool = require('../database/connection');
 const { handle } = require('../middleware/errorHandler');
 const { hash } = require('../lib/crypto/bcrypt');
+const AuditLog = require('../repositories/AuditLogRepository');
 
 // Mengambil seluruh daftar pengguna aktif beserta nama perannya (role)
 const getAllUsers = handle(async (req, res) => {
@@ -43,6 +44,16 @@ const resetPassword = handle(async (req, res) => {
     return res.status(404).json({ error: 'User tidak ditemukan.' });
   }
 
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'user',
+    entity_id: result.rows[0].id_user,
+    entity_name: result.rows[0].username,
+    ip_address: req.ip || null,
+    note: `Reset password untuk user "${result.rows[0].username}"`,
+  });
+
   res.json({
     success: true,
     message: `Password untuk user "${result.rows[0].username}" berhasil di-reset.`,
@@ -64,6 +75,17 @@ const toggleActive = handle(async (req, res) => {
   if (result.rowCount === 0) {
     return res.status(404).json({ error: 'User tidak ditemukan.' });
   }
+
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'user',
+    entity_id: result.rows[0].id_user,
+    entity_name: result.rows[0].username,
+    ip_address: req.ip || null,
+    new_values: { isactive },
+    note: `Ubah status user "${result.rows[0].username}" menjadi ${isactive ? 'Aktif' : 'Non-aktif'}`,
+  });
 
   res.json({
     success: true,
@@ -101,9 +123,21 @@ const createUser = handle(async (req, res) => {
     [roleId, username, email || `${username}@mbg.local`, hashedPw]
   );
 
+  const createdUser = inserted.rows[0];
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'CREATE',
+    entity_type: 'user',
+    entity_id: createdUser.id_user,
+    entity_name: createdUser.username,
+    ip_address: req.ip || null,
+    new_values: { id_user: createdUser.id_user, username: createdUser.username, email: createdUser.email, role },
+    note: `Membuat user baru "${username}" (Role: ${role})`,
+  });
+
   res.status(201).json({
     success: true,
-    user: { ...inserted.rows[0], role },
+    user: { ...createdUser, role },
     message: `User "${username}" (Role: ${role}) berhasil dibuat.`,
   });
 });

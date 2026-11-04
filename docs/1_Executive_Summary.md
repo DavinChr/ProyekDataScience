@@ -19,7 +19,7 @@ Proyek ini mengadopsi arsitektur **Client-Server** terpisah (Decoupled Architect
 | **Frontend (Client)** | React.js (Vite), TailwindCSS | Antarmuka pengguna responsif dan dinamis. |
 | **Geospatial (Peta)** | MapLibre GL JS, deck.gl, Turf.js | Rendering peta interaktif, layer data 3D, dan analisis spasial. |
 | **Backend (API)** | Node.js, Express.js | Pengendali logika bisnis dan penyedia RESTful API. |
-| **Database** | PostgreSQL (Supabase) | Relational Database Management System (RDBMS) yang tangguh. |
+| **Database** | PostgreSQL | Relational Database Management System (RDBMS) yang tangguh dan terisolasi dalam container Docker. |
 | **Keamanan** | JWT, bcrypt, Helmet.js | Autentikasi berbasis token, hashing kata sandi, dan perlindungan HTTP header. |
 
 ## 1.4 Status Teknis Saat Ini
@@ -29,4 +29,4 @@ Saat ini, proyek berada pada fase **Development / Minimum Viable Product (MVP)**
 *   **Frontend:** Dashboard analitik dan pemetaan spasial telah terintegrasi dengan backend.
 
 ## 1.5 Kesimpulan Eksekutif
-Secara keseluruhan, arsitektur yang dipilih (Node.js + React + PostgreSQL) sangat skalabel dan sesuai untuk kebutuhan *real-time monitoring* di masa depan. Pemisahan *frontend* dan *backend* memudahkan pemeliharaan secara mandiri, sementara pemanfaatan Supabase sebagai basis data meminimalisir beban *DevOps* bagi tim pengembang.
+Secara keseluruhan, arsitektur yang dipilih (Node.js + React + PostgreSQL) sangat skalabel dan sesuai untuk kebutuhan *real-time monitoring* di masa depan. Pemisahan *frontend* dan *backend* memudahkan pemeliharaan secara mandiri, sementara arsitektur multi-container Docker meminimalisir ketergantungan eksternal serta menjamin keamanan dan kedaulatan data pada server VPS UNPAR.

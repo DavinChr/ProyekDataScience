@@ -16,11 +16,11 @@ const express    = require('express');
 const router     = express.Router();
 const ctrl       = require('../controllers/ImportExportController');
 const ctrlV2     = require('../controllers/ImportControllerV2');
-const { requireAuth, requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
+const { requireAuth, requireAdminOnly, requirePasswordSetup, requirePermission } = require('../middleware/authenticate');
 const { upload }           = require('../lib/upload/multer');
 
-// ── Export (Authenticated users only) ─────────────────────────────────────────
-router.get('/export/xlsx', requireAuth, requirePasswordSetup, ctrl.exportXlsx);
+// ── Export (Authorized users with export permission: Admin, Super Admin, Editor) ─
+router.get('/export/xlsx', requirePermission('export'), requirePasswordSetup, ctrl.exportXlsx);
 
 // ── Import v1 (Admin / Super Admin only) — multipart file upload ──────────────
 // requireAdminOnly → upload.single (multer) → handler

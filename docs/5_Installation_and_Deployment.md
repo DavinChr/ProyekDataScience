@@ -7,7 +7,7 @@ Pastikan spesifikasi mesin (komputer/server) telah terpasang:
 *   **Node.js**: Minimal versi `v18.x` atau lebih baru. Disarankan mengatur *Node Version Manager (NVM)*.
 *   **NPM / Yarn**: Package manager bawaan Node.js.
 *   **Git**: Untuk *version control* dan proses tarikan sumber (*pull*).
-*   **Database Cloud**: Akun [Supabase](https://supabase.com) untuk *hosting* PostgreSQL (bisa diganti PostgreSQL lokal jika dibutuhkan).
+*   **Database**: PostgreSQL versi 15, 16, atau 17 (bisa menggunakan Docker container bawaan `postgres:17` atau PostgreSQL lokal/server terdedikasi).
 
 ---
 
@@ -26,8 +26,10 @@ Sesuaikan nilainya:
 ```env
 NODE_ENV=development
 PORT=3000
-DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/mbg_bandung
 JWT_SECRET=super_secret_key_anda
+JWT_REFRESH_SECRET=super_refresh_secret_anda
+API_KEY_HMAC_SECRET=super_hmac_secret_anda_min_32_chars
 ALLOWED_ORIGINS=http://localhost:5173
 ```
 
@@ -79,9 +81,27 @@ NODE_ENV=development
 
 ## 5.4 Strategi Deployment (Production)
 
-Proyek ini mendukung deployment fleksibel menggunakan **Docker Container (Self-Hosted Ubuntu Server)** maupun layanan **Platform-as-a-Service (PaaS)**.
+Proyek ini mendukung deployment menggunakan **Docker Container Stack (Production VPS)** maupun layanan **Platform-as-a-Service (PaaS)**.
 
-### A. Deployment Backend dengan Docker (Self-Hosted Ubuntu / Private Server)
+### A. Deployment Resmi VPS UNPAR (Sangat Direkomendasikan)
+Untuk panduan instalasi komprehensif, arsitektur multi-container (`db`, `backend`, `frontend`, `certbot`), firewall UFW, perizinan SSL HTTPS domain kampus UNPAR, dan backup otomatis, silakan merujuk ke dokumen khusus:
+👉 **[Panduan Lengkap Deployment VPS UNPAR](deployment/PANDUAN_DEPLOYMENT_VPS_UNPAR.md)**
+
+Ringkasan langkah cepat di VPS Ubuntu:
+```bash
+# Clone dan masuk ke folder proyek
+git clone https://github.com/davinchr/ProyekDataScience.git /opt/mbg-bandung
+cd /opt/mbg-bandung
+
+# Siapkan variabel lingkungan
+cp .env.example .env
+cp server/.env.example server/.env
+
+# Jalankan seluruh stack (Database PostgreSQL 17, Backend Node non-root, Frontend Nginx non-root, Certbot SSL)
+docker compose up -d --build
+```
+
+### B. Deployment Backend dengan Docker Mandiri (Self-Hosted Ubuntu)
 Backend telah dilengkapi berkas container `server/Dockerfile` dan `server/docker-compose.yml`.
 
 1. **Instalasi Docker di Ubuntu Server:**

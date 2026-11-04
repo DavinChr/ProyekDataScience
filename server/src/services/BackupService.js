@@ -15,6 +15,40 @@ const ENTITIES = [
   { name: 'buruan_sae_bahan_baku', query: 'SELECT * FROM buruan_sae_bahan_baku ORDER BY id_buruan, id_bahan' },
 ];
 
+// Whitelist kolom resmi per entitas untuk mencegah dynamic identifier injection saat restore
+const ALLOWED_COLUMNS = {
+  sppg: new Set([
+    'id_sppg', 'id_user', 'id_kelurahan', 'nama', 'nama_kepala', 'nama_yayasan',
+    'email_kepala', 'nohp_kepala', 'alamat', 'latitude', 'longitude',
+    'waktu_masak', 'waktu_mulai_distribusi', 'waktu_selesai_distribusi',
+    'isactive', 'datecreated', 'datedeleted'
+  ]),
+  sasaran: new Set([
+    'id_sasaran', 'id_sppg', 'id_kelurahan', 'id_lokasi', 'nama', 'alamat',
+    'latitude', 'longitude', 'jumlahporsi', 'tanggal_pemberian',
+    'isactive', 'datecreated', 'datedeleted'
+  ]),
+  koperasi: new Set([
+    'id_koperasi', 'id_kelurahan', 'nama', 'alamat', 'latitude', 'longitude',
+    'isactive', 'datecreated', 'datedeleted'
+  ]),
+  pasar: new Set([
+    'id_pasar', 'id_kelurahan', 'nama', 'alamat', 'latitude', 'longitude',
+    'isactive', 'datecreated', 'datedeleted'
+  ]),
+  buruan_sae: new Set([
+    'id_buruan', 'id_kelurahan', 'nama', 'alamat', 'latitude', 'longitude',
+    'isactive', 'datecreated', 'datedeleted'
+  ]),
+  buruan_sae_bahan_baku: new Set([
+    'id_buruan', 'id_bahan', 'rata2produksi', 'is_kg', 'datecreated', 'datedeleted'
+  ]),
+};
+
+function escapeIdentifier(identifier) {
+  return `"${String(identifier).replace(/"/g, '""')}"`;
+}
+
 // Pastikan tabel system_backups tersedia di database saat service dijalankan
 async function ensureBackupTable() {
   await pool.query(`
@@ -153,23 +187,29 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
 
       // Masukkan ulang data dari snapshot menggunakan ON CONFLICT DO UPDATE (upsert)
       let restoredCount = 0;
+      const allowedCols = ALLOWED_COLUMNS[entity.name] || new Set();
+
       for (const row of rows) {
-        const keys = Object.keys(row).filter(k => k !== 'statuschangedat');
-        const cols = keys.join(', ');
+        const keys = Object.keys(row).filter(k => allowedCols.has(k) && k !== 'statuschangedat');
+        if (keys.length === 0) continue;
+
+        const cols = keys.map(escapeIdentifier).join(', ');
         const params = keys.map((_, i) => `$${i + 1}`).join(', ');
         const vals = keys.map(k => row[k]);
 
         // Dapatkan nama kolom primary key untuk ON CONFLICT
-        const conflictCols = getConflictCols(entity.name);
+        const conflictCols = getConflictCols(entity.name).filter(c => allowedCols.has(c));
+        const escapedConflict = conflictCols.map(escapeIdentifier).join(', ');
+
         const updateSet = keys
           .filter(k => !conflictCols.includes(k) && k !== 'datedeleted')
-          .map((k, i) => `${k} = EXCLUDED.${k}`)
+          .map(k => `${escapeIdentifier(k)} = EXCLUDED.${escapeIdentifier(k)}`)
           .join(', ');
 
         try {
           await client.query(
-            `INSERT INTO ${entity.name} (${cols}) VALUES (${params})
-             ON CONFLICT (${conflictCols.join(', ')}) DO UPDATE SET
+            `INSERT INTO ${escapeIdentifier(entity.name)} (${cols}) VALUES (${params})
+             ON CONFLICT (${escapedConflict}) DO UPDATE SET
                ${updateSet || 'datedeleted = NULL'},
                datedeleted = NULL`,
             vals
