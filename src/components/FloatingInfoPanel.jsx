@@ -45,7 +45,7 @@ const icons = {
   close: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>,
 };
 
-export default function FloatingInfoPanel({ onDismiss }) {
+export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
   const { selectedEntity, clearSelected, relationsData, metrikSPPG, sppgBebanMap } = useDataWarehouse();
   const panelRef = useRef(null);
 
@@ -125,7 +125,7 @@ export default function FloatingInfoPanel({ onDismiss }) {
               style={{ background: 'rgba(52,211,153,0.18)', color: '#34D399', border: '1px solid rgba(52,211,153,0.35)' }}>
               {lineCount} jalur distribusi aktif
             </div>
-          ) : (type === 'SPPG' || type === 'Sekolah') ? (
+          ) : (isAdmin && (type === 'SPPG' || type === 'Sekolah')) ? (
             <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
               style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
               ⚠️ Belum ada jalur distribusi

@@ -823,41 +823,43 @@ export default function MapSection({ isAdmin = false }) {
         )}
       </Map>
 
-      {/* Tombol List Entitas Tanpa Jalur Distribusi */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-        <button
-          onClick={() => setShowUnroutedModal(true)}
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-lg"
-          style={{
-            background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.18)' : 'var(--bg-glass)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            border: totalUnrouted > 0 ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-subtle)',
-            color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-secondary)',
-          }}
-          title="Lihat daftar SPPG dan Sekolah yang belum memiliki jalur distribusi"
-        >
-          <span className="relative flex h-2.5 w-2.5">
-            {totalUnrouted > 0 && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            )}
-            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${totalUnrouted > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
-          </span>
-          <span className="hidden sm:inline">Tanpa Rute</span>
-          <span
-            className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
+      {/* Tombol List Entitas Tanpa Jalur Distribusi (Khusus Tampilan Admin) */}
+      {isAdmin && (
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
+          <button
+            onClick={() => setShowUnroutedModal(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-lg"
             style={{
-              background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.25)' : 'var(--bg-elevated)',
-              color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-muted)',
+              background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.18)' : 'var(--bg-glass)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border: totalUnrouted > 0 ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-subtle)',
+              color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-secondary)',
             }}
+            title="Lihat daftar SPPG dan Sekolah yang belum memiliki jalur distribusi"
           >
-            {totalUnrouted}
-          </span>
-        </button>
-      </div>
+            <span className="relative flex h-2.5 w-2.5">
+              {totalUnrouted > 0 && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+              )}
+              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${totalUnrouted > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
+            </span>
+            <span className="hidden sm:inline">Tanpa Rute</span>
+            <span
+              className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
+              style={{
+                background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.25)' : 'var(--bg-elevated)',
+                color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-muted)',
+              }}
+            >
+              {totalUnrouted}
+            </span>
+          </button>
+        </div>
+      )}
 
-      {/* Modal / Dialog Entitas Tanpa Rute */}
-      {showUnroutedModal && (
+      {/* Modal / Dialog Entitas Tanpa Rute (Khusus Tampilan Admin) */}
+      {isAdmin && showUnroutedModal && (
         <div
           className="fixed inset-0 z-[960] flex items-center justify-center p-4"
           style={{ background: 'rgba(0, 0, 0, 0.55)', backdropFilter: 'blur(8px)' }}
@@ -1244,7 +1246,10 @@ export default function MapSection({ isAdmin = false }) {
 
       {/* Floating info panel */}
 
-      <FloatingInfoPanel onDismiss={() => { setDistributionLines(null); setSelectedId(null); setRelatedIds(new Set()); }} />
+      <FloatingInfoPanel
+        onDismiss={() => { setDistributionLines(null); setSelectedId(null); setRelatedIds(new Set()); }}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }
