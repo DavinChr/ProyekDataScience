@@ -1,5 +1,7 @@
-// Halaman beranda utama publik (Home.jsx) yang menyatukan komponen Header, Hero banner, Statistik KPI, Peta GIS, dan Footer
-// Easter egg tersembunyi: klik kata "Kerja" di Footer 10x dalam 3 detik
+// Home.jsx — Halaman beranda publik
+// Menyatukan: Header, Hero, Statistics, MapSection, Footer.
+// Easter egg: klik "Kerja" di Footer 10x dalam 3 detik.
+// id="main-content" untuk skip-to-content link di Header.
 
 import React, { useState } from 'react';
 import Header from '../components/Header';
@@ -7,55 +9,69 @@ import Hero from '../components/Hero';
 import Statistics from '../components/Statistics';
 import MapSection from '../components/MapSection';
 import Footer from '../components/Footer';
+import BatikBackground from '../components/BatikBackground';
 import KopiTukuEasterEgg from '../components/KopiTukuEasterEgg';
 import { usePageSEO } from '../hooks/usePageSEO';
 
 export default function Home() {
   const [showEasterEgg, setShowEasterEgg] = useState(false);
 
-  // SEO: set title & meta description untuk halaman beranda
   usePageSEO({
-    title: 'Beranda - Monitoring MBG Kota Bandung',
-    description: 'Dashboard resmi monitoring Program Makanan Bergizi Gratis (MBG) Kota Bandung. Pantau distribusi, statistik penerima manfaat, dan peta persebaran dapur SPPG secara real-time.',
+    title: 'Beranda — Monitoring MBG Kota Bandung',
+    description:
+      'Dashboard resmi monitoring Program Makanan Bergizi Gratis (MBG) Kota Bandung. Pantau distribusi, statistik penerima manfaat, dan peta persebaran dapur SPPG secara real-time.',
     canonical: 'https://mbg.bandung.go.id/',
     ogImage: 'https://mbg.bandung.go.id/images/MBG.jpg',
   });
 
-
   return (
-    <div className="min-h-screen relative" style={{ color: 'var(--text-primary)' }}>
-      <div className="bg-ornament"></div>
-      
+    <div className="min-h-screen relative overflow-x-hidden" style={{ color: 'var(--color-text-primary)' }}>
+      {/* Ornamen Batik Latar Belakang (Transparansi Rendah & Responsif) */}
+      <BatikBackground />
+
       {/* Bilah navigasi atas */}
       <Header />
 
-      <main>
-        {/* Bagian Hero Banner */}
+      {/* id="main-content" — target dari skip-to-content link (relative z-10 di atas kanvas batik z-0) */}
+      <main id="main-content" tabIndex={-1} className="relative z-10" style={{ outline: 'none' }}>
+
+        {/* Hero Banner */}
         <section id="home" className="pt-28 pb-6">
           <Hero />
         </section>
 
-        {/* Bagian Statistik Real-time */}
-        <section id="statistics" className="py-6">
+        {/* Statistik KPI */}
+        <section aria-labelledby="stats-heading" className="py-6">
           <Statistics />
         </section>
 
-        {/* Bagian Peta Interaktif dalam Bingkai Glassmorphism */}
-        <section id="mapping" className="py-8 px-2 md:px-6 lg:px-10">
-          <div className="w-full max-w-[1600px] mx-auto h-[850px] rounded-[3rem] glass-card shadow-2xl p-3 md:p-5">
-            <div className="w-full h-full rounded-[2rem] overflow-hidden relative">
-              <MapSection />
-            </div>
+        {/* Peta GIS — wrapper radius 40px, solid surface */}
+        <section
+          id="mapping"
+          aria-label="Peta interaktif persebaran SPPG"
+          className="py-10 px-4 md:px-8 lg:px-12"
+        >
+          <div
+            className="w-full max-w-[1600px] mx-auto shadow-xl"
+            style={{
+              height: '860px',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--color-border-default)',
+              background: 'var(--color-surface-muted)',
+              overflow: 'hidden',
+            }}
+          >
+            <MapSection />
           </div>
         </section>
 
-        {/* Bagian Footer & Kontak */}
+        {/* Footer & Kontak */}
         <section id="contact">
           <Footer onEasterEgg={() => setShowEasterEgg(true)} />
         </section>
       </main>
 
-      {/* Easter Egg — muncul saat kata "Kerja" di footer diklik 10x */}
+      {/* Easter Egg — klik "Kerja" 10x */}
       {showEasterEgg && (
         <KopiTukuEasterEgg onClose={() => setShowEasterEgg(false)} />
       )}

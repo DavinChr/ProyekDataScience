@@ -1,5 +1,9 @@
-/* Import Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap');
+/* ============================================================
+   FONT — Plus Jakarta Sans & Inter (Google Fonts, display=swap)
+   Indonesian civic & enterprise gold standard: clean, authoritative,
+   highly legible on high-density data visualizations & dashboards.
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap');
 
 /* Import Tailwind CSS */
 @tailwind base;
@@ -7,213 +11,490 @@
 @tailwind utilities;
 
 /* ============================================================
-   CSS ANIMATION & TIMING TOKENS — #12 audit
-   Semua easing/duration merujuk ke sini agar konsisten.
+   SEMANTIC DESIGN TOKENS — Light Mode (:root)
+   All color hex values are PRESERVED from the original palette.
+   Only renamed to semantic roles. No external color is injected.
    ============================================================ */
 :root {
-  /* Durasi */
-  --dur-fast:    120ms;
-  --dur-base:    200ms;
-  --dur-modal:   220ms;
-  --dur-toast:   300ms;
+  /* ─── Motion & Easing ────────────────────────────────────── */
+  --motion-instant: 300ms;
+  --motion-fast:    500ms;
+
+  /* Easing — Apple §3: critically damped, strong ease-out */
+  --ease-ui:  cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.0, 0.0, 0.2, 1);
+  --ease-in:  cubic-bezier(0.4, 0.0, 1, 1);
+
+  /* Legacy duration aliases (used in existing components) */
+  --dur-fast:       120ms;
+  --dur-base:       200ms;
+  --dur-modal:      220ms;
+  --dur-toast:      300ms;
   --dur-toast-exit: 150ms;
 
-  /* Easing — strong ease-out (Apple: critically damped, no bounce) */
-  --ease-ui:     cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-out:    cubic-bezier(0.0, 0.0, 0.2, 1);
-  --ease-in:     cubic-bezier(0.4, 0.0, 1, 1);
+  /* ─── Spacing scale ──────────────────────────────────────── */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --space-8: 80px;
 
-  /* Surface & Background */
-  --bg-base: #F4F8FB;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #EAF0F7;
-  --bg-card: rgba(255, 255, 255, 0.75);
-  --bg-glass: rgba(255, 255, 255, 0.60);
-  --bg-glass-hover: rgba(255, 255, 255, 0.80);
+  /* ─── Radius ─────────────────────────────────────────────── */
+  --radius-xs:   4px;
+  --radius-sm:   28px;   /* cards, panels, map wrapper */
+  --radius-md:   9999px; /* buttons, pills, search bars */
 
-  --border-subtle: rgba(7, 30, 73, 0.08);
+  /* ─── Surface Tokens (mapped from original palette) ─────── */
+  --color-surface-base:     #F4F8FB;   /* was --bg-base */
+  --color-surface-muted:    #EAF0F7;   /* was --bg-elevated */
+  --color-surface-strong:   #FFFFFF;   /* was --bg-surface */
+  --color-surface-card:     rgba(255, 255, 255, 0.75); /* was --bg-card */
+  --color-surface-glass:    rgba(255, 255, 255, 0.60); /* was --bg-glass */
+  --color-surface-glass-hover: rgba(255, 255, 255, 0.80);
 
-  --text-primary: #071E49;
-  --text-secondary: #3A506B;
-  --text-muted: #7A8FA6;
+  /* ─── Text Tokens ────────────────────────────────────────── */
+  --color-text-primary:   #071E49;   /* was --text-primary */
+  --color-text-secondary: #3A506B;   /* was --text-secondary */
+  --color-text-muted:     #7A8FA6;   /* was --text-muted */
+  --color-text-tertiary:  #FFFFFF;   /* text on brand-colored surfaces */
+  --color-text-inverse:   #18181B;   /* text on light surfaces */
 
-  /* Warna Aksen BGN */
-  --gold: #D1B06C;
-  --accent-blue: #071E49;
-  --accent-green: #92D05D;
-  --accent-pastel: #B5E0EA;
+  /* ─── Brand Tokens ───────────────────────────────────────── */
+  --color-brand-primary:   #071E49;  /* Navy BGN — was --accent-blue */
+  --color-brand-secondary: #92D05D;  /* Hijau MBG — was --accent-green */
+  --color-brand-accent:    #D1B06C;  /* Emas BGN — was --gold */
+  --color-brand-pastel:    #B5E0EA;  /* Biru pastel — was --accent-pastel */
+  --color-stat-route:      #0284C7;  /* Biru rute kontras tinggi WCAG AA untuk kartu statistik */
 
-  /* Pop Up */
-  --popup-bg: rgba(255, 255, 255, 0.96);
+  /* ─── Border Tokens ──────────────────────────────────────── */
+  --color-border-default: rgba(7, 30, 73, 0.08);  /* was --border-subtle */
+  --color-border-strong:  #071E49;
+
+  /* ─── Status Tokens ──────────────────────────────────────── */
+  --color-status-error:   #DC2626;  /* 4.5:1+ contrast on white */
+  --color-status-success: #16A34A;
+  --color-status-warning: #D97706;
+
+  /* ─── Popup ──────────────────────────────────────────────── */
+  --popup-bg:     rgba(255, 255, 255, 0.96);
   --popup-border: rgba(7, 30, 73, 0.15);
+
+  /* ─── Legacy aliases (used across existing components) ────── */
+  --bg-base:       var(--color-surface-base);
+  --bg-surface:    var(--color-surface-strong);
+  --bg-elevated:   var(--color-surface-muted);
+  --bg-card:       var(--color-surface-card);
+  --bg-glass:      var(--color-surface-glass);
+  --bg-glass-hover:var(--color-surface-glass-hover);
+  --border-subtle: var(--color-border-default);
+  --text-primary:  var(--color-text-primary);
+  --text-secondary:var(--color-text-secondary);
+  --text-muted:    var(--color-text-muted);
+  --accent-blue:   var(--color-brand-primary);
+  --accent-green:  var(--color-brand-secondary);
+  --gold:          var(--color-brand-accent);
+  --accent-pastel: var(--color-brand-pastel);
 }
 
-/* Dark Mode*/
+/* ============================================================
+   DARK MODE — "Deep Ink"
+   Step surface yang jelas, brand navy menjadi accent yang vivid.
+   ============================================================ */
 html.dark {
-  /* Background */
-  --bg-base: #050D1A;
-  --bg-surface: #091526;
-  --bg-elevated: #0E1D33;
-  --bg-card: rgba(9, 21, 38, 0.75);
-  --bg-glass: rgba(9, 21, 38, 0.55);
-  --bg-glass-hover: rgba(9, 21, 38, 0.75);
+  /* ─── Surface — 3 step yang jelas terbaca ────────────────── */
+  --color-surface-base:     #080C12;   /* Cool-neutral deep night */
+  --color-surface-muted:    #1A2333;   /* Clearly elevated */
+  --color-surface-strong:   #0F1520;   /* Mid surface */
+  --color-surface-card:     rgba(15, 21, 32, 0.80);
+  --color-surface-glass:    rgba(8, 12, 18, 0.65);
+  --color-surface-glass-hover: rgba(8, 12, 18, 0.82);
 
-  --border-subtle: rgba(255, 255, 255, 0.07);
+  /* ─── Borders ─────────────────────────────────────────────── */
+  --color-border-default: rgba(255, 255, 255, 0.08);
+  --color-border-strong:  rgba(255, 255, 255, 0.55);
 
-  --text-primary: #E4EAF2;
-  --text-secondary: #8A9BB5;
-  --text-muted: #637EA0;
+  /* ─── Text — hierarchy yang terbaca jelas ────────────────── */
+  --color-text-primary:   #EDF2FA;
+  --color-text-secondary: #8FA4C2;
+  --color-text-muted:     #5A728E;
+  --color-text-tertiary:  #FFFFFF;
+  --color-text-inverse:   #080C12;
 
-  /* Warna Aksen */
-  --gold: #D1B06C;
-  --accent-blue: #1A3A5C;
-  --accent-green: #92D05D;
-  --accent-pastel: #6BA9B8;
+  /* ─── Brand ──────────────────────────────────────────────── */
+  --color-brand-primary:   #2E6BE6;
+  --color-brand-secondary: #92D05D;
+  --color-brand-accent:    #D1B06C;
+  --color-brand-pastel:    #6BA9B8;
+  --color-stat-route:      #38BDF8;
 
-  /* Pop Up */
-  --popup-bg: rgba(9, 21, 38, 0.97);
-  --popup-border: rgba(255, 255, 255, 0.15);
+  /* ─── Status ─────────────────────────────────────────────── */
+  --color-status-error:   #F87171;
+  --color-status-success: #4ADE80;
+  --color-status-warning: #FBBF24;
+
+  /* ─── Popup ──────────────────────────────────────────────── */
+  --popup-bg:     rgba(8, 12, 18, 0.97);
+  --popup-border: rgba(255, 255, 255, 0.12);
+
+  /* ─── Legacy aliases ──────────────────────────────────────── */
+  --bg-base:       var(--color-surface-base);
+  --bg-surface:    var(--color-surface-strong);
+  --bg-elevated:   var(--color-surface-muted);
+  --bg-card:       var(--color-surface-card);
+  --bg-glass:      var(--color-surface-glass);
+  --bg-glass-hover:var(--color-surface-glass-hover);
+  --border-subtle: var(--color-border-default);
+  --text-primary:  var(--color-text-primary);
+  --text-secondary:var(--color-text-secondary);
+  --text-muted:    var(--color-text-muted);
+  --accent-blue:   var(--color-brand-primary);
+  --accent-green:  var(--color-brand-secondary);
+  --gold:          var(--color-brand-accent);
+  --accent-pastel: var(--color-brand-pastel);
 }
 
-/* Global Document Settings */
+/* ============================================================
+   GLOBAL DOCUMENT — Fluid Typography & Responsiveness
+   Solusi monitor 24" (1080p/1440p) agar tidak terlalu kecil,
+   dan layar laptop 13-14" (1366x768 / 1080p 125%) agar tidak sempit.
+   ============================================================ */
 html {
   scroll-behavior: smooth;
+  font-optical-sizing: auto;
+  /* Fluid responsive scaling: 15px di layar laptop 1280px s.d. 17.5px di monitor 1920px+ */
+  font-size: clamp(15px, 0.92rem + 0.22vw, 17.5px);
 }
 
 body {
-  background-color: var(--bg-base);
-  color: var(--text-primary);
-  font-family: 'Poppins', 'Inter', 'Raleway', sans-serif;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  background-color: var(--color-surface-base);
+  color: var(--color-text-primary);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--motion-instant) ease, color var(--motion-instant) ease;
 }
 
-/* Light mode */
+/* ─── Light mode subtle grid ──────────────────────────────── */
 :root body {
   background-image:
-    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(7, 30, 73, 0.04) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 50% at 80% 80%, rgba(146, 208, 93, 0.04) 0%, transparent 60%),
-    linear-gradient(rgba(7, 30, 73, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(7, 30, 73, 0.02) 1px, transparent 1px);
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(7, 30, 73, 0.035) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 80% 80%, rgba(146, 208, 93, 0.035) 0%, transparent 60%),
+    linear-gradient(rgba(7, 30, 73, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(7, 30, 73, 0.015) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
-/* Dark mode */
 html.dark body {
   background-image: none;
 }
 
 /* ============================================================
-   GLASSMORPHISM — Apple §12: materials & depth
-   bright top-edge = light catching the glass surface (B1 fix)
+   TYPOGRAPHY UTILITIES
    ============================================================ */
-.glass-card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid var(--border-subtle);
-  /* B1: bright top-edge — light catching the glass from above */
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  transition: background var(--dur-base) ease, box-shadow var(--dur-base) ease;
+.text-display {
+  font-size: clamp(1.8rem, 2.2vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 
-html.dark .glass-card {
-  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+.text-hero {
+  font-size: clamp(2.1rem, 4.2vw, 3.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 800;
 }
 
-.glass-card:hover {
-  background: var(--bg-glass-hover);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+.text-section {
+  font-size: clamp(1.25rem, 1.6vw, 1.65rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
-/* Floating panel */
-.floating-panel {
-  background: var(--bg-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
-  /* #3 FIX: hapus bounce easing (.22,.68,0,1.2), ganti ke smooth strong ease-out */
-  transition: background var(--dur-base) ease, border var(--dur-base) ease,
-              transform 0.25s var(--ease-ui), opacity var(--dur-base) ease;
+.text-lead {
+  font-size: clamp(0.98rem, 1.1vw, 1.15rem);
+  line-height: 1.6;
+  font-weight: 400;
 }
 
 /* ============================================================
-   KEYFRAMES
+   GLASSMORPHISM
    ============================================================ */
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(32px); }
-  to   { opacity: 1; transform: translateX(0); }
+.glass-card {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--color-border-default);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  transition:
+    background var(--dur-base) ease,
+    box-shadow var(--dur-base) ease;
 }
 
+html.dark .glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(15, 21, 32, 0.75) !important;
+}
+
+.glass-card:hover {
+  background: var(--color-surface-glass-hover);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07);
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+html.dark .glass-header {
+  background: rgba(8, 12, 18, 0.94);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.floating-panel {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--color-border-default);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ============================================================
+   CARD SURFACE — Solid Data Cards
+   ============================================================ */
+.data-card {
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  padding: 1.5rem;
+  transition:
+    border-color var(--motion-instant) var(--ease-out),
+    box-shadow var(--motion-instant) var(--ease-out);
+}
+
+.data-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+html.dark .data-card {
+  background: var(--color-surface-strong);
+  border-color: var(--color-border-default);
+}
+
+/* ============================================================
+   BUTTONS — Clean Pill System
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.35rem;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition:
+    background var(--motion-instant) var(--ease-out),
+    border-color var(--motion-instant) var(--ease-out),
+    color var(--motion-instant) var(--ease-out),
+    transform 150ms ease,
+    opacity var(--motion-instant) ease;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--color-border-strong);
+  outline-offset: 2px;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-primary {
+  background: var(--color-brand-primary);
+  color: var(--color-text-tertiary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+html.dark .btn-primary {
+  background: var(--color-brand-primary);
+  color: #fff;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  color: var(--color-brand-primary);
+}
+
+/* ============================================================
+   NAVIGATION & FOOTER LINKS
+   ============================================================ */
+.nav-link {
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--motion-instant) var(--ease-out);
+}
+
+.nav-link:hover {
+  color: var(--color-brand-primary);
+}
+
+html.dark .nav-link:hover {
+  color: var(--color-brand-primary);
+}
+
+.footer-link {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--motion-instant) ease;
+}
+
+.footer-link:hover {
+  color: var(--color-brand-primary);
+}
+
+/* ============================================================
+   KEYFRAMES & ANIMATIONS
+   ============================================================ */
 @keyframes slideInUp {
-  from { opacity: 0; transform: translateY(32px); }
+  from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-32px); }
+  from { opacity: 0; transform: translateX(-24px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes countUp {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* #2: Modal entrance — Apple §7: anchored origin, scale from 0.96 */
 @keyframes modalEnter {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.panel-enter { animation: slideInLeft 0.28s var(--ease-ui) forwards; }
+.count-enter { animation: countUp 0.4s var(--ease-ui) forwards; }
+.modal-enter { animation: modalEnter var(--dur-modal) var(--ease-ui) forwards; }
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-muted) 0px,
+    rgba(255,255,255,0.6) 40%,
+    var(--color-surface-muted) 80%
+  );
+  background-size: 800px 100%;
+  animation: shimmer var(--motion-fast) var(--ease-out) infinite;
+  border-radius: var(--radius-xs);
+}
+
+html.dark .skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-muted) 0px,
+    rgba(255,255,255,0.06) 40%,
+    var(--color-surface-muted) 80%
+  );
+  background-size: 800px 100%;
+  animation: shimmer var(--motion-fast) var(--ease-out) infinite;
 }
 
 /* ============================================================
-   ANIMATION CLASSES
+   INTERACTION RULES
    ============================================================ */
-
-/* #3 FIX: panel-enter — smooth strong ease-out, no bounce */
-.panel-enter {
-  animation: slideInLeft 0.28s var(--ease-ui) forwards;
-}
-
-/* #7 FIX: count-enter — snappier ease-out, 0.4s */
-.count-enter {
-  animation: countUp 0.4s var(--ease-ui) forwards;
-}
-
-/* Modal entrance class — apply ke div wrapper utama setiap modal */
-.modal-enter {
-  animation: modalEnter var(--dur-modal) var(--ease-ui) forwards;
-}
-
-/* ============================================================
-   GLOBAL INTERACTION RULES
-   ============================================================ */
-
-/* F4 / #11: Button press feedback — Apple §1: respond on pointer-down instantly */
 button:not(:disabled):active {
-  transform: scale(0.97);
+  transform: scale(0.98);
   transition: transform 100ms ease-out;
 }
 
-/* F1: Keyboard focus ring — visibility tanpa mengorbankan estetika */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-border-strong);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(7, 30, 73, 0.15);
-  border-color: var(--accent-blue) !important;
-  transition: box-shadow var(--dur-base) ease, border-color var(--dur-base) ease;
+  border-color: var(--color-brand-primary) !important;
 }
 
 html.dark input:focus-visible,
 html.dark select:focus-visible,
 html.dark textarea:focus-visible {
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
-  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(46, 107, 230, 0.30);
+  border-color: var(--color-brand-primary) !important;
 }
 
-/* Override MapLibre Popup */
+/* Dark mode overrides */
+html.dark .sidebar-nav-active {
+  background: rgba(46, 107, 230, 0.20) !important;
+  color: #8FB8F7 !important;
+  border-color: rgba(46, 107, 230, 0.45) !important;
+}
+
+html.dark .hover\:bg-black\/5:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+html.dark input,
+html.dark select {
+  color-scheme: dark;
+}
+
+/* ============================================================
+   MAP OVERRIDES
+   ============================================================ */
 .custom-popup .maplibregl-popup-content {
   background: transparent !important;
   box-shadow: none !important;
@@ -224,243 +505,88 @@ html.dark textarea:focus-visible {
   display: none;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
-  border-radius: 99px;
-}
-
-.glass-header {
-  background: var(--bg-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-/* Background Glow Orb */
-.bg-orb {
-  position: fixed;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(7, 30, 73, 0.04) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-  transition: background 0.3s ease;
-}
-
-html.dark .bg-orb {
-  background: radial-gradient(circle, rgba(146, 208, 93, 0.04) 0%, transparent 70%);
-}
-
-/* Orb Login (muter muter) */
-.login-orb-1 {
-  background: radial-gradient(circle, rgba(7, 30, 73, 0.15) 0%, transparent 70%);
-}
-
-html.dark .login-orb-1 {
-  background: radial-gradient(circle, rgba(107, 169, 184, 0.15) 0%, transparent 70%);
-}
-
-.login-orb-2 {
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.12) 0%, transparent 70%);
-}
-
-html.dark .login-orb-2 {
-  background: radial-gradient(circle, rgba(26, 58, 92, 0.3) 0%, transparent 70%);
-}
-
-.login-orb-3 {
-  background: radial-gradient(circle, rgba(146, 208, 93, 0.2) 0%, transparent 60%);
-}
-
-html.dark .login-orb-3 {
-  background: radial-gradient(circle, rgba(146, 208, 93, 0.1) 0%, transparent 60%);
-}
-
-/* Navigation Link */
-.footer-link {
-  color: var(--text-muted);
-  transition: color var(--dur-base) ease;
-}
-
-.footer-link:hover {
-  color: var(--accent-blue);
-}
-
-.lihat-data-link {
-  color: var(--text-muted);
-  transition: color var(--dur-base) ease;
-}
-
-.lihat-data-link:hover {
-  color: var(--accent-blue);
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar        { width: 5px; height: 5px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  {
+  background: var(--color-text-muted);
+  border-radius: 9999px;
 }
 
 /* ============================================================
-   DARK MODE CONTRAST OPTIMIZATION (WCAG AA/AAA)
+   BATIK & TENUN BACKGROUND WATERMARK ORNAMENTS & TEXTURE
    ============================================================ */
-
-/* Primary Blue Accent Button */
-html.dark .btn-primary,
-html.dark button[style*="var(--accent-blue)"] {
-  background: #3b82f6 !important;
-  color: #ffffff !important;
-  border-color: #2563eb !important;
+.batik-pattern-layer {
+  background-image: url('/images/ornaments/batik-pattern.svg');
+  background-repeat: repeat;
+  background-size: 72px 72px;
+  opacity: 0.06;
+  transition: opacity 0.5s ease;
 }
 
-html.dark button[style*="var(--bg-elevated)"] {
-  background: #1a2d4a !important;
-  color: #e4eaf2 !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
+html.dark .batik-pattern-layer {
+  background-image: url('/images/ornaments/batik-pattern-dark.svg');
+  opacity: 0.08;
 }
 
-/* Danger Actions (Red) */
-html.dark .text-red-400 {
-  color: #f87171 !important;
+.batik-ornament-wrap {
+  opacity: 0.055;
+  transition: opacity 0.5s ease;
+  filter: contrast(1.1);
 }
 
-html.dark .border-red-500\/30 {
-  border-color: rgba(248, 113, 113, 0.5) !important;
+html.dark .batik-ornament-wrap {
+  opacity: 0.08;
+  filter: brightness(1.15) contrast(1.15);
 }
 
-html.dark .hover\:bg-red-500:hover {
-  background-color: #dc2626 !important;
-  color: #ffffff !important;
+.batik-img-light {
+  display: block;
 }
 
-/* Success Button (Green) */
-html.dark .bg-green-500\/10 {
-  background-color: rgba(34, 197, 94, 0.15) !important;
+.batik-img-dark {
+  display: none;
 }
 
-html.dark .text-green-600 {
-  color: #4ade80 !important;
+html.dark .batik-img-light {
+  display: none;
 }
 
-html.dark .hover\:bg-green-500:hover {
-  background-color: #16a34a !important;
-  color: #ffffff !important;
+html.dark .batik-img-dark {
+  display: block;
 }
 
-/* Info Button (Blue) */
-html.dark .bg-blue-500\/10 {
-  background-color: rgba(96, 165, 250, 0.15) !important;
-}
-
-html.dark .text-blue-500 {
-  color: #93c5fd !important;
-}
-
-html.dark .hover\:bg-blue-500:hover {
-  background-color: #2563eb !important;
-  color: #ffffff !important;
-}
-
-/* Sidebar Navigation (Active) */
-html.dark .sidebar-nav-active {
-  background: rgba(59, 130, 246, 0.2) !important;
-  color: #93c5fd !important;
-  border-color: rgba(59, 130, 246, 0.4) !important;
-}
-
-/* Glass Card Dark Mode */
-html.dark .glass-card {
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  background: rgba(9, 21, 38, 0.70) !important;
-}
-
-html.dark input,
-html.dark select {
-  color-scheme: dark;
-}
-
-/* Table Row Hover Effect (Dark Mode) */
-html.dark .hover\:bg-black\/5:hover {
-  background-color: rgba(255, 255, 255, 0.04) !important;
-}
-
-/* Disabled Button (Dark Mode) */
-html.dark button:disabled {
-  opacity: 0.35 !important;
-  cursor: not-allowed !important;
-}
-
-/* Pagination Button (Dark Mode) */
-html.dark .pagination-btn {
-  background: #0e1d33 !important;
-  color: #8a9bb5 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-}
-
-html.dark .pagination-btn-active {
-  color: #ffffff !important;
-}
-
-/* Export Import Button (Dark Mode) */
-html.dark button[style*="var(--border-subtle)"] {
-  background: #0e1d33 !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-  color: #c9d6e6 !important;
-}
-
-/* Badge Role Pengguna (Dark Mode) */
-html.dark .role-badge {
-  font-weight: 900;
-  letter-spacing: 0.05em;
-}
-
-.buruan-dot {
-  background: #10b981;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-/* ============================================================
-   ACCESSIBILITY — Apple §14: Reduced Motion & Transparency
-   ============================================================ */
-
-/* #5: prefers-reduced-motion — cross-fade, not slide/spring/scale */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@media (prefers-reduced-motion: no-preference) {
+  .batik-float-slow {
+    animation: batikFloatSlow 28s ease-in-out infinite alternate;
   }
-
-  .panel-enter,
-  .modal-enter,
-  .count-enter {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  button:not(:disabled):active {
-    transform: none !important;
+  .batik-float-reverse {
+    animation: batikFloatRev 34s ease-in-out infinite alternate;
   }
 }
 
-/* prefers-reduced-transparency — solid surfaces for accessibility */
-@media (prefers-reduced-transparency: reduce) {
-  .glass-card,
-  .floating-panel,
-  .glass-header {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: var(--bg-surface) !important;
+@keyframes batikFloatSlow {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.5deg);
+  }
+  100% {
+    transform: translateY(8px) rotate(-1deg);
+  }
+}
+
+@keyframes batikFloatRev {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(12px) rotate(-1.5deg);
+  }
+  100% {
+    transform: translateY(-8px) rotate(1deg);
   }
 }

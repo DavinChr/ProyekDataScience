@@ -93,7 +93,7 @@ export default function ProfilePage() {
   ];
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
       {/* Kartu Informasi Profil Akun */}
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-4 mb-6">

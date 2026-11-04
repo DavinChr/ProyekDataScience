@@ -5,11 +5,9 @@ import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { Map, Source, Layer, Popup } from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-
-// Fix: MapLibre GL v6 + Vite memerlukan setWorkerUrl eksplisit.
-// Tanpa ini, Vite tidak mengekspos worker file sehingga browser
-// mendapat respons HTML (index.html) alih-alih JS → peta blank.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+
+// Register bundled worker URL for MapLibre GL v6 + Vite
 maplibregl.setWorkerUrl(workerUrl);
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
@@ -32,6 +30,20 @@ function computeBounds(sppgData, sekolahData) {
 }
 
 // Layer paint configs
+const SPPG_PAINT_NORMAL = {
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+  'circle-color': '#D4AF37',
+  'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 14, 2.5],
+  'circle-stroke-color': '#7A5F10',
+  'circle-opacity': 0.95,
+};
+const SEKOLAH_PAINT_NORMAL = {
+  'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 6.5],
+  'circle-color': '#60A5FA',
+  'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 14, 2],
+  'circle-stroke-color': '#1E40AF',
+  'circle-opacity': 0.9,
+};
 const POINT_PAINT_NORMAL = {
   'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 7],
   'circle-color': ['match', ['get', 'category'], 'SPPG', '#D4AF37', '#60A5FA'],
@@ -191,13 +203,11 @@ export default function MapSection({ isAdmin = false }) {
     }
   }, [dataVersion, sppgData, sekolahData]);
 
-  // GeoJSON utama SPPG & Sekolah.
-  // Properti lengkap agar FloatingInfoPanel & hover tooltip mendapat data cukup.
-  // Guard: skip row dengan koordinat NaN/zero.
-  const pointGeoJSON = useMemo(() => {
+  // GeoJSON SPPG (selalu unclustered sebagai hub pasokan utama)
+  const sppgGeoJSON = useMemo(() => {
+    if (!filters.SPPG) return { type: 'FeatureCollection', features: [] };
     const features = [];
-    if (filters.SPPG) sppgData.forEach(d => {
-      // Guard koordinat invalid
+    sppgData.forEach(d => {
       if (!d.lat || !d.lng || isNaN(d.lat) || isNaN(d.lng) || Math.abs(d.lat) < 0.001) return;
       features.push({
         type: 'Feature',
@@ -215,7 +225,14 @@ export default function MapSection({ isAdmin = false }) {
         },
       });
     });
-    if (filters.Sekolah) sekolahData.forEach(d => {
+    return { type: 'FeatureCollection', features };
+  }, [sppgData, filters.SPPG]);
+
+  // GeoJSON Sekolah (dikelompokkan via MapLibre Clustering saat zoom jauh)
+  const sekolahGeoJSON = useMemo(() => {
+    if (!filters.Sekolah) return { type: 'FeatureCollection', features: [] };
+    const features = [];
+    sekolahData.forEach(d => {
       if (!d.lat || !d.lng || isNaN(d.lat) || isNaN(d.lng) || Math.abs(d.lat) < 0.001) return;
       features.push({
         type: 'Feature',
@@ -235,7 +252,15 @@ export default function MapSection({ isAdmin = false }) {
       });
     });
     return { type: 'FeatureCollection', features };
-  }, [sppgData, sekolahData, filters.SPPG, filters.Sekolah]);
+  }, [sekolahData, filters.Sekolah]);
+
+  // Gabungan untuk seleksi & filter rute
+  const pointGeoJSON = useMemo(() => {
+    return {
+      type: 'FeatureCollection',
+      features: [...sppgGeoJSON.features, ...sekolahGeoJSON.features],
+    };
+  }, [sppgGeoJSON, sekolahGeoJSON]);
 
   // Buruan SAE GeoJSON
   // GeoJSON semua titik Buruan SAE (dipakai saat tidak ada selection aktif).
@@ -348,7 +373,7 @@ export default function MapSection({ isAdmin = false }) {
     };
   }, [koperasiData, filters.Koperasi]);
 
-  // [POIN 1] handleClick — Perbaikan logika routing garis distribusi.
+  // [POIN 1] handleClick — Perbaikan logika routing garis distribusi & zoom cluster sekolah.
   // Garis selalu berarah SPPG (start) → Sekolah (end) agar panah/arah benar.
   // Validasi koordinat sebelum membuat LineString feature.
   const handleClick = useCallback((e) => {
@@ -360,6 +385,26 @@ export default function MapSection({ isAdmin = false }) {
       setDistributionLines(null);
       return;
     }
+
+    // Handle klik pada cluster sekolah -> zoom in otomatis ke wilayah kelurahan
+    const clusterFeature = features.find(feat => feat.layer?.id === 'sekolah-clusters-layer');
+    if (clusterFeature) {
+      const clusterId = clusterFeature.properties?.cluster_id;
+      const mapInstance = mapRef.current?.getMap ? mapRef.current.getMap() : mapRef.current;
+      const source = mapInstance?.getSource('sekolah-src');
+      if (source && typeof source.getClusterExpansionZoom === 'function') {
+        source.getClusterExpansionZoom(clusterId, (err, zoom) => {
+          if (err) return;
+          mapInstance.easeTo({
+            center: clusterFeature.geometry.coordinates,
+            zoom: Math.min(zoom + 0.5, 16),
+            duration: 500,
+          });
+        });
+      }
+      return;
+    }
+
     const f = features[0];
     const prop = f.properties;
 
@@ -479,7 +524,24 @@ export default function MapSection({ isAdmin = false }) {
 
   const handleHover = useCallback((e) => {
     const f = e.features?.[0];
-    setHoverInfo(f ? { lng: e.lngLat.lng, lat: e.lngLat.lat, props: f.properties } : null);
+    if (!f) {
+      setHoverInfo(null);
+      return;
+    }
+    // Hover pada cluster sekolah
+    if (f.layer?.id === 'sekolah-clusters-layer') {
+      setHoverInfo({
+        lng: e.lngLat.lng,
+        lat: e.lngLat.lat,
+        props: {
+          name: `${f.properties.point_count} Sekolah`,
+          category: 'Kelompok Sekolah',
+          sub: 'Klik untuk memperbesar peta wilayah ini',
+        },
+      });
+      return;
+    }
+    setHoverInfo({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: f.properties });
   }, []);
 
   const mapStyle = MAP_STYLES[theme] || MAP_STYLES.dark;
@@ -506,7 +568,8 @@ export default function MapSection({ isAdmin = false }) {
         mapStyle={mapStyle}
         style={{ width: '100%', height: '100%' }}
         interactiveLayerIds={[
-          'pts-all-layer', 'pts-dimmed-layer', 'pts-related-layer', 'pts-selected-layer',
+          'sppg-layer', 'sekolah-clusters-layer', 'sekolah-unclustered-layer',
+          'pts-dimmed-layer', 'pts-related-layer', 'pts-selected-layer',
           'buruan-sae-layer', 'pasar-layer', 'koperasi-layer'
         ]}
         onMouseMove={handleHover}
@@ -534,9 +597,71 @@ export default function MapSection({ isAdmin = false }) {
           <Layer id="buruan-sae-dim-layer" type="circle" paint={BURUAN_SAE_PAINT_DIM} />
         </Source>
 
-        {/* All points when nothing selected */}
-        <Source id="pts-all-src" type="geojson" data={selectedId ? { type: 'FeatureCollection', features: [] } : pointGeoJSON}>
-          <Layer id="pts-all-layer" type="circle" paint={POINT_PAINT_NORMAL} />
+        {/* Titik SPPG selalu mandiri (Unclustered hub) */}
+        <Source id="sppg-src" type="geojson" data={selectedId ? { type: 'FeatureCollection', features: [] } : sppgGeoJSON}>
+          <Layer id="sppg-layer" type="circle" paint={SPPG_PAINT_NORMAL} />
+        </Source>
+
+        {/* Titik Sekolah dengan Smart Clustering MapLibre (Mengelompok saat zoom kota, memecah saat zoom kelurahan) */}
+        <Source
+          id="sekolah-src"
+          type="geojson"
+          data={selectedId ? { type: 'FeatureCollection', features: [] } : sekolahGeoJSON}
+          cluster={true}
+          clusterMaxZoom={13}
+          clusterRadius={45}
+        >
+          {/* Cluster circle pin */}
+          <Layer
+            id="sekolah-clusters-layer"
+            type="circle"
+            filter={['has', 'point_count']}
+            paint={{
+              'circle-color': [
+                'step',
+                ['get', 'point_count'],
+                '#3B82F6',
+                25,
+                '#2563EB',
+                75,
+                '#1D4ED8',
+              ],
+              'circle-radius': [
+                'step',
+                ['get', 'point_count'],
+                14,
+                25,
+                18,
+                75,
+                23,
+              ],
+              'circle-stroke-width': 2,
+              'circle-stroke-color': '#FFFFFF',
+              'circle-opacity': 0.92,
+            }}
+          />
+          {/* Cluster count label */}
+          <Layer
+            id="sekolah-cluster-count-layer"
+            type="symbol"
+            filter={['has', 'point_count']}
+            layout={{
+              'text-field': '{point_count_abbreviated}',
+              'text-size': 11,
+              'text-allow-overlap': true,
+              'text-ignore-placement': true,
+            }}
+            paint={{
+              'text-color': '#FFFFFF',
+            }}
+          />
+          {/* Unclustered individual school pin saat diperbesar */}
+          <Layer
+            id="sekolah-unclustered-layer"
+            type="circle"
+            filter={['!', ['has', 'point_count']]}
+            paint={SEKOLAH_PAINT_NORMAL}
+          />
         </Source>
 
         {/* Dimmed unrelated points */}
