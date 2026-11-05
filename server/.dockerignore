@@ -6,3 +6,9 @@ uploads/*
 tests
 npm-debug.log
 .DS_Store
+
+storage/datasets/**
+**/*.xlsx
+**/*.csv
+docs/**
+tests/**

@@ -14,7 +14,9 @@
     "test:apikeys": "node tests/integration/api_keys.test.js",
     "test:masterdata": "node tests/integration/master_data.test.js",
     "test:integration": "node tests/integration/integration_api.test.js",
-    "test": "npm run test:excel && npm run test:password-setup"
+    "test": "npm run test:excel && npm run test:password-setup && npm run test:security:fase1 && npm run test:security:fase2_3",
+    "test:security:fase1": "node tests/unit/security_fase1.test.js",
+    "test:security:fase2_3": "node tests/unit/security_fase2_3.test.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
@@ -27,7 +29,7 @@
     "google-auth-library": "^11.3.2",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^2.5.0",
     "pg": "^8.11.3",
     "swagger-ui-dist": "^5.32.15",
     "uuid": "^14.0.1"

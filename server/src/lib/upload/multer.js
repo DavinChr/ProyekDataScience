@@ -9,7 +9,12 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 // Instance Multer: penyimpanan RAM (memoryStorage), batas ukuran maks, dan filter hanya .xlsx
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE_MB * 1024 * 1024 },
+  limits: {
+    fileSize: MAX_FILE_SIZE_MB * 1024 * 1024,
+    files: 1,
+    fields: 10,
+    parts: 20,
+  },
   fileFilter: (_req, file, cb) => {
     if (file.mimetype !== XLSX_MIME) {
       return cb(

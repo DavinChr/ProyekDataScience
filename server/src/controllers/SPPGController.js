@@ -7,9 +7,21 @@ const SPPGService = require('../services/SPPGService');
 const AuditLog = require('../repositories/AuditLogRepository');
 
 // Mengambil seluruh data SPPG aktif atau semua (opsional via ?aktif=true|false|all)
+const PRIVILEGED_ROLES = new Set(['Admin', 'Super Admin', 'Editor', 'Kepala SPPG']);
+
+// Mengambil seluruh data SPPG aktif atau semua (opsional via ?aktif=true|false|all)
+// PRIVACY: Menyembunyikan kontak pribadi (email_kepala, nohp_kepala) untuk pengunjung publik tanpa login
 const getAll = handle(async (req, res) => {
   const rows = await SPPGService.getAll(req.query.aktif);
-  res.json(rows);
+  const isPrivileged = req.userRole && PRIVILEGED_ROLES.has(req.userRole);
+
+  if (isPrivileged) {
+    return res.json(rows);
+  }
+
+  // Response DTO publik: sanitasi nomor HP dan email penanggung jawab
+  const publicRows = rows.map(({ email_kepala, nohp_kepala, ...rest }) => rest);
+  res.json(publicRows);
 });
 
 // Menambahkan data SPPG baru (validasi input nama, alamat, koordinat, dan waktu operasional)

@@ -1,3 +1,4 @@
+const AuthRepo = require('../repositories/AuthRepository');
 // Service untuk generate, validasi, revoke, dan regenerate API Key
 // Menggunakan crypto.randomBytes untuk keamanan kriptografis
 // Plaintext key hanya dikembalikan sekali saat generate/regenerate — tidak disimpan di server
@@ -45,6 +46,12 @@ async function validateKey(rawKey) {
   }
   if (record.status !== 'active') {
     return { valid: false, reason: 'REVOKED' };
+  }
+
+  // Validasi keaktifan akun pemilik API key
+  const owner = await AuthRepo.findUserById(record.user_id);
+  if (!owner || !owner.isactive) {
+    return { valid: false, reason: 'USER_INACTIVE' };
   }
 
   // Update last_used_at tanpa blocking response

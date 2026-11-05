@@ -51,7 +51,7 @@ Ditemukan **17 temuan keamanan** yang terbagi dalam tingkat keparahan:
 ```javascript
 const SUPABASE_URL = 'postgresql://postgres.ncygdbufrsfbjhrgboiv:[REDACTED_PASSWORD]@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres';
 // ...
-password: process.env.DB_PASSWORD || '8myq8qLxK5BbNQlKknU7lFliiw3th3Mi',
+password: process.env.DB_PASSWORD || '[REDACTED_PASSWORD]',
 ```
 - **Mekanisme**: String koneksi PostgreSQL Supabase production lengkap dengan username `postgres.ncygdbufrsfbjhrgboiv` dan password aktif tertulis eksplisit dalam kode sumber terkomit ke Git.
 - **Dampak**: Penyerang dengan akses baca ke repositori dapat langsung menyambung ke cluster basis data Supabase, membaca seluruh data MBG, menghapus tabel (`DROP/TRUNCATE`), atau mengeksekusi operasi basis data sewenang-wenang.

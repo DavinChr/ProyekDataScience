@@ -41,10 +41,11 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET wajib disetel}
       API_KEY_HMAC_SECRET: ${API_KEY_HMAC_SECRET:?API_KEY_HMAC_SECRET wajib disetel}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://mbg-bandung.pages.dev,http://localhost:5173,http://localhost:80}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       UPLOAD_PATH: uploads/
     volumes:
       - backend_uploads:/app/uploads
-      - ./server/storage:/app/storage
+      - backend_storage:/app/storage
     expose:
       - "3000"
     networks:

@@ -30,9 +30,15 @@ async function getValidatedTokenData(req) {
       }
     }
     
+    // Validasi status akun dan role terbaru langsung dari basis data
+    const user = await AuthRepo.findUserById(decoded.id);
+    if (!user || !user.isactive) {
+      return { error: 'Akun tidak aktif atau telah dinonaktifkan', status: 401 };
+    }
+
     return { 
-      id: decoded.id, 
-      role: decoded.role, 
+      id: user.id_user, 
+      role: user.role_nama || decoded.role, 
       jti: decoded.jti, 
       exp: decoded.exp, 
       fallback: false 
@@ -248,7 +254,27 @@ const requireMasterDataMutationAuth = async (req, res, next) => {
   }
 };
 
-module.exports = {
+
+// Middleware: mengekstrak autentikasi jika ada token (tanpa menolak request jika tidak ada token)
+const optionalAuth = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const tokenData = await getValidatedTokenData(req);
+      if (!tokenData.error) {
+        req.userId = tokenData.id;
+        req.tokenJti = tokenData.jti;
+        req.tokenExp = tokenData.exp;
+        req.userRole = tokenData.role || (await resolveUserRole(req.userId));
+      }
+    }
+  } catch (_) {
+    // Abaikan error pada optional auth
+  }
+  next();
+};
+
+module.exports = { optionalAuth,
   requireAuth,
   requirePermission,
   requireAdminOnly,

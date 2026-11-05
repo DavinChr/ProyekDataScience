@@ -231,26 +231,16 @@ Indikator keberhasilan:
 
 ---
 
-## 7. Inisialisasi Data & Reset Akun Administrator
+## 7. Inisialisasi Akun Administrator Produksi
 
-Saat pertama kali deployment, jalankan inisialisasi akun pengguna awal melalui container backend:
+Saat pertama kali deployment, jalankan inisialisasi akun Super Admin melalui container backend (akun di-generate dengan password acak aman dan mewajibkan pergantian password saat pertama kali login):
 
 ```bash
-# Jalankan skrip seeding user admin & role
-docker compose exec backend node -e "require('./src/services/AuthService').seedDevelopmentData().then(r => console.log('Seed Berhasil:', r));"
-
-# Ganti password admin default dengan password aman UNPAR:
-docker compose exec backend node -e "
-const pool = require('./src/database/connection');
-const { hash } = require('./src/lib/crypto/bcrypt');
-(async () => {
-  const pw = await hash('PasswordAdminBaruUNPAR2026!', 12);
-  await pool.query('UPDATE users SET password = \$1, is_first_login = false WHERE username = \$2', [pw, 'admin']);
-  console.log('Password akun admin berhasil diubah.');
-  process.exit(0);
-})();
-"
+# Jalankan skrip bootstrap admin produksi:
+docker compose exec backend node scripts/bootstrap-admin.js
 ```
+
+> **Catatan Keamanan:** Catat password acak yang dicetak di terminal. Jangan menjalankan skrip seed development (`seedDevelopmentData`) pada lingkungan produksi.
 
 ---
 

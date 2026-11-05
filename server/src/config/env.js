@@ -27,7 +27,7 @@ module.exports = {
   // Kunci rahasia dan masa berlaku token JWT
   JWT_SECRET: process.env.JWT_SECRET || 'fallback_secret',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret',
-  JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '24h',
+  JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
 
   // Daftar domain frontend yang diizinkan melakukan request lintas domain (CORS)

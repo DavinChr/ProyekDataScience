@@ -27,6 +27,8 @@ router.get('/export/xlsx', requirePermission('export'), requirePasswordSetup, ct
 // Auth check BEFORE file parsing — prevents DoS via unauthenticated uploads
 router.post('/import/excel',
   requireAdminOnly,
+  importLimiter,
+  importConcurrencyGuard,
   requirePasswordSetup,
   upload.single('file'),
   ctrl.importExcel
@@ -37,6 +39,8 @@ router.post('/import/excel',
 // express.json({ limit: '10mb' }) applied AFTER auth check for safety.
 router.post('/import/v2',
   requireAdminOnly,
+  importLimiter,
+  importConcurrencyGuard,
   requirePasswordSetup,
   express.json({ limit: '10mb' }),
   ctrlV2.importExcelV2

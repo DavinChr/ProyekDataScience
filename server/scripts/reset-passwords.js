@@ -8,7 +8,9 @@ const bcrypt = require('bcrypt');
 
 const poolConfig = process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: process.env.DB_CA_CERT
+    ? { rejectUnauthorized: true, ca: process.env.DB_CA_CERT }
+    : { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' }
 } : {
   host:     process.env.DB_HOST     || 'localhost',
   port:     parseInt(process.env.DB_PORT || '5432'),
@@ -24,6 +26,17 @@ const pool = new Pool(poolConfig);
 // sedangkan staf operasional/dummy diwajibkan mengganti password saat login pertama kali (is_first_login = true) untuk memvalidasi alur onboarding pengguna baru.
 
 async function run() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('FATAL: Skrip reset password massal dilarang dijalankan pada environment production!');
+    process.exit(1);
+  }
+
+  if (!process.argv.includes('--confirm-dev-reset')) {
+    console.error('PERINGATAN: Skrip ini akan mereset seluruh password akun di database development.');
+    console.error('Jalankan dengan flag eksplisit: node scripts/reset-passwords.js --confirm-dev-reset');
+    process.exit(1);
+  }
+
   const client = await pool.connect();
   console.log('MBG Bandung — Reset Password Pengguna Dimulai');
 

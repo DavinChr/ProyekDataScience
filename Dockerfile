@@ -1,5 +1,5 @@
 # Stage 1: Build Frontend React menggunakan Node.js latest
-FROM node:latest AS build
+FROM node:22-alpine AS build
 
 
 WORKDIR /app
@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependensi (abaikan postinstall server karena backend terpisah)
-RUN npm install --ignore-scripts
+RUN npm ci --ignore-scripts
 
 # Copy seluruh source code frontend
 COPY . .
@@ -17,7 +17,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Sajikan hasil build menggunakan Nginx Alpine (sangat ringan ~20MB)
-FROM nginx:alpine
+FROM nginx:1.27-alpine
 
 # Copy konfigurasi Nginx kustom
 COPY nginx.conf /etc/nginx/conf.d/default.conf

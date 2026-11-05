@@ -2,9 +2,9 @@
 const router          = require('express').Router();
 const SPPGController  = require('../controllers/SPPGController');
 const CertController  = require('../controllers/CertificateController');
-const { requirePermission, requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
+const { requirePermission, requireAdminOnly, requirePasswordSetup, optionalAuth } = require('../middleware/authenticate');
 
-router.get('/',     SPPGController.getAll);
+router.get('/',     optionalAuth, SPPGController.getAll);
 router.post('/',    requirePermission('create'), requirePasswordSetup, SPPGController.create);
 router.put('/:id',  requirePermission('update'), requirePasswordSetup, SPPGController.update);
 
