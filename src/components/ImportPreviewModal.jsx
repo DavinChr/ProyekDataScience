@@ -147,6 +147,49 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
   const masterCols = cols.filter(c => c.group === 'master');
   const slaveCols = cols.filter(c => c.group === 'slave');
 
+  // Menghitung rowSpan untuk penggabungan sel visual (Buruan SAE & Distribusi)
+  const rowSpans = useMemo(() => {
+    const spans = new Array(pageRows.length).fill(1);
+    const skipMaster = new Array(pageRows.length).fill(false);
+    const masterIndices = new Array(pageRows.length).fill(1);
+
+    if (!isBuruan && !isDistrib) {
+      return { spans, skipMaster, masterIndices: pageRows.map((_, i) => safePage * PAGE_SIZE + i + 1) };
+    }
+
+    const getGroupKey = (r) => {
+      if (!r) return '';
+      if (isBuruan) return String(r.nama || '').trim().toLowerCase();
+      if (isDistrib) return String(r.sppg_nama || '').trim().toLowerCase();
+      return '';
+    };
+
+    // Hitung nomor urut kelompok global (untuk #)
+    let groupCounter = 1;
+    for (let i = 0; i < safePage * PAGE_SIZE; i++) {
+      if (i === 0 || getGroupKey(rows[i]) !== getGroupKey(rows[i - 1])) {
+        groupCounter++;
+      }
+    }
+
+    let i = 0;
+    while (i < pageRows.length) {
+      const currentKey = getGroupKey(pageRows[i]);
+      let count = 1;
+      while (i + count < pageRows.length && getGroupKey(pageRows[i + count]) === currentKey) {
+        count++;
+      }
+      spans[i] = count;
+      masterIndices[i] = groupCounter++;
+      for (let j = 1; j < count; j++) {
+        skipMaster[i + j] = true;
+      }
+      i += count;
+    }
+
+    return { spans, skipMaster, masterIndices };
+  }, [pageRows, rows, safePage, isBuruan, isDistrib]);
+
   return (
     <div style={{ overflow: 'auto', maxHeight: '55vh' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, minWidth: cols.reduce((s, c) => s + (c.width || 120), 0) }}>
@@ -194,18 +237,40 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
         <tbody>
           {pageRows.map((row, ri) => {
             const absIdx = safePage * PAGE_SIZE + ri;
+            const isMasterStart = !rowSpans.skipMaster[ri];
+            const currentSpan = rowSpans.spans[ri] || 1;
+
             return (
               <tr key={absIdx} style={{ background: row._is_duplicate ? 'rgba(245,158,11,0.1)' : (absIdx % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.02)') }}>
-                <td style={{ padding: '3px 6px', textAlign: 'center', fontSize: 9, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}>
-                  {absIdx + 1}
-                </td>
+                {(isBuruan || isDistrib) ? (
+                  isMasterStart && (
+                    <td rowSpan={currentSpan} style={{
+                      padding: '3px 6px', textAlign: 'center', fontSize: 9, fontWeight: 700,
+                      color: 'var(--text-muted)', border: '1px solid var(--border-subtle)',
+                      verticalAlign: 'middle', background: 'var(--bg-elevated)',
+                    }}>
+                      {rowSpans.masterIndices[ri]}
+                    </td>
+                  )
+                ) : (
+                  <td style={{ padding: '3px 6px', textAlign: 'center', fontSize: 9, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}>
+                    {absIdx + 1}
+                  </td>
+                )}
                 {cols.map(col => {
+                  const isMasterCol = (isBuruan && col.group === 'master') || (isDistrib && col.group === 'sppg');
+
+                  if (isMasterCol && !isMasterStart) {
+                    return null;
+                  }
+
                   let bg = 'transparent';
                   if (col.group === 'sppg' || col.group === 'master') bg = 'rgba(59,130,246,0.03)';
                   if (col.group === 'sasaran' || col.group === 'slave') bg = 'rgba(16,185,129,0.03)';
                   return (
-                    <td key={col.key} style={{
+                    <td key={col.key} rowSpan={isMasterCol ? currentSpan : 1} style={{
                       padding: '2px 6px', border: '1px solid var(--border-subtle)', background: bg,
+                      verticalAlign: isMasterCol ? 'middle' : 'top',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -366,6 +431,14 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
     }
   }, [data, onConfirm, payload]);
 
+  const uniqueBuruanCount = useMemo(() => {
+    return new Set((payload?.buruanSae || []).map(r => (r.nama || '').trim().toLowerCase()).filter(Boolean)).size;
+  }, [payload?.buruanSae]);
+
+  const uniqueSppgCount = useMemo(() => {
+    return new Set((payload?.distribusi || []).map(r => (r.sppg_nama || '').trim().toLowerCase()).filter(Boolean)).size;
+  }, [payload?.distribusi]);
+
   const counts = useMemo(() => ({
     distribusi: data.distribusi.length,
     buruanSae: data.buruanSae.length,
@@ -472,7 +545,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
             background: 'var(--bg-surface)', flexShrink: 0,
           }}>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi · <strong>{counts.buruanSae}</strong> buruan SAE · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
+              Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi ({uniqueSppgCount} SPPG) · <strong>{uniqueBuruanCount}</strong> kelompok buruan SAE ({counts.buruanSae} komoditi) · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" onClick={onClose} disabled={importing} style={{

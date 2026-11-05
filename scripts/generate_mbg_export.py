@@ -594,6 +594,21 @@ for sheet_name in ['Buruan_Sae', 'Pasar', 'Koperasi']:
                     else:
                         tgt_cell.alignment = ALIGN_LEFT
                 tgt_cell.border = BORDER_THIN
+        
+        # Merge sel kolom 1-7 untuk Buruan_Sae yang memiliki banyak komoditas
+        if sheet_name == 'Buruan_Sae':
+            curr_start = 2
+            curr_nama = str(tgt_ws.cell(row=2, column=2).value or '').strip().lower()
+            for r in range(3, tgt_ws.max_row + 2):
+                r_nama = str(tgt_ws.cell(row=r, column=2).value or '').strip().lower() if r <= tgt_ws.max_row else None
+                if r > tgt_ws.max_row or r_nama != curr_nama:
+                    if r - 1 > curr_start:
+                        for col_idx in range(1, 8):
+                            tgt_ws.merge_cells(start_row=curr_start, start_column=col_idx, end_row=r - 1, end_column=col_idx)
+                            tgt_ws.cell(row=curr_start, column=col_idx).alignment = Alignment(vertical='center', horizontal='center' if col_idx == 1 else 'left')
+                    curr_start = r
+                    curr_nama = r_nama
+
 src_wb.close()
 
 wb_out.save(output_file)
