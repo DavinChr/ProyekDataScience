@@ -1,10 +1,9 @@
-// Halaman masuk sistem (LoginPage.jsx) untuk otentikasi administrator, verifikasi kredensial, Google SSO, dan pergantian kata sandi pertama kali
+// Halaman masuk sistem (LoginPage.jsx) untuk otentikasi administrator, verifikasi kredensial, dan pergantian kata sandi pertama kali
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { changePasswordApi } from '../api/auth.api';
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 
 // Icons
 const ShieldIcon = () => (
@@ -47,17 +46,8 @@ const EyeIcon = ({ show }) => (
   </svg>
 );
 
-const GoogleIcon = () => (
-  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
-    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-  </svg>
-);
-
 export default function LoginPage() {
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -66,18 +56,14 @@ export default function LoginPage() {
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('Berhasil! Mengalihkan...');
   const [error, setError] = useState('');
-  const [showGoogleHelp, setShowGoogleHelp] = useState(false);
 
   const [isFirstLogin, setIsFirstLogin] = useState(false);
   const [userId, setUserId] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
-
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   // Tampilkan pesan jika redirect dari sesi expired
   const location = useLocation();
@@ -112,33 +98,6 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleGoogleSuccess = async (credentialResponse) => {
-    if (!credentialResponse?.credential) {
-      setError('Kredensial Google tidak diterima. Silakan coba lagi.');
-      return;
-    }
-    setError('');
-    setGoogleLoading(true);
-    try {
-      const result = await loginWithGoogle(credentialResponse.credential);
-      if (result.success) {
-        setSuccessMessage(`Selamat datang, ${result.user?.name || result.user?.username || 'Admin'}!`);
-        setShowSuccess(true);
-        setTimeout(() => navigate('/admin'), 700);
-      } else {
-        setError(result.error || 'Autentikasi akun Google gagal.');
-      }
-    } catch (err) {
-      setError(err.message || 'Terjadi gangguan jaringan saat menghubungi server autentikasi.');
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
-
-  const handleGoogleError = () => {
-    setError('Autentikasi akun Google dibatalkan atau tidak dapat diakses.');
   };
 
   const handleChangePassword = async (e) => {
@@ -366,197 +325,134 @@ export default function LoginPage() {
               </button>
             </form>
           ) : (
-            <div className="space-y-4">
-              <form onSubmit={handleLogin} className="space-y-4">
-                {/* Username */}
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
-                    style={{ color: 'var(--text-muted)' }}>
-                    Username
-                  </label>
+            <form onSubmit={handleLogin} className="space-y-4">
+              {/* Username */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
+                  style={{ color: 'var(--text-muted)' }}>
+                  Username
+                </label>
+                <input
+                  id="login-username"
+                  type="text"
+                  value={username}
+                  onChange={e => { setUsername(e.target.value); setError(''); }}
+                  placeholder="Masukkan username atau email"
+                  autoComplete="username"
+                  className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    border: `1px solid ${error && error !== 'Password berhasil diubah, silakan login dengan password baru.' ? '#ef4444' : 'var(--border-subtle)'}`,
+                    color: 'var(--text-primary)',
+                  }}
+                />
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
+                  style={{ color: 'var(--text-muted)' }}>
+                  Password
+                </label>
+                <div className="relative">
                   <input
-                    id="login-username"
-                    type="text"
-                    value={username}
-                    onChange={e => { setUsername(e.target.value); setError(''); }}
-                    placeholder="Masukkan username atau email"
-                    autoComplete="username"
-                    className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all"
+                    id="login-password"
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => { setPassword(e.target.value); setError(''); }}
+                    placeholder="Masukkan kata sandi"
+                    autoComplete="current-password"
+                    className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
                     style={{
                       background: 'var(--bg-elevated)',
                       border: `1px solid ${error && error !== 'Password berhasil diubah, silakan login dengan password baru.' ? '#ef4444' : 'var(--border-subtle)'}`,
                       color: 'var(--text-primary)',
                     }}
                   />
-                </div>
-
-                {/* Password */}
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black"
-                    style={{ color: 'var(--text-muted)' }}>
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showPass ? 'text' : 'password'}
-                      value={password}
-                      onChange={e => { setPassword(e.target.value); setError(''); }}
-                      placeholder="Masukkan kata sandi"
-                      autoComplete="current-password"
-                      className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none transition-all pr-11"
-                      style={{
-                        background: 'var(--bg-elevated)',
-                        border: `1px solid ${error && error !== 'Password berhasil diubah, silakan login dengan password baru.' ? '#ef4444' : 'var(--border-subtle)'}`,
-                        color: 'var(--text-primary)',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPass(p => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
-                      style={{ color: 'var(--text-muted)' }}>
-                      <EyeIcon show={showPass} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Error/Success message */}
-                {error && (
-                  <div className="flex items-start gap-2 px-4 py-2.5 rounded-xl text-xs leading-relaxed"
-                    style={{
-                      background: error === 'Password berhasil diubah, silakan login dengan password baru.' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                      border: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)',
-                      color: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '#16a34a' : '#ef4444'
-                    }}>
-                    {error === 'Password berhasil diubah, silakan login dengan password baru.' ? (
-                      <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    )}
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                {/* Submit button */}
-                <button
-                  id="login-admin-btn"
-                  type="submit"
-                  disabled={isLoading || googleLoading || showSuccess}
-                  className="w-full py-3.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-1"
-                  style={{
-                    background: showSuccess
-                      ? 'linear-gradient(135deg, #22c55e, #16a34a)'
-                      : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
-                    color: '#FFFFFF',
-                    boxShadow: showSuccess
-                      ? '0 8px 32px rgba(34,197,94,0.3)'
-                      : '0 8px 32px rgba(7,30,73,0.25)',
-                    opacity: (isLoading || googleLoading) ? 0.8 : 1,
-                  }}
-                >
-                  {!isLoading && !showSuccess && (
-                    <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-400"
-                      style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
-                  )}
-
-                  {isLoading ? (
-                    <>
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                      <span>Memverifikasi...</span>
-                    </>
-                  ) : showSuccess ? (
-                    <>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                      </svg>
-                      <span>{successMessage}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Masuk dengan Kredensial</span>
-                      <ArrowIcon />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {/* Divider Atau Masuk Dengan */}
-              <div className="flex items-center gap-3 pt-2">
-                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle)' }} />
-                <span className="text-[10px] font-bold tracking-widest uppercase select-none" style={{ color: 'var(--text-muted)' }}>
-                  atau masuk dengan
-                </span>
-                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle)' }} />
-              </div>
-
-              {/* Google SSO Action Area */}
-              <div className="w-full pt-1">
-                {googleClientId ? (
-                  <div className="flex flex-col items-center justify-center w-full min-h-[44px]">
-                    {googleLoading ? (
-                      <div className="flex items-center justify-center gap-2.5 w-full py-3 rounded-full text-xs font-medium"
-                        style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
-                        <svg className="animate-spin w-4 h-4 text-[var(--accent-blue)]" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        <span>Menghubungkan akun Google...</span>
-                      </div>
-                    ) : (
-                      <GoogleOAuthProvider clientId={googleClientId}>
-                        <div className="w-full flex justify-center [&>div]:w-full [&>div>div]:w-full">
-                          <GoogleLogin
-                            onSuccess={handleGoogleSuccess}
-                            onError={handleGoogleError}
-                            theme="outline"
-                            shape="pill"
-                            size="large"
-                            width="100%"
-                            text="signin_with"
-                            locale="id"
-                          />
-                        </div>
-                      </GoogleOAuthProvider>
-                    )}
-                  </div>
-                ) : (
                   <button
                     type="button"
-                    onClick={() => setShowGoogleHelp(true)}
-                    className="w-full py-3 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 hover:shadow-xs cursor-pointer"
-                    style={{
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                    title="Klik untuk melihat status integrasi Google SSO"
-                  >
-                    <GoogleIcon />
-                    <span>Masuk dengan Akun Google</span>
-                    <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
-                      style={{ background: 'rgba(7,30,73,0.08)', color: 'var(--accent-blue)' }}>
-                      SSO
-                    </span>
+                    onClick={() => setShowPass(p => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100 transition-opacity"
+                    style={{ color: 'var(--text-muted)' }}>
+                    <EyeIcon show={showPass} />
                   </button>
-                )}
+                </div>
               </div>
-            </div>
+
+              {/* Error/Success message */}
+              {error && (
+                <div className="flex items-start gap-2 px-4 py-2.5 rounded-xl text-xs leading-relaxed"
+                  style={{
+                    background: error === 'Password berhasil diubah, silakan login dengan password baru.' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                    border: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)',
+                    color: error === 'Password berhasil diubah, silakan login dengan password baru.' ? '#16a34a' : '#ef4444'
+                  }}>
+                  {error === 'Password berhasil diubah, silakan login dengan password baru.' ? (
+                    <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  )}
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Submit button */}
+              <button
+                id="login-admin-btn"
+                type="submit"
+                disabled={isLoading || showSuccess}
+                className="w-full py-3.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-1"
+                style={{
+                  background: showSuccess
+                    ? 'linear-gradient(135deg, #22c55e, #16a34a)'
+                    : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
+                  color: '#FFFFFF',
+                  boxShadow: showSuccess
+                    ? '0 8px 32px rgba(34,197,94,0.3)'
+                    : '0 8px 32px rgba(7,30,73,0.25)',
+                  opacity: isLoading ? 0.8 : 1,
+                }}
+              >
+                {!isLoading && !showSuccess && (
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-400"
+                    style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
+                )}
+
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Memverifikasi...</span>
+                  </>
+                ) : showSuccess ? (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{successMessage}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Masuk dengan Kredensial</span>
+                    <ArrowIcon />
+                  </>
+                )}
+              </button>
+            </form>
           )}
 
           {/* Info text */}
           <p className="text-[10px] text-center mt-5 leading-relaxed"
             style={{ color: 'var(--text-muted)' }}>
             Akses sistem dilindungi enkripsi. Khusus personel dinas &amp; kepala SPPG terdaftar.<br />
-            Hubungi administrator jika email atau akun Anda belum terdaftar.
+            Hubungi administrator jika akun Anda belum terdaftar.
           </p>
 
           {/* Back to Home link */}
@@ -583,68 +479,6 @@ export default function LoginPage() {
           MBG Kota Bandung &mdash; Mapping &amp; Analytics Dashboard
         </p>
       </div>
-
-      {/* Modal Panduan Pengaturan Google Client ID (jika belum diset) */}
-      {showGoogleHelp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="glass-card rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl relative"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-            
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-2xl flex items-center justify-center"
-                style={{ background: 'rgba(66,133,244,0.1)', border: '1px solid rgba(66,133,244,0.2)' }}>
-                <GoogleIcon />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Aktivasi Google Single Sign-On (SSO)
-                </h3>
-                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  Sistem otentikasi Google telah siap terpasang
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              <p>
-                Fitur login akun Google di portal MBG sudah terintegrasi penuh di backend &amp; frontend.
-                Untuk mengaktifkan tombol interaktif Google, masukkan <strong>Google Client ID</strong> ke file konfigurasi environment:
-              </p>
-
-              <div className="p-3 rounded-xl font-mono text-[11px] space-y-1"
-                style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--accent-blue)' }}>
-                <div># File .env (Frontend):</div>
-                <div className="text-[var(--text-primary)] select-all font-semibold">VITE_GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com</div>
-                <div className="pt-1"># File server/.env (Backend):</div>
-                <div className="text-[var(--text-primary)] select-all font-semibold">GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com</div>
-              </div>
-
-              <div className="p-3 rounded-xl space-y-1"
-                style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', color: 'var(--text-primary)' }}>
-                <p className="font-semibold text-emerald-600 dark:text-emerald-400">Keuntungan SSO Google:</p>
-                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[var(--text-muted)]">
-                  <li>240+ Kepala SPPG dengan email <code>@gmail.com</code> terdaftar dapat login otomatis tanpa menghafal password.</li>
-                  <li>Admin/Pengelola cukup login 1 klik dengan akun dinas Google.</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowGoogleHelp(false)}
-                className="px-5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer"
-                style={{
-                  background: 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
-                  color: '#FFFFFF',
-                }}
-              >
-                Mengerti
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

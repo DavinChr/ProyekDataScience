@@ -1,35 +1,21 @@
 // server/tests/unit/security_fase1.test.js
 // Runnable check untuk memverifikasi proteksi keamanan Fase 1:
-// 1. Google SSO fail-closed jika GOOGLE_CLIENT_ID tidak ada & tolak decode liar (K-01)
+// 1. Google SSO dieliminasi total dari backend (K-01)
 // 2. Guard eksekusi seed pada NODE_ENV=production (T-01)
 // 3. CORS reject wildcard subdomain preview (S-01)
 // 4. API Key rejection jika akun pemilik inactive (T-04)
 
 const assert = require('assert');
 
-async function testGoogleSSOFailClosed() {
-  const origClientId = process.env.GOOGLE_CLIENT_ID;
-  delete process.env.GOOGLE_CLIENT_ID;
-
-  // Re-require AuthService with empty clientId
-  delete require.cache[require.resolve('../../src/services/AuthService')];
+async function testGoogleSSODecommissioned() {
   const AuthService = require('../../src/services/AuthService');
+  assert.strictEqual(AuthService.loginWithGoogle, undefined, 'loginWithGoogle harus sudah dihapus dari AuthService');
 
-  // Test 1: Empty token throws
-  const res1 = await AuthService.loginWithGoogle('');
-  assert.strictEqual(res1.status, 401, 'Harus 401 jika token kosong');
-  assert(res1.error.includes('Token otentikasi Google wajib disertakan'));
+  const authRoutes = require('../../src/routes/auth.routes');
+  const hasGoogleRoute = authRoutes.stack?.some(layer => layer.route?.path === '/google');
+  assert.strictEqual(hasGoogleRoute, false, 'Route POST /api/auth/google harus sudah dihapus');
 
-  // Test 2: Dummy token without GOOGLE_CLIENT_ID MUST NOT decode email, must throw configuration error
-  const fakePayload = Buffer.from(JSON.stringify({ email: 'attacker@evil.com' })).toString('base64');
-  const fakeToken = `header.${fakePayload}.signature`;
-  const res2 = await AuthService.loginWithGoogle(fakeToken);
-  assert.strictEqual(res2.status, 500, 'Harus 500 jika GOOGLE_CLIENT_ID belum dikonfigurasi');
-  assert(res2.error.includes('GOOGLE_CLIENT_ID belum dikonfigurasi'), 'Harus menolak karena client ID tidak ada');
-
-  // Restore
-  if (origClientId) process.env.GOOGLE_CLIENT_ID = origClientId;
-  console.log('  ✓ [K-01] Google SSO fail-closed & tolak bypass decode');
+  console.log('  ✓ [K-01] Google SSO berhasil dihapus total dari backend (attack surface dieliminasi)');
 }
 
 async function testSeedProductionGuard() {
@@ -53,15 +39,6 @@ async function testSeedProductionGuard() {
 }
 
 function testCorsWildcardBlocked() {
-  const cors = require('../../src/config/cors');
-  // corsOptions is exported
-  let corsOptions;
-  try {
-    // In cors.js: module.exports = cors(corsOptions) or { corsOptions }? Let's check cors.js
-    const corsModule = require('../../src/config/cors');
-  } catch (_) {}
-
-  // Test regex match directly against the rule
   const originFn = (origin, cb) => {
     const { ALLOWED_ORIGINS } = require('../../src/config/env');
     if (!origin) return cb(null, true);
@@ -87,7 +64,7 @@ function testCorsWildcardBlocked() {
 
 async function run() {
   console.log('\n[Security Fase 1 — Unit Test & Runnable Checks]');
-  await testGoogleSSOFailClosed();
+  await testGoogleSSODecommissioned();
   await testSeedProductionGuard();
   testCorsWildcardBlocked();
   console.log('Semua pengujian keamanan Fase 1 BERHASIL!\n');
@@ -98,4 +75,3 @@ run().catch((err) => {
   console.error('Test gagal:', err);
   process.exit(1);
 });
-

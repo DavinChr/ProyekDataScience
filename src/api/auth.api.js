@@ -7,13 +7,6 @@ export async function loginApi(username, password) {
   });
 }
 
-export async function loginGoogleApi(credential) {
-  return apiFetch('/auth/google', {
-    method: 'POST',
-    body: JSON.stringify({ credential }),
-  });
-}
-
 export async function changePasswordApi(userId, newPassword, oldPassword) {
   return apiFetch('/auth/change-password', {
     method: 'POST',
