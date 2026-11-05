@@ -1038,6 +1038,8 @@ export default function AdminDashboard() {
     setImporting(true);
     try {
       const res = await importExcelToDb(editedPayload);
+      setImportPreview(null);
+      setNav('Database'); // Balik ke laman database secara konsisten
       return res;
     } catch (err) {
       // Error toast sudah ditangani oleh DataWarehouse.
@@ -1107,7 +1109,22 @@ export default function AdminDashboard() {
     return sekolahData.filter(s => ownedNames.has(s.namaSPPG));
   }, [isKepala, kepalaOwnedSPPG, sekolahData]);
 
-  const [nav, setNav] = useState('Dashboard');
+  const [nav, setNavState] = useState(() => {
+    try {
+      return sessionStorage.getItem('admin_active_nav') || 'Dashboard';
+    } catch {
+      return 'Dashboard';
+    }
+  });
+
+  const setNav = useCallback((newNav) => {
+    setNavState(newNav);
+    try {
+      sessionStorage.setItem('admin_active_nav', newNav);
+    } catch {
+      // ignore
+    }
+  }, []);
   const [analisisTab, setAnalisisTab] = useState('kapasitas'); // 'kapasitas' | 'blankspot' | 'pangan'
   const [modal, setModal] = useState(null);
   const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
@@ -1130,6 +1147,9 @@ export default function AdminDashboard() {
   // Bulk Delete selection state
   const [selectedSppgIds, setSelectedSppgIds] = useState([]);
   const [selectedSekIds, setSelectedSekIds] = useState([]);
+  const [selectedBuruanIds, setSelectedBuruanIds] = useState([]);
+  const [selectedPasarIds, setSelectedPasarIds] = useState([]);
+  const [selectedKopIds, setSelectedKopIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const canBulkDelete = isAdmin || user?.role === 'Super Admin' || can('delete');
   const [capPage, setCapPage] = useState(0);
@@ -1280,6 +1300,102 @@ export default function AdminDashboard() {
       });
       addToast?.(`Berhasil menghapus ${res.deleted || selectedSekIds.length} data Sekolah.`, 'success');
       setSelectedSekIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleToggleSelectBuruan = (id) => {
+    setSelectedBuruanIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllBuruanPage = (e) => {
+    const pageIds = pageBuruanData.map(b => b.id);
+    if (e.target.checked) {
+      setSelectedBuruanIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedBuruanIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allBuruanPageSelected = pageBuruanData.length > 0 && pageBuruanData.every(b => selectedBuruanIds.includes(b.id));
+
+  const handleBulkDeleteBuruan = async () => {
+    if (!selectedBuruanIds.length) return;
+    if (!window.confirm(`Hapus ${selectedBuruanIds.length} data Buruan SAE terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/buruan-sae/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedBuruanIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedBuruanIds.length} data Buruan SAE.`, 'success');
+      setSelectedBuruanIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleToggleSelectPasar = (id) => {
+    setSelectedPasarIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllPasarPage = (e) => {
+    const pageIds = pagePasarData.map(p => p.id);
+    if (e.target.checked) {
+      setSelectedPasarIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedPasarIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allPasarPageSelected = pagePasarData.length > 0 && pagePasarData.every(p => selectedPasarIds.includes(p.id));
+
+  const handleBulkDeletePasar = async () => {
+    if (!selectedPasarIds.length) return;
+    if (!window.confirm(`Hapus ${selectedPasarIds.length} data Pasar terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/pasar/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedPasarIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedPasarIds.length} data Pasar.`, 'success');
+      setSelectedPasarIds([]);
+      refetch();
+    } catch (err) {
+      addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleToggleSelectKoperasi = (id) => {
+    setSelectedKopIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const handleSelectAllKoperasiPage = (e) => {
+    const pageIds = pageKoperasiData.map(k => k.id);
+    if (e.target.checked) {
+      setSelectedKopIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedKopIds(prev => prev.filter(id => !pageIds.includes(id)));
+    }
+  };
+  const allKoperasiPageSelected = pageKoperasiData.length > 0 && pageKoperasiData.every(k => selectedKopIds.includes(k.id));
+
+  const handleBulkDeleteKoperasi = async () => {
+    if (!selectedKopIds.length) return;
+    if (!window.confirm(`Hapus ${selectedKopIds.length} data Koperasi terpilih?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/koperasi/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedKopIds }),
+      });
+      addToast?.(`Berhasil menghapus ${res.deleted || selectedKopIds.length} data Koperasi.`, 'success');
+      setSelectedKopIds([]);
       refetch();
     } catch (err) {
       addToast?.(`Gagal bulk delete: ${err.message}`, 'error');
@@ -2306,8 +2422,33 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedBuruanIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedBuruanIds.length}</strong> Buruan SAE</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedBuruanIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteBuruan} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedBuruanIds.length} Buruan SAE`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allBuruanPageSelected} onChange={handleSelectAllBuruanPage} aria-label="Pilih semua Buruan SAE di halaman ini" />
+                    </th>
+                  )}
                   {['Nama', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Komoditas', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500 whitespace-nowrap">{h}</th>
                   ))}
@@ -2317,6 +2458,11 @@ export default function AdminDashboard() {
                     const komoditasStr = b.komoditas || (b.komoditi || []).map(k => k.komoditi || k.nama).filter(Boolean).join(', ');
                     return (
                       <tr key={b.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                        {canBulkDelete && (
+                          <td className="py-3 px-3 text-center">
+                            <input type="checkbox" checked={selectedBuruanIds.includes(b.id)} onChange={() => handleToggleSelectBuruan(b.id)} aria-label={`Pilih ${b.nama}`} />
+                          </td>
+                        )}
                         <td className="py-3 px-3 max-w-[180px] truncate font-medium text-emerald-400" title={b.nama}>{b.nama}</td>
                         <td className="py-3 px-3 text-xs">
                           <CompletenessBadge
@@ -2401,8 +2547,33 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedPasarIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedPasarIds.length}</strong> Pasar</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedPasarIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeletePasar} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedPasarIds.length} Pasar`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allPasarPageSelected} onChange={handleSelectAllPasarPage} aria-label="Pilih semua Pasar di halaman ini" />
+                    </th>
+                  )}
                   {['Nama Pasar Tradisional', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500 whitespace-nowrap">{h}</th>
                   ))}
@@ -2410,6 +2581,11 @@ export default function AdminDashboard() {
                 <tbody>
                   {pagePasarData.map((p) => (
                     <tr key={p.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedPasarIds.includes(p.id)} onChange={() => handleToggleSelectPasar(p.id)} aria-label={`Pilih ${p.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[200px] truncate font-medium text-amber-500" title={p.nama}>{p.nama}</td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge
@@ -2469,8 +2645,33 @@ export default function AdminDashboard() {
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
                 </div>
               </div>
+              {/* Bulk Action Bar jika ada baris terpilih */}
+              {canBulkDelete && selectedKopIds.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
+                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedKopIds.length}</strong> Koperasi</span>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSelectedKopIds([])}
+                      className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
+                      Batal
+                    </button>
+                    <button onClick={handleBulkDeleteKoperasi} disabled={bulkDeleting}
+                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+                      style={{ background: '#ef4444' }}>
+                      {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedKopIds.length} Koperasi`}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <table className="w-full text-sm">
                 <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {canBulkDelete && (
+                    <th className="py-3 px-3 w-8 text-center">
+                      <input type="checkbox" checked={allKoperasiPageSelected} onChange={handleSelectAllKoperasiPage} aria-label="Pilih semua Koperasi di halaman ini" />
+                    </th>
+                  )}
                   {['Nama Koperasi', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
                     <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500 whitespace-nowrap">{h}</th>
                   ))}
@@ -2478,6 +2679,11 @@ export default function AdminDashboard() {
                 <tbody>
                   {pageKoperasiData.map((k) => (
                     <tr key={k.id} className="border-b hover:bg-black/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {canBulkDelete && (
+                        <td className="py-3 px-3 text-center">
+                          <input type="checkbox" checked={selectedKopIds.includes(k.id)} onChange={() => handleToggleSelectKoperasi(k.id)} aria-label={`Pilih ${k.nama}`} />
+                        </td>
+                      )}
                       <td className="py-3 px-3 max-w-[200px] truncate font-medium text-indigo-400" title={k.nama}>{k.nama}</td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge

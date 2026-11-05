@@ -107,6 +107,33 @@ exports.deleteKoperasi = handle(async (req, res) => {
   res.json({ success: true, id_koperasi: parseInt(id) });
 });
 
+// Menghapus banyak data Koperasi sekaligus (bulk delete)
+exports.bulkDeleteKoperasi = handle(async (req, res) => {
+  const { ids } = req.body;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'Body harus berisi array "ids" yang tidak kosong' });
+  }
+  if (ids.length > 500) {
+    return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
+  }
+  const result = await pool.query(`
+    UPDATE koperasi SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_koperasi = ANY($1::int[]) AND datedeleted IS NULL
+    RETURNING id_koperasi
+  `, [ids]);
+
+  const deletedIds = result.rows.map(r => r.id_koperasi);
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'BULK_DELETE',
+    entity_type: 'koperasi',
+    ip_address: req.ip || null,
+    note: `Menghapus ${deletedIds.length} koperasi (IDs: ${deletedIds.join(', ')})`,
+  });
+
+  res.json({ success: true, deleted: deletedIds.length, ids: deletedIds });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PASAR
 // ─────────────────────────────────────────────────────────────────────────────
@@ -200,6 +227,33 @@ exports.deletePasar = handle(async (req, res) => {
     note: `Menghapus pasar ID ${id}`,
   });
   res.json({ success: true, id_pasar: parseInt(id) });
+});
+
+// Menghapus banyak data Pasar sekaligus (bulk delete)
+exports.bulkDeletePasar = handle(async (req, res) => {
+  const { ids } = req.body;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'Body harus berisi array "ids" yang tidak kosong' });
+  }
+  if (ids.length > 500) {
+    return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
+  }
+  const result = await pool.query(`
+    UPDATE pasar SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_pasar = ANY($1::int[]) AND datedeleted IS NULL
+    RETURNING id_pasar
+  `, [ids]);
+
+  const deletedIds = result.rows.map(r => r.id_pasar);
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'BULK_DELETE',
+    entity_type: 'pasar',
+    ip_address: req.ip || null,
+    note: `Menghapus ${deletedIds.length} pasar (IDs: ${deletedIds.join(', ')})`,
+  });
+
+  res.json({ success: true, deleted: deletedIds.length, ids: deletedIds });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -451,4 +505,31 @@ exports.deleteBuruanSae = handle(async (req, res) => {
   });
 
   res.json({ success: true, id_buruan: parseInt(id) });
+});
+
+// Menghapus banyak data Buruan SAE sekaligus (bulk delete)
+exports.bulkDeleteBuruanSae = handle(async (req, res) => {
+  const { ids } = req.body;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'Body harus berisi array "ids" yang tidak kosong' });
+  }
+  if (ids.length > 500) {
+    return res.status(400).json({ error: 'Maksimal 500 ID per sekali bulk delete' });
+  }
+  const result = await pool.query(`
+    UPDATE buruan_sae SET datedeleted = NOW(), isactive = FALSE
+    WHERE id_buruan = ANY($1::int[]) AND datedeleted IS NULL
+    RETURNING id_buruan
+  `, [ids]);
+
+  const deletedIds = result.rows.map(r => r.id_buruan);
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'BULK_DELETE',
+    entity_type: 'buruan_sae',
+    ip_address: req.ip || null,
+    note: `Menghapus ${deletedIds.length} Buruan SAE (IDs: ${deletedIds.join(', ')})`,
+  });
+
+  res.json({ success: true, deleted: deletedIds.length, ids: deletedIds });
 });

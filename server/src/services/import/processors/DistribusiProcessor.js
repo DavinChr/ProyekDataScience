@@ -175,8 +175,8 @@ exports.process = async (client, rows) => {
       DO UPDATE SET
         id_kelurahan      = EXCLUDED.id_kelurahan,
         alamat            = COALESCE(EXCLUDED.alamat, sasaran.alamat),
-        latitude          = COALESCE(EXCLUDED.latitude, sasaran.latitude),
-        longitude         = COALESCE(EXCLUDED.longitude, sasaran.longitude),
+        latitude          = EXCLUDED.latitude,
+        longitude         = EXCLUDED.longitude,
         jumlahporsi       = COALESCE(EXCLUDED.jumlahporsi, sasaran.jumlahporsi),
         isactive          = EXCLUDED.isactive,
         tanggal_pemberian = COALESCE(EXCLUDED.tanggal_pemberian, sasaran.tanggal_pemberian),

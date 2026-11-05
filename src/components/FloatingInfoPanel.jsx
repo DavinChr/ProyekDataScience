@@ -78,23 +78,26 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
 
   return (
     <>
-      {/* Panel - LEFT side, anchored top so it never overflows bottom */}
+      {/* Panel - Anchored inside map container */}
       <div
         ref={panelRef}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="panel-enter floating-panel fixed z-[901] flex flex-col"
+        className="panel-enter floating-panel absolute z-30 flex flex-col"
         style={{
           left: 16,
-          top: 90,
-          width: 300,
-          maxHeight: 'calc(100vh - 100px)',
+          top: isAdmin ? 64 : 16,
+          width: 'min(320px, calc(100% - 32px))',
+          maxHeight: isAdmin ? 'calc(100% - 80px)' : 'calc(100% - 32px)',
           borderRadius: 24,
           overflow: 'hidden',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: '0 20px 48px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08)',
         }}
       >
         {/* Compact header strip */}
-        <div className="relative flex-shrink-0 px-4 pt-4 pb-3" style={{ background: 'var(--bg-elevated)' }}>
+        <div className="relative flex-shrink-0 px-4 pt-4 pb-3 border-b" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           {/* Category badge */}
           <div className="flex items-center justify-between mb-2">
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${catStyle.bg} ${catStyle.text}`}>
@@ -134,7 +137,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
         </div>
 
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-0.5">
+        <div className="flex-1 overflow-y-auto p-4 space-y-0.5" style={{ background: 'var(--bg-surface)' }}>
 
           {/* Info rows */}
           {data.alamat && type !== 'Pasar' && type !== 'Koperasi' && (
@@ -333,11 +336,11 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
         </div>
 
         {/* Footer action */}
-        <div className="flex-shrink-0 p-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="flex-shrink-0 p-4 border-t" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           <button
             onClick={() => { clearSelected(); onDismiss?.(); }}
-            className="w-full py-2.5 rounded-xl text-xs font-bold transition-all"
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
+            className="w-full py-2.5 rounded-xl text-xs font-bold transition-all hover:brightness-95 active:scale-[0.98]"
+            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
           >
             Tutup Panel
           </button>
