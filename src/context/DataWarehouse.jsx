@@ -86,8 +86,10 @@ export function DataWarehouseProvider({ children }) {
   const clearSelected = useCallback(() => setSelectedEntity(null), []);
 
   // Loading & Error state
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refetching, setRefetching] = useState(false);
   const [dbError, setDbError] = useState(null);
+  const isFirstLoadRef = useRef(true);
 
   // Core data dari PostgreSQL
   const [rawSPPG, setRawSPPG] = useState([]);
@@ -103,7 +105,11 @@ export function DataWarehouseProvider({ children }) {
 
   // Fungsi fetch dari API
   const fetchAll = useCallback(async (mutationEvent = null) => {
-    setLoading(true);
+    if (isFirstLoadRef.current) {
+      setInitialLoading(true);
+    } else {
+      setRefetching(true);
+    }
     setDbError(null);
     try {
       const [sppgRes, sasaranRes, relRes, pasarRes, kopRes, buruanRes, kelRes, kecRes] = await Promise.all([
@@ -129,13 +135,19 @@ export function DataWarehouseProvider({ children }) {
         setDataVersion(v => v + 1);
         setLastMutationEvent({ ...mutationEvent, timestamp: Date.now() });
       }
+      isFirstLoadRef.current = false;
     } catch (err) {
       console.error('[DataWarehouse] Gagal fetch dari API:', err);
-      setDbError(err.message);
+      if (isFirstLoadRef.current) {
+        setDbError(err.message);
+      } else {
+        addToast(`Gagal memperbarui data: ${err.message}`, 'error');
+      }
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setRefetching(false);
     }
-  }, []);
+  }, [addToast]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -827,7 +839,8 @@ export function DataWarehouseProvider({ children }) {
     a.click(); URL.revokeObjectURL(url);
   }, [relationsData]);
 
-  if (loading) {
+  // Hanya tampilkan full-screen loading saat pertama kali aplikasi dibuka & belum ada data sama sekali
+  if (initialLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: '#071E49', color: 'white' }}>
         <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-6"></div>
@@ -837,7 +850,8 @@ export function DataWarehouseProvider({ children }) {
     );
   }
 
-  if (dbError) {
+  // Hanya blokir layar jika terjadi kegagalan fatal pada boot pertama
+  if (dbError && isFirstLoadRef.current) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: '#071E49', color: 'white' }}>
         <div className="mb-6">
@@ -858,8 +872,8 @@ export function DataWarehouseProvider({ children }) {
       theme, toggleTheme,
       // UI state
       selectedEntity, setSelectedEntity, clearSelected,
-      // Loading / Error
-      loading, dbError, refetch: fetchAll, exporting,
+      // Loading / Error (loading hanya aktif pada initial load, refetching untuk background sync)
+      loading: initialLoading, isRefetching: refetching, refetching, dbError, refetch: fetchAll, exporting,
       // Reactive data versioning (for map auto-refresh)
       dataVersion, lastMutationEvent,
       // Toast notifications
