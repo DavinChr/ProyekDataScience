@@ -19,7 +19,9 @@ const integrationRoutes     = require('./integration.routes');
 
 router.use('/auth',           authRoutes);
 router.use('/users',          userRoutes);
-router.use('/seed',           seedRoutes);
+if (process.env.NODE_ENV === 'development') {
+  router.use('/seed',           seedRoutes);
+}
 router.use('/sppg',           sppgRoutes);
 router.use('/sasaran',        sasaranRoutes);
 router.use('/api-keys',       apiKeyRoutes);

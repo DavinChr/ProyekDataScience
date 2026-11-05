@@ -31,6 +31,16 @@ async function apiKeyAuth(req, res, next) {
         });
       }
 
+      if (result.reason === 'USER_INACTIVE') {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Akun pemilik API Key tidak aktif atau telah dinonaktifkan.',
+          },
+        });
+      }
+
       return res.status(401).json({
         success: false,
         error: {

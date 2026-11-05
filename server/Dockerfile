@@ -1,5 +1,5 @@
 # Base image Node.js latest (Standar Debian / Ubuntu-compatible)
-FROM node:latest
+FROM node:22-alpine
 
 
 # Set working directory
@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies (production)
-RUN npm install --production
+RUN npm ci --omit=dev
 
 # Copy seluruh kode sumber backend
 COPY . .

@@ -44,7 +44,7 @@ services:
       UPLOAD_PATH: uploads/
     volumes:
       - backend_uploads:/app/uploads
-      - ./server/storage:/app/storage
+      - backend_storage:/app/storage
     expose:
       - "3000"
     networks:
@@ -86,6 +86,8 @@ volumes:
   postgres_data:
     driver: local
   backend_uploads:
+    driver: local
+  backend_storage:
     driver: local
   certbot_conf:
     driver: local

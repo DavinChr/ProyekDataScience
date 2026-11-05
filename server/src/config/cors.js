@@ -17,8 +17,8 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    // Mengizinkan deployment domain Cloudflare Pages khusus proyek mbg-bandung (production & preview subdomains)
-    if (/^https:\/\/([a-zA-Z0-9-]+\.)?mbg-bandung\.pages\.dev$/.test(origin)) {
+    // Hanya izinkan domain production resmi (tanpa wildcard preview subdomain)
+    if (origin === 'https://mbg-bandung.pages.dev') {
       return callback(null, true);
     }
 

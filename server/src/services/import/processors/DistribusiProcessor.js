@@ -110,14 +110,29 @@ exports.process = async (client, rows) => {
 
   // 3 & 4. Siapkan data Sasaran unik dengan menyematkan id_sppg dari dapur pemasoknya
   const sasaranMap = new Map();
+  const schoolSppgTracking = new Map();
+  const duplicateWarnings = [];
+
   rows.forEach(row => {
     if (!row.sasaran_nama || !row.sppg_nama) return;
+    const schNorm = row.sasaran_nama.trim().toLowerCase();
     const sppgKey = row.sppg_nama.trim().toLowerCase();
+
+    // Deteksi duplikasi sekolah di lintas SPPG yang berbeda
+    if (schoolSppgTracking.has(schNorm)) {
+      const prevSppg = schoolSppgTracking.get(schNorm);
+      if (prevSppg.toLowerCase() !== sppgKey) {
+        duplicateWarnings.push(`Sekolah "${row.sasaran_nama}" terdaftar di multi-SPPG ("${prevSppg}" dan "${row.sppg_nama}"). Data lama di SPPG sebelumnya tidak otomatis terhapus.`);
+      }
+    } else {
+      schoolSppgTracking.set(schNorm, row.sppg_nama);
+    }
+
     const id_sppg = sppgIdMap.get(sppgKey);
 
     if (id_sppg) {
       // Deduplikasi baris sasaran yang identik dalam batch yang sama untuk menghindari bentrok ON CONFLICT DO UPDATE
-      const sasaranKey = `${id_sppg}_${row.sasaran_nama.trim().toLowerCase()}`;
+      const sasaranKey = `${id_sppg}_${schNorm}`;
       sasaranMap.set(sasaranKey, {
         id_sppg,
         nama: row.sasaran_nama,
@@ -177,6 +192,7 @@ exports.process = async (client, rows) => {
 
   return {
     sppg: { inserted: sppgInserted, updated: sppgUpdated },
-    sasaran: { inserted: sasaranInserted, updated: sasaranUpdated }
+    sasaran: { inserted: sasaranInserted, updated: sasaranUpdated },
+    warnings: duplicateWarnings
   };
 };

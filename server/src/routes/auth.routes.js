@@ -7,9 +7,6 @@ const { authLimiter } = require('../config/rateLimit');
 // POST /api/auth/login
 router.post('/login', authLimiter, AuthController.login);
 
-// POST /api/auth/google
-router.post('/google', authLimiter, AuthController.loginGoogle);
-
 // POST /api/auth/change-password
 router.post('/change-password', authLimiter, AuthController.changePassword);
 

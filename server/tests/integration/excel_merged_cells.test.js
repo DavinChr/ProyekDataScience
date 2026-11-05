@@ -48,9 +48,7 @@ function assertEqual(actual, expected, label) {
 async function main() {
   const fixturePath = path.resolve(
     __dirname,
-    '../../..',
-    'docs',
-    'Database SPPG Kota Bandung Kirim Unpar (2).xlsx'
+    '../fixtures/test_matrix.xlsx'
   );
 
   if (!fs.existsSync(fixturePath)) {

@@ -11,7 +11,6 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-
 // Rate limiter ketat untuk endpoint autentikasi (5 request / 15 menit per IP)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -51,9 +50,43 @@ const docsLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Rate limiter untuk import file/data (10 request / 5 menit)
+const importLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 10,
+  message: { success: false, error: 'Terlalu banyak permintaan import data. Coba lagi dalam 5 menit.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Guard batas konkurensi import (maksimal 2 import simultan)
+let activeImports = 0;
+const MAX_CONCURRENT_IMPORTS = 2;
+const importConcurrencyGuard = (req, res, next) => {
+  if (activeImports >= MAX_CONCURRENT_IMPORTS) {
+    return res.status(429).json({
+      success: false,
+      error: 'Sistem sedang memproses import lain. Silakan coba beberapa saat lagi.',
+    });
+  }
+  activeImports++;
+  let finished = false;
+  const cleanup = () => {
+    if (!finished) {
+      finished = true;
+      activeImports = Math.max(0, activeImports - 1);
+    }
+  };
+  res.on('finish', cleanup);
+  res.on('close', cleanup);
+  next();
+};
+
 module.exports = {
   generalLimiter,
   authLimiter,
   integrationLimiter,
   docsLimiter,
+  importLimiter,
+  importConcurrencyGuard,
 };

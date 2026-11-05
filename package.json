@@ -15,7 +15,6 @@
     "dev:full": "concurrently \"npm run dev\" \"npm run server\""
   },
   "dependencies": {
-    "@react-oauth/google": "^0.13.5",
     "@turf/turf": "^7.3.4",
     "exceljs": "^4.4.0",
     "maplibre-gl": "^6.15.0",

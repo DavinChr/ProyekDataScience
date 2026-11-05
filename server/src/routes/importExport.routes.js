@@ -18,6 +18,7 @@ const ctrl       = require('../controllers/ImportExportController');
 const ctrlV2     = require('../controllers/ImportControllerV2');
 const { requireAuth, requireAdminOnly, requirePasswordSetup, requirePermission } = require('../middleware/authenticate');
 const { upload }           = require('../lib/upload/multer');
+const { importLimiter, importConcurrencyGuard } = require('../config/rateLimit');
 
 // ── Export (Authorized users with export permission: Admin, Super Admin, Editor) ─
 router.get('/export/xlsx', requirePermission('export'), requirePasswordSetup, ctrl.exportXlsx);
@@ -27,6 +28,8 @@ router.get('/export/xlsx', requirePermission('export'), requirePasswordSetup, ct
 // Auth check BEFORE file parsing — prevents DoS via unauthenticated uploads
 router.post('/import/excel',
   requireAdminOnly,
+  importLimiter,
+  importConcurrencyGuard,
   requirePasswordSetup,
   upload.single('file'),
   ctrl.importExcel
@@ -37,6 +40,8 @@ router.post('/import/excel',
 // express.json({ limit: '10mb' }) applied AFTER auth check for safety.
 router.post('/import/v2',
   requireAdminOnly,
+  importLimiter,
+  importConcurrencyGuard,
   requirePasswordSetup,
   express.json({ limit: '10mb' }),
   ctrlV2.importExcelV2

@@ -233,6 +233,93 @@ function mapKeys(rows, mapDef) {
   });
 }
 
+// Deteksi duplikasi data SPPG dan Sekolah untuk memberikan peringatan dini kepada pengguna
+function detectDuplicates(distribusi) {
+  const warnings = [];
+  const schoolCounts = new Map();
+  const schoolSppgs = new Map();
+  const sppgSchools = new Map();
+
+  distribusi.forEach((row, idx) => {
+    const rawSchool = String(row.sasaran_nama || '').trim();
+    const rawSppg = String(row.sppg_nama || '').trim();
+    if (!rawSchool) return;
+
+    const schKey = rawSchool.toLowerCase().replace(/[\u200b-\u200f\u2060]/g, '').trim();
+    const sppgKey = rawSppg.toLowerCase().trim();
+
+    schoolCounts.set(schKey, (schoolCounts.get(schKey) || 0) + 1);
+
+    if (!schoolSppgs.has(schKey)) schoolSppgs.set(schKey, new Set());
+    if (rawSppg) schoolSppgs.get(schKey).add(rawSppg);
+
+    if (rawSppg) {
+      if (!sppgSchools.has(sppgKey)) sppgSchools.set(sppgKey, []);
+      sppgSchools.get(sppgKey).push({ idx, schKey, rawSchool });
+    }
+  });
+
+  // 1. Cek sekolah yang terdaftar di lebih dari 1 SPPG berbeda (multi-SPPG / pindah dapur)
+  const multiSppgSchools = [];
+  for (const [schKey, sppgSet] of schoolSppgs.entries()) {
+    if (sppgSet.size > 1) {
+      const sample = distribusi.find(r => String(r.sasaran_nama || '').toLowerCase().replace(/[\u200b-\u200f\u2060]/g, '').trim() === schKey);
+      multiSppgSchools.push({
+        name: sample?.sasaran_nama || schKey,
+        sppgs: Array.from(sppgSet),
+      });
+    }
+  }
+
+  if (multiSppgSchools.length > 0) {
+    const examples = multiSppgSchools.slice(0, 3).map(s => `"${s.name}" (${s.sppgs.length} SPPG)`).join(', ');
+    const moreText = multiSppgSchools.length > 3 ? ` dan ${multiSppgSchools.length - 3} sekolah lainnya` : '';
+    warnings.push(
+      `Perhatian: Ditemukan ${multiSppgSchools.length} sekolah terdaftar di lebih dari satu SPPG (${examples}${moreText}). Pada database, sekolah ini akan terdaftar ganda kecuali entri lama dihapus.`
+    );
+  }
+
+  // 2. Cek sekolah yang terdaftar ganda di bawah SPPG yang SAMA
+  let internalDups = 0;
+  for (const [, list] of sppgSchools.entries()) {
+    const seen = new Set();
+    for (const item of list) {
+      if (seen.has(item.schKey)) {
+        internalDups++;
+      } else {
+        seen.add(item.schKey);
+      }
+    }
+  }
+
+  if (internalDups > 0) {
+    warnings.push(
+      `Perhatian: Ditemukan ${internalDups} baris sekolah yang terdaftar berulang kali di bawah dapur SPPG yang sama.`
+    );
+  }
+
+  // 3. Beri penanda visual pada baris data untuk disorot di modal preview
+  distribusi.forEach(row => {
+    const rawSchool = String(row.sasaran_nama || '').trim();
+    if (!rawSchool) return;
+    const schKey = rawSchool.toLowerCase().replace(/[\u200b-\u200f\u2060]/g, '').trim();
+    const sppgSet = schoolSppgs.get(schKey);
+    const totalCount = schoolCounts.get(schKey) || 0;
+
+    if (sppgSet && sppgSet.size > 1) {
+      row._is_duplicate = true;
+      row._dup_type = 'multi_sppg';
+      row._dup_reason = `Sekolah ini juga terdaftar di SPPG lain: ${Array.from(sppgSet).filter(s => s !== row.sppg_nama).join(', ')}`;
+    } else if (totalCount > 1) {
+      row._is_duplicate = true;
+      row._dup_type = 'internal_dup';
+      row._dup_reason = `Sekolah ini terdaftar lebih dari 1 kali di SPPG ini.`;
+    }
+  });
+
+  return warnings;
+}
+
 // Fungsi utama parsing berkas Excel yang diunggah pengguna di frontend
 export async function parseExcelFile(file) {
   const warnings = [];
@@ -259,7 +346,12 @@ export async function parseExcelFile(file) {
   distribusi = mapKeys(distribusi, DISTRIBUSI_MAP);
   buruanSae = mapKeys(buruanSae, BURUAN_MAP);
   pasar = mapKeys(pasar, SIMPLE_MAP);
-  koperasi = mapKeys(koperasi, SIMPLE_MAP);
+    koperasi = mapKeys(koperasi, SIMPLE_MAP);
+
+  // Deteksi duplikasi data dan tambahkan peringatan ke daftar warnings
+  const duplicateWarnings = detectDuplicates(distribusi);
+  warnings.push(...duplicateWarnings);
+
 
   // Hitung akumulasi Total_Siswa per unit SPPG
   const sppgTotalMap = {};
