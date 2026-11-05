@@ -18,6 +18,7 @@ const ctrl       = require('../controllers/ImportExportController');
 const ctrlV2     = require('../controllers/ImportControllerV2');
 const { requireAuth, requireAdminOnly, requirePasswordSetup, requirePermission } = require('../middleware/authenticate');
 const { upload }           = require('../lib/upload/multer');
+const { importLimiter, importConcurrencyGuard } = require('../config/rateLimit');
 
 // ── Export (Authorized users with export permission: Admin, Super Admin, Editor) ─
 router.get('/export/xlsx', requirePermission('export'), requirePasswordSetup, ctrl.exportXlsx);
