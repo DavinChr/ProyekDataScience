@@ -185,39 +185,69 @@ async function restoreSnapshot(snapshotId, adminId, confirmation, ip_address = n
         await client.query(`DELETE FROM buruan_sae_bahan_baku`);
       }
 
-      // Masukkan ulang data dari snapshot menggunakan ON CONFLICT DO UPDATE (upsert)
+      // Masukkan ulang data dari snapshot menggunakan batch upsert berkecepatan tinggi
       let restoredCount = 0;
       const allowedCols = ALLOWED_COLUMNS[entity.name] || new Set();
+      const conflictCols = getConflictCols(entity.name).filter(c => allowedCols.has(c));
+      const escapedConflict = conflictCols.map(escapeIdentifier).join(', ');
 
-      for (const row of rows) {
-        const keys = Object.keys(row).filter(k => allowedCols.has(k) && k !== 'statuschangedat');
-        if (keys.length === 0) continue;
+      const validRows = rows.filter(r => r && typeof r === 'object');
+      if (validRows.length > 0) {
+        const allKeys = Array.from(allowedCols).filter(k => k !== 'statuschangedat');
+        const entityKeys = allKeys.filter(k => validRows.some(r => r[k] !== undefined));
 
-        const cols = keys.map(escapeIdentifier).join(', ');
-        const params = keys.map((_, i) => `$${i + 1}`).join(', ');
-        const vals = keys.map(k => row[k]);
-
-        // Dapatkan nama kolom primary key untuk ON CONFLICT
-        const conflictCols = getConflictCols(entity.name).filter(c => allowedCols.has(c));
-        const escapedConflict = conflictCols.map(escapeIdentifier).join(', ');
-
-        const updateSet = keys
+        const cols = entityKeys.map(escapeIdentifier).join(', ');
+        const updateSet = entityKeys
           .filter(k => !conflictCols.includes(k) && k !== 'datedeleted')
           .map(k => `${escapeIdentifier(k)} = EXCLUDED.${escapeIdentifier(k)}`)
           .join(', ');
 
-        try {
-          await client.query(
-            `INSERT INTO ${escapeIdentifier(entity.name)} (${cols}) VALUES (${params})
-             ON CONFLICT (${escapedConflict}) DO UPDATE SET
-               ${updateSet || 'datedeleted = NULL'},
-               datedeleted = NULL`,
-            vals
-          );
-          restoredCount++;
-        } catch (rowErr) {
-          // Lewati baris yang gagal (constraint atau FK)
-          console.warn(`[Restore] Skip row in ${entity.name}:`, rowErr.message);
+        const BATCH_SIZE = 100;
+        for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
+          const chunk = validRows.slice(i, i + BATCH_SIZE);
+          const valuesClause = [];
+          const params = [];
+          let paramIdx = 1;
+
+          for (const row of chunk) {
+            const rowPlaceholders = [];
+            for (const key of entityKeys) {
+              rowPlaceholders.push(`$${paramIdx++}`);
+              params.push(row[key] !== undefined ? row[key] : null);
+            }
+            valuesClause.push(`(${rowPlaceholders.join(', ')})`);
+          }
+
+          try {
+            const query = `
+              INSERT INTO ${escapeIdentifier(entity.name)} (${cols})
+              VALUES ${valuesClause.join(', ')}
+              ON CONFLICT (${escapedConflict}) DO UPDATE SET
+                ${updateSet || 'datedeleted = NULL'},
+                datedeleted = NULL
+            `;
+            await client.query(query, params);
+            restoredCount += chunk.length;
+          } catch (batchErr) {
+            // Fallback baris-per-baris jika salah satu baris dalam batch melanggar constraint
+            for (const row of chunk) {
+              const singleParams = entityKeys.map(k => (row[k] !== undefined ? row[k] : null));
+              const singlePlaceholders = entityKeys.map((_, idx) => `$${idx + 1}`).join(', ');
+              try {
+                await client.query(
+                  `INSERT INTO ${escapeIdentifier(entity.name)} (${cols})
+                   VALUES (${singlePlaceholders})
+                   ON CONFLICT (${escapedConflict}) DO UPDATE SET
+                     ${updateSet || 'datedeleted = NULL'},
+                     datedeleted = NULL`,
+                  singleParams
+                );
+                restoredCount++;
+              } catch (rowErr) {
+                console.warn(`[Restore Fallback] Skip row in ${entity.name}:`, rowErr.message);
+              }
+            }
+          }
         }
       }
       restored[entity.name] = { restored: restoredCount };

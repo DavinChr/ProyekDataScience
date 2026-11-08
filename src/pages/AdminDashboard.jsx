@@ -996,25 +996,29 @@ export default function AdminDashboard() {
 
   const handleRestore = useCallback(async () => {
     if (restoreConfirmText !== 'KONFIRMASI RESTORE') {
-      alert('Ketik persis: KONFIRMASI RESTORE');
+      addToast?.('Ketik persis: KONFIRMASI RESTORE', 'warning');
       return;
     }
+    const targetId = typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.snapshotId || restoreTarget?.filename);
+    if (!targetId) return;
+
     setRestoring(true);
     try {
-      await apiFetch('/backup/restore', {
+      const res = await apiFetch('/backup/restore', {
         method: 'POST',
-        body: JSON.stringify({ snapshotId: restoreTarget, confirmation: restoreConfirmText }),
+        body: JSON.stringify({ snapshotId: targetId, confirmation: restoreConfirmText }),
       });
-      alert('Database berhasil dipulihkan! Halaman akan dimuat ulang.');
+      addToast?.(res?.message || 'Database berhasil dipulihkan ke snapshot!', 'success');
       setShowBackup(false);
-      refetch();
+      setRestoreTarget(null);
+      setRestoreConfirmText('');
+      await refetch?.();
     } catch (err) {
-      alert('Gagal restore: ' + (err.message || 'Error'));
+      addToast?.('Gagal restore: ' + (err.message || 'Error'), 'error');
     } finally {
       setRestoring(false);
-      setRestoreConfirmText('');
     }
-  }, [restoreTarget, restoreConfirmText, refetch]);
+  }, [restoreTarget, restoreConfirmText, refetch, addToast]);
 
   const importData = useCallback(async (e) => {
     const file = e.target.files[0];
@@ -3053,57 +3057,109 @@ export default function AdminDashboard() {
               {!snapshotsLoading && (!Array.isArray(snapshots) || snapshots.length === 0) && (
                 <p className="text-center text-sm py-6" style={{ color: 'var(--text-muted)' }}>Belum ada snapshot yang tersedia</p>
               )}
-              {!snapshotsLoading && Array.isArray(snapshots) && snapshots.map((snap) => (
-                <div key={snap.snapshotId || snap.filename} className="flex items-center justify-between px-4 py-3 rounded-xl"
-                  style={{ background: restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.1)' : 'var(--bg-elevated)', border: `1px solid ${restoreTarget === (snap.snapshotId || snap.filename) ? 'rgba(139,92,246,0.5)' : 'var(--border-subtle)'}` }}>
-                  <div>
-                    <p className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>{snap.filename || snap.snapshotId}</p>
-                    <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      {snap.createdAt ? new Date(snap.createdAt).toLocaleString('id-ID') : ''}
-                      {snap.sizeKb ? ` · ${snap.sizeKb} KB` : ''}
-                    </p>
+              {!snapshotsLoading && Array.isArray(snapshots) && snapshots.map((snap) => {
+                const isSelected = (typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.snapshotId || restoreTarget?.filename)) === (snap.snapshotId || snap.filename);
+                return (
+                  <div key={snap.snapshotId || snap.filename} className="flex items-center justify-between px-4 py-3 rounded-xl transition-all"
+                    style={{ background: isSelected ? 'rgba(139,92,246,0.1)' : 'var(--bg-elevated)', border: `1px solid ${isSelected ? 'rgba(139,92,246,0.5)' : 'var(--border-subtle)'}` }}>
+                    <div>
+                      <p className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>{snap.filename || snap.snapshotId}</p>
+                      <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                        {snap.createdAt ? new Date(snap.createdAt).toLocaleString('id-ID') : ''}
+                        {snap.sizeKb ? ` · ${snap.sizeKb} KB` : ''}
+                      </p>
+                    </div>
+                    {user?.role === 'Super Admin' && (
+                      <button
+                        onClick={() => { setRestoreTarget(snap); setRestoreConfirmText(''); }}
+                        className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-sm"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' }}>
+                        Restore
+                      </button>
+                    )}
                   </div>
-                  {user?.role === 'Super Admin' && (
-                    <button
-                      onClick={() => { setRestoreTarget(snap.snapshotId || snap.filename); setRestoreConfirmText(''); }}
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all"
-                      style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }}>
-                      Pilih untuk Restore
-                    </button>
-                  )}
-                </div>
-              ))}
-
-              {/* Form konfirmasi restore — hanya muncul jika snapshot sudah dipilih */}
-              {restoreTarget && user?.role === 'Super Admin' && (
-                <div className="px-4 py-4 rounded-xl space-y-3" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.3)' }}>
-                  <p className="text-xs font-bold" style={{ color: '#ef4444' }}>Konfirmasi Restore ke: {restoreTarget}</p>
-                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    Operasi ini akan menimpa seluruh data saat ini dengan data dari snapshot yang dipilih. Tindakan ini tidak dapat dibatalkan.
-                  </p>
-                  <input
-                    id="input-restore-confirm"
-                    value={restoreConfirmText}
-                    onChange={e => setRestoreConfirmText(e.target.value)}
-                    placeholder="Ketik: KONFIRMASI RESTORE"
-                    className="w-full px-3 py-2 rounded-lg text-xs focus:outline-none"
-                    style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--text-primary)' }}
-                  />
-                  <div className="flex gap-2">
-                    <button onClick={handleRestore} disabled={restoring || restoreConfirmText !== 'KONFIRMASI RESTORE'}
-                      className="px-4 py-2 rounded-lg text-xs font-bold text-white transition-all"
-                      style={{ background: restoring || restoreConfirmText !== 'KONFIRMASI RESTORE' ? 'rgba(239,68,68,0.3)' : '#dc2626', cursor: restoring || restoreConfirmText !== 'KONFIRMASI RESTORE' ? 'not-allowed' : 'pointer' }}>
-                      {restoring ? 'Memulihkan...' : 'Jalankan Restore'}
-                    </button>
-                    <button onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Batal</button>
-                  </div>
-                </div>
-              )}
+                );
+              })}
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL KONFIRMASI RESTORE DATABASE (SUPER ADMIN) */}
+      {restoreTarget && user?.role === 'Super Admin' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
+          <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/50 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
+            <button
+              onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: 'var(--bg-elevated)' }}>
+              ✕
+            </button>
+
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto text-2xl">
+                🚨
+              </div>
+              <h3 className="text-sm font-bold text-red-500">
+                Konfirmasi Restore Database Kritis
+              </h3>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Anda akan mengembalikan seluruh data ke snapshot: <br />
+                <strong className="text-purple-400 font-mono text-xs">{typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.filename || restoreTarget?.snapshotId)}</strong>
+              </p>
+              <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/10 text-[11px] text-red-400 leading-relaxed text-left">
+                ⚠️ Seluruh data aktif saat ini (SPPG, Sekolah, Koperasi, Pasar, Buruan SAE) akan ditimpa dengan data snapshot yang dipilih.
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-1">
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black text-red-400">
+                  Ketik tepat kalimat berikut untuk konfirmasi:
+                </label>
+                <div
+                  onClick={() => setRestoreConfirmText('KONFIRMASI RESTORE')}
+                  title="Klik untuk mengisi otomatis"
+                  className="p-2 rounded-lg bg-black/40 text-center font-mono font-bold text-amber-400 text-xs select-all mb-2 border border-amber-500/30 cursor-pointer hover:bg-black/60 transition-colors">
+                  KONFIRMASI RESTORE
+                </div>
+                <input
+                  id="input-restore-confirm"
+                  type="text"
+                  value={restoreConfirmText}
+                  onChange={e => setRestoreConfirmText(e.target.value)}
+                  placeholder="Ketik persis teks di atas..."
+                  className="w-full px-3 py-2.5 rounded-xl text-xs bg-black/30 border border-gray-600 focus:border-red-500 focus:outline-none text-white text-center font-mono"
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
+                  className="w-1/2 py-2.5 rounded-xl text-xs font-semibold bg-gray-700/50 hover:bg-gray-700 text-gray-300 transition-colors">
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRestore}
+                  disabled={restoring || restoreConfirmText !== 'KONFIRMASI RESTORE'}
+                  className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-red-500/20 flex items-center justify-center gap-2"
+                  style={{ background: restoring || restoreConfirmText !== 'KONFIRMASI RESTORE' ? 'rgba(239,68,68,0.4)' : '#dc2626' }}>
+                  {restoring && (
+                    <svg className="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  )}
+                  <span>{restoring ? 'Memulihkan...' : 'Eksekusi Restore'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
