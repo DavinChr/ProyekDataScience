@@ -150,4 +150,57 @@ const createUser = handle(async (req, res) => {
   });
 });
 
-module.exports = { getAllUsers, resetPassword, toggleActive, createUser };
+
+// Menghapus pengguna secara aman (soft delete) oleh Super Admin
+const deleteUser = handle(async (req, res) => {
+  const { id } = req.params;
+  const targetUserId = parseInt(id, 10);
+  if (isNaN(targetUserId)) {
+    return res.status(400).json({ error: 'ID user tidak valid.' });
+  }
+
+  // Mencegah Super Admin menghapus akunnya sendiri
+  if (targetUserId === req.userId) {
+    return res.status(400).json({ error: 'Anda tidak dapat menghapus akun Anda sendiri.' });
+  }
+
+  // 1. Cabut seluruh API Key aktif milik user ini
+  await pool.query(
+    "UPDATE api_keys SET status = 'revoked', revoked_at = NOW() WHERE user_id = $1 AND status = 'active'",
+    [targetUserId]
+  );
+
+  // 2. Soft-delete user: set datedeleted = NOW(), isactive = FALSE
+  const result = await pool.query(
+    `UPDATE users 
+     SET datedeleted = NOW(), isactive = FALSE, statuschangedat = NOW() 
+     WHERE id_user = $1 AND datedeleted IS NULL 
+     RETURNING id_user, username, email`,
+    [targetUserId]
+  );
+
+  if (result.rowCount === 0) {
+    return res.status(404).json({ error: 'User tidak ditemukan atau sudah dihapus.' });
+  }
+
+  const deletedUser = result.rows[0];
+
+  // 3. Catat di audit log
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'DELETE',
+    entity_type: 'user',
+    entity_id: deletedUser.id_user,
+    entity_name: deletedUser.username,
+    ip_address: req.ip || null,
+    note: `Menghapus user (soft delete): "${deletedUser.username}"`,
+  });
+
+  res.json({
+    success: true,
+    message: `User "${deletedUser.username}" berhasil dihapus.`,
+    user: deletedUser,
+  });
+});
+
+module.exports = { getAllUsers, resetPassword, toggleActive, createUser, deleteUser };

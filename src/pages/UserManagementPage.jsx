@@ -98,6 +98,13 @@ const DatabaseIcon = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
+const TrashIcon = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+  </svg>
+);
+
 const AlertCircleIcon = ({ className = 'w-3.5 h-3.5' }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -157,6 +164,8 @@ export default function UserManagementPage() {
   const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'Admin' });
   const [creating, setCreating] = useState(false);
   const [showNewUserPassword, setShowNewUserPassword] = useState(true);
+  const [deleteModalUser, setDeleteModalUser] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(false);
 
   // KREDENSIAL SUKSES (UNTUK DISALIN KE USER)
   const [createdAccountModal, setCreatedAccountModal] = useState(null); // { username, password, role, email, isReset }
@@ -342,6 +351,24 @@ export default function UserManagementPage() {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal membuat user baru.' });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteModalUser) return;
+    setDeletingUser(true);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch(`/users/${deleteModalUser.id_user}`, {
+        method: 'DELETE',
+      });
+      setStatusMsg({ type: 'success', text: res.message || `User "${deleteModalUser.username}" berhasil dihapus.` });
+      setDeleteModalUser(null);
+      fetchUsers();
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal menghapus user.' });
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -566,12 +593,22 @@ export default function UserManagementPage() {
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <button
-                          onClick={() => openResetModal(u)}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1.5">
-                          <KeyIcon className="w-3 h-3 flex-shrink-0" />
-                          <span>Reset PW</span>
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => openResetModal(u)}
+                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1.5">
+                            <KeyIcon className="w-3 h-3 flex-shrink-0" />
+                            <span>Reset PW</span>
+                          </button>
+                          <button
+                            onClick={() => setDeleteModalUser(u)}
+                            disabled={u.id_user === currentUser?.id}
+                            title={u.id_user === currentUser?.id ? 'Tidak dapat menghapus akun sendiri' : `Hapus user ${u.username}`}
+                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-red-500/10 disabled:hover:text-red-400">
+                            <TrashIcon className="w-3 h-3 flex-shrink-0" />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -842,6 +879,62 @@ export default function UserManagementPage() {
         </div>,
         document.body
       )}
+
+            {/* MODAL KONFIRMASI SOFT DELETE USER */}
+      {deleteModalUser && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+            <button
+              onClick={() => setDeleteModalUser(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: 'var(--bg-elevated)' }}>
+              <CloseIcon className="w-4 h-4" />
+            </button>
+
+            <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <TrashIcon className="w-4 h-4 text-red-400 flex-shrink-0" />
+              <span>Hapus User — <span className="text-red-400">{deleteModalUser.username}</span></span>
+            </h3>
+
+            <div className="p-3.5 rounded-xl border text-xs space-y-2" style={{ background: 'rgba(239,68,68,0.06)', borderColor: 'rgba(239,68,68,0.2)' }}>
+              <p className="font-semibold text-red-400 flex items-center gap-1.5">
+                <AlertCircleIcon className="w-4 h-4 flex-shrink-0" />
+                <span>Peringatan Penghapusan Akun</span>
+              </p>
+              <p className="leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Akun <strong>"{deleteModalUser.username}"</strong> ({deleteModalUser.role || 'User'}) akan <strong>dihapus secara aman (soft delete)</strong>.
+              </p>
+              <ul className="list-disc pl-4 space-y-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <li>User tidak akan dapat login lagi ke sistem.</li>
+                <li>Seluruh API Key aktif milik user ini akan otomatis dicabut (revoked).</li>
+                <li>Data riwayat aktivitas masa lalu di audit log tetap aman tersimpan.</li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteModalUser(null)}
+                disabled={deletingUser}
+                className="px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteUser}
+                disabled={deletingUser}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5 shadow-md shadow-red-500/20"
+                style={{ background: '#ef4444', opacity: deletingUser ? 0.6 : 1 }}>
+                <TrashIcon className="w-3.5 h-3.5" />
+                <span>{deletingUser ? 'Menghapus...' : 'Ya, Hapus Akun'}</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
 
       {/* RESET PASSWORD USER */}
       {resetModalUser && createPortal(
