@@ -161,6 +161,7 @@ async function findRelationsForExport() {
     SELECT
       sp.nama AS "sppg_nama",
       sp.nama_yayasan AS "sppg_nama_yayasan",
+      sp.nama_kepala AS "sppg_nama_kepala",
       sp.alamat AS "sppg_alamat",
       sp.latitude AS "sppg_latitude",
       sp.longitude AS "sppg_longitude",
