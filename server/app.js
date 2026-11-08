@@ -85,12 +85,8 @@ app.get('/', (req, res) => res.json({
   name: 'MBG Bandung API Server',
   status: 'running',
   health: '/health',
-  docs: '/api/v1/integration/docs',
   version: '/api/version'
 }));
-
-// Alias praktis dokumentasi API publik
-app.get(['/docs', '/api-docs'], (req, res) => res.redirect(302, '/api/v1/integration/docs'));
 
 /**
  * Endpoint health check aplikasi.

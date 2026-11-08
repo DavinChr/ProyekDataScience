@@ -4,7 +4,6 @@
 // Typography: Plus Jakarta Sans, footer links sentence case.
 
 import React, { useState, useRef } from 'react';
-import { API_BASE } from '../api/apiClient';
 
 export default function Footer({ onEasterEgg }) {
   const [activeModal, setActiveModal] = useState(null);
@@ -253,17 +252,7 @@ export default function Footer({ onEasterEgg }) {
                     <li><strong>Statistik Program MBG:</strong> Menyajikan transparansi capaian penyaluran porsi makan harian, jumlah sekolah terlayani, dan ringkasan efisiensi rute.</li>
                     <li><strong>Dukungan Pangan Lokal:</strong> Pemantauan sinergi ketahanan pangan mandiri bersama kelompok kebun Buruan SAE dan pasar tradisional se-Kota Bandung.</li>
                   </ul>
-                  <div className="pt-2 flex items-center justify-between">
-                    <a
-                      href={`${API_BASE}/v1/integration/docs`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline flex items-center gap-1"
-                    >
-                      Buka Portal Dokumentasi API &amp; Sandbox OpenAPI &rarr;
-                    </a>
-                  </div>
-                  <p className="text-xs pt-1 font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                  <p className="text-xs pt-2 font-medium" style={{ color: 'var(--color-text-muted)' }}>
                     Dikembangkan oleh Tim Data Science Informatika (IF) UNPAR untuk DKPP Kota Bandung.
                   </p>
                 </div>
