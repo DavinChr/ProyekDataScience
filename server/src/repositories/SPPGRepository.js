@@ -104,7 +104,8 @@ async function softDelete(id) {
 // Mengambil seluruh data SPPG lengkap untuk kebutuhan ekspor Excel
 async function findAllForExport() {
   const result = await pool.query(`
-    SELECT s.*, kel.nama AS kelurahan_nama, kec.nama AS kecamatan_nama
+    SELECT s.*, kel.nama AS kelurahan_nama, kec.nama AS kecamatan_nama,
+           COALESCE((SELECT SUM(sa.jumlahporsi) FROM sasaran sa WHERE sa.id_sppg = s.id_sppg AND sa.datedeleted IS NULL), 0) AS total_siswa
     FROM sppg s
     LEFT JOIN kelurahan kel ON s.id_kelurahan = kel.id_kelurahan
     LEFT JOIN kecamatan kec ON kel.id_kecamatan = kec.id_kecamatan
