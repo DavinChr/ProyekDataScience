@@ -65,7 +65,7 @@ const refresh = handle(async (req, res) => {
     });
   }
 
-  res.json({ accessToken: result.accessToken });
+  res.json({ accessToken: result.accessToken, user: result.user });
 });
 
 // Logout pengguna: cabut jti token di daftar blacklist dan hapus cookie refresh token

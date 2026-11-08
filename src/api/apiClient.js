@@ -78,6 +78,10 @@ async function performSilentRefresh() {
       if (!refreshData.accessToken) throw new Error('Format respon refresh token tidak valid.');
 
       localStorage.setItem('mbg_token', refreshData.accessToken);
+      if (refreshData.user) {
+        localStorage.setItem('mbg_user', JSON.stringify(refreshData.user));
+        window.dispatchEvent(new CustomEvent('mbg:user-updated', { detail: refreshData.user }));
+      }
       return refreshData.accessToken;
     } catch (err) {
       expireSession();
