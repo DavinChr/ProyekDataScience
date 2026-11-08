@@ -203,7 +203,7 @@ async function generateExcel(params = {}) {
   const { distribusiData, buruanSaeData, pasarData, koperasiData, sppgData, sasaranData, relationsData } = params;
 
   // Jika dipanggil dengan format baru (V3.0)
-  if (distribusiData || buruanSaeData || pasarData || koperasiData) {
+  if (distribusiData || sppgData || sasaranData || buruanSaeData || pasarData || koperasiData) {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'MBG Bandung Dashboard';
     wb.created = new Date();
@@ -218,7 +218,7 @@ async function generateExcel(params = {}) {
       { header: 'Value', key: 'value', width: 60 },
     ];
     wsMeta.addRow(['Version', '3.0']);
-    wsMeta.addRow(['Sheets', 'Distribusi,Buruan_Sae,Pasar,Koperasi']);
+    wsMeta.addRow(['Sheets', 'Distribusi,SPPG,Sekolah,Buruan_Sae,Pasar,Koperasi']);
     wsMeta.addRow(['Catatan', 'JANGAN ubah nama sheet atau kolom header. Isi data dimulai dari baris ke-2.']);
     wsMeta.addRow(['Generated', new Date().toISOString()]);
 
@@ -282,6 +282,93 @@ async function generateExcel(params = {}) {
       row.getCell(6).numFmt = '0.000000';
       row.getCell(13).numFmt = '0.000000';
       row.getCell(14).numFmt = '0.000000';
+    });
+
+    // 3. Sheet SPPG (Master SPPG)
+    const wsSppg = wb.addWorksheet('SPPG', { views: [{ showGridLines: true, ySplit: 1 }] });
+    const sppgHeaders = [
+      { label: 'No', width: 8 },
+      { label: 'Nama SPPG', width: 25 },
+      { label: 'Nama Yayasan', width: 25 },
+      { label: 'Nama Kepala', width: 22 },
+      { label: 'No HP Kepala', width: 18 },
+      { label: 'Email Kepala', width: 22 },
+      { label: 'Alamat', width: 32 },
+      { label: 'Kecamatan', width: 20 },
+      { label: 'Kelurahan', width: 20 },
+      { label: 'Latitude', width: 14 },
+      { label: 'Longitude', width: 14 },
+      { label: 'Total Siswa', width: 15 },
+      { label: 'Status', width: 14 },
+    ];
+    wsSppg.columns = sppgHeaders.map(h => ({ header: h.label, width: h.width }));
+    const sppgHdrRow = wsSppg.getRow(1);
+    sppgHdrRow.height = 26;
+    sppgHeaders.forEach((_, idx) => styleHeaderCellV3(sppgHdrRow.getCell(idx + 1), HDR_SPPG));
+
+    (sppgData || []).forEach((s, idx) => {
+      const row = wsSppg.addRow([
+        idx + 1,
+        sanitizeFormula(s.nama),
+        sanitizeFormula(s.nama_yayasan),
+        sanitizeFormula(s.nama_kepala),
+        sanitizeFormula(s.nohp_kepala),
+        sanitizeFormula(s.email_kepala),
+        sanitizeFormula(s.alamat),
+        sanitizeFormula(s.kecamatan_nama),
+        sanitizeFormula(s.kelurahan_nama),
+        s.latitude != null ? sanitizeCoord(s.latitude, true) : null,
+        s.longitude != null ? sanitizeCoord(s.longitude, false) : null,
+        s.total_siswa != null ? parseInt(s.total_siswa) : 0,
+        s.isactive === false ? 'Tidak Aktif' : 'Aktif',
+      ]);
+      row.height = 20;
+      for (let c = 1; c <= sppgHeaders.length; c++) styleDataCellV3(row.getCell(c));
+      row.getCell(10).numFmt = '0.000000';
+      row.getCell(11).numFmt = '0.000000';
+    });
+
+    // 4. Sheet Sekolah (Master Sasaran)
+    const wsSek = wb.addWorksheet('Sekolah', { views: [{ showGridLines: true, ySplit: 1 }] });
+    const sekHeaders = [
+      { label: 'No', width: 8 },
+      { label: 'Nama Sekolah', width: 28 },
+      { label: 'SPPG Pengirim', width: 25 },
+      { label: 'Alamat', width: 32 },
+      { label: 'Kecamatan', width: 20 },
+      { label: 'Kelurahan', width: 20 },
+      { label: 'Latitude', width: 14 },
+      { label: 'Longitude', width: 14 },
+      { label: 'Jumlah Siswa', width: 15 },
+      { label: 'Tanggal Pemberian', width: 18 },
+      { label: 'Status', width: 14 },
+    ];
+    wsSek.columns = sekHeaders.map(h => ({ header: h.label, width: h.width }));
+    const sekHdrRow = wsSek.getRow(1);
+    sekHdrRow.height = 26;
+    sekHeaders.forEach((_, idx) => styleHeaderCellV3(sekHdrRow.getCell(idx + 1), HDR_SASAN));
+
+    (sasaranData || []).forEach((sa, idx) => {
+      const tgl = sa.tanggal_pemberian
+        ? (sa.tanggal_pemberian instanceof Date ? sa.tanggal_pemberian.toISOString().slice(0, 10) : String(sa.tanggal_pemberian).slice(0, 10))
+        : '';
+      const row = wsSek.addRow([
+        idx + 1,
+        sanitizeFormula(sa.nama),
+        sanitizeFormula(sa.sppg_nama),
+        sanitizeFormula(sa.alamat),
+        sanitizeFormula(sa.kecamatan_nama),
+        sanitizeFormula(sa.kelurahan_nama),
+        sa.latitude != null ? sanitizeCoord(sa.latitude, true) : null,
+        sa.longitude != null ? sanitizeCoord(sa.longitude, false) : null,
+        sa.jumlahporsi != null ? parseInt(sa.jumlahporsi) : 0,
+        tgl,
+        sa.isactive === false ? 'Tidak Aktif' : 'Aktif',
+      ]);
+      row.height = 20;
+      for (let c = 1; c <= sekHeaders.length; c++) styleDataCellV3(row.getCell(c));
+      row.getCell(7).numFmt = '0.000000';
+      row.getCell(8).numFmt = '0.000000';
     });
 
     // 3. Sheet Buruan_Sae
