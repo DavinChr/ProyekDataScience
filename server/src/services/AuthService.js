@@ -100,7 +100,7 @@ async function refreshAccessToken(refreshToken) {
     let row;
     try {
       const res = await client.query(
-        'SELECT u.id_user, r.nama as role_nama, u.isactive FROM users u LEFT JOIN roles r ON u.id_role = r.id_role WHERE u.id_user = $1',
+        'SELECT u.id_user, u.username, u.email, r.nama as role_nama, u.isactive FROM users u LEFT JOIN roles r ON u.id_role = r.id_role WHERE u.id_user = $1',
         [decoded.id]
       );
       row = res.rows[0];
@@ -122,7 +122,16 @@ async function refreshAccessToken(refreshToken) {
     const { token: accessToken } = signAccessToken({ id: row.id_user, role: row.role_nama });
     const newRefreshToken = signRefreshToken({ id: row.id_user });
 
-    return { accessToken, refreshToken: newRefreshToken };
+    const sppgId = await AuthRepo.findSPPGIdByUserId(row.id_user);
+    const user = {
+      id:       row.id_user,
+      username: row.username,
+      email:    row.email,
+      role:     row.role_nama,
+      sppgId:   sppgId || null,
+    };
+
+    return { accessToken, refreshToken: newRefreshToken, user };
   } catch (err) {
     return { error: 'Refresh token tidak valid atau kadaluarsa', status: 401 };
   }

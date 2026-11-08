@@ -44,14 +44,6 @@ const resetPassword = handle(async (req, res) => {
     return res.status(404).json({ error: 'User tidak ditemukan.' });
   }
 
-  // Jika akun dinonaktifkan, cabut seluruh API Key aktif milik user ini
-  if (!isactive) {
-    await pool.query(
-      "UPDATE api_keys SET status = 'revoked', revoked_at = NOW() WHERE user_id = $1 AND status = 'active'",
-      [targetUserId]
-    );
-  }
-
   await AuditLog.createLog({
     id_user: req.userId || null,
     action: 'UPDATE',

@@ -42,25 +42,30 @@ const swaggerHtml = `<!DOCTYPE html>
   <div id="swagger-ui"></div>
   <script src="/api/v1/integration/docs/swagger-ui-bundle.js" charset="UTF-8"></script>
   <script src="/api/v1/integration/docs/swagger-ui-standalone-preset.js" charset="UTF-8"></script>
-  <script>
-    window.onload = function() {
-      window.ui = SwaggerUIBundle({
-        url: '/api/v1/integration/openapi.json',
-        dom_id: '#swagger-ui',
-        deepLinking: true,
-        presets: [
-          SwaggerUIBundle.presets.apis,
-          SwaggerUIStandalonePreset
-        ],
-        plugins: [
-          SwaggerUIBundle.plugins.DownloadUrl
-        ],
-        layout: 'BaseLayout'
-      });
-    };
-  </script>
+  <script src="/api/v1/integration/docs/swagger-initializer.js" charset="UTF-8"></script>
 </body>
 </html>`;
+
+// Sajikan script inisialisasi Swagger UI secara eksternal (menghindari pelanggaran inline script CSP)
+router.get(['/docs/swagger-initializer.js', '/swagger-initializer.js'], (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(`window.onload = function() {
+  window.ui = SwaggerUIBundle({
+    url: '/api/v1/integration/openapi.json',
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    presets: [
+      SwaggerUIBundle.presets.apis,
+      SwaggerUIStandalonePreset
+    ],
+    plugins: [
+      SwaggerUIBundle.plugins.DownloadUrl
+    ],
+    layout: 'BaseLayout'
+  });
+};`);
+});
 
 // Redirect root integration path ke /docs
 router.get('/', (req, res) => {

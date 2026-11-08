@@ -31,8 +31,28 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const syncLogout = () => setUser(null);
+    const syncUserUpdated = (e) => setUser(e.detail);
+    const handleStorageChange = (e) => {
+      if (e.key === 'mbg_user') {
+        try {
+          setUser(e.newValue ? JSON.parse(e.newValue) : null);
+        } catch {
+          setUser(null);
+        }
+      } else if (e.key === 'mbg_token' && !e.newValue) {
+        setUser(null);
+      }
+    };
+
     window.addEventListener('mbg:session-expired', syncLogout);
-    return () => window.removeEventListener('mbg:session-expired', syncLogout);
+    window.addEventListener('mbg:user-updated', syncUserUpdated);
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('mbg:session-expired', syncLogout);
+      window.removeEventListener('mbg:user-updated', syncUserUpdated);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   // Hak akses pengguna aktif saat ini
