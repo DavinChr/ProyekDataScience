@@ -10,5 +10,6 @@ router.get('/', UserController.getAllUsers);
 router.post('/reset-password', UserController.resetPassword);
 router.post('/toggle-active', UserController.toggleActive);
 router.post('/create', UserController.createUser);
+router.delete('/:id', UserController.deleteUser);
 
 module.exports = router;
