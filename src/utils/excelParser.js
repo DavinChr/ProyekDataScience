@@ -119,6 +119,11 @@ function readSheetSafe(workbook, sheetName, withMerges = false) {
 const DISTRIBUSI_MAP = {
   'Nama SPPG': 'sppg_nama',
   'Nama Yayasan': 'sppg_nama_yayasan',
+  'Nama Ka SPPG': 'sppg_nama_kepala',
+  'Nama_KA_SPPG': 'sppg_nama_kepala',
+  'Nama Kepala': 'sppg_nama_kepala',
+  'Nama_Kepala': 'sppg_nama_kepala',
+  'Nama Ka': 'sppg_nama_kepala',
   'Alamat_SPPG': 'sppg_alamat',
   'Lat_SPPG': 'sppg_latitude',
   'Latitude_SPPG': 'sppg_latitude',
