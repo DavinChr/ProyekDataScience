@@ -62,15 +62,25 @@ const swaggerHtml = `<!DOCTYPE html>
 </body>
 </html>`;
 
+// Redirect root integration path ke /docs
+router.get('/', (req, res) => {
+  res.redirect(302, `${req.baseUrl}/docs`);
+});
+
 // Sajikan HTML dokumentasi di /docs
-router.get('/docs', (req, res) => {
-  res.setHeader('Content-Type', 'text/html');
+router.get(['/docs', '/docs/', '/docs/index.html'], (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' *; font-src 'self' https://fonts.gstatic.com;"
+  );
   res.send(swaggerHtml);
 });
 
 // Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist dengan caching 1 jam
 router.use('/docs', express.static(swaggerUiDist.getAbsoluteFSPath(), {
+  index: false,
   maxAge: '1h',
   etag: true,
 }));

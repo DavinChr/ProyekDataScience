@@ -28,6 +28,11 @@ router.use('/api-keys',       apiKeyRoutes);
 router.use('/v1/api-keys',    apiKeyRoutes);
 router.use('/v1/integration', integrationDocsRoutes);
 router.use('/v1/integration', integrationRoutes);
+
+// Alias rute dokumentasi API Swagger UI
+router.get(['/docs', '/api-docs', '/v1/docs'], (req, res) => {
+  res.redirect(302, '/api/v1/integration/docs');
+});
 router.use('/',               dashboardRoutes);
 router.use('/',               locationRoutes);
 router.use('/',               masterDataRoutes);
