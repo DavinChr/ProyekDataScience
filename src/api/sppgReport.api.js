@@ -61,3 +61,4 @@ export async function submitChecklist(sppgId, payload) {
     body: JSON.stringify(payload),
   });
 }
+

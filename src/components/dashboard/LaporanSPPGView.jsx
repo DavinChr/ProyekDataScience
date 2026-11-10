@@ -2,10 +2,12 @@
  * @file LaporanSPPGView.jsx
  * @description Modul Laporan Harian Menu SPPG & Form Checklist Kelayakan Operasional BGN (14 Indikator).
  * Memungkinkan SPPG langsung mempublikasikan menu harian secara live serta mengelola transparansi kelayakan.
+ * Dilengkapi pencarian SPPG real-time (searchable combobox) dan isolasi ketat hak akses Kepala SPPG.
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useDataWarehouse } from '../../context/DataWarehouse';
+import { useAuth } from '../../context/AuthContext';
 import {
   getSPPGDailyReports,
   getSPPGChecklist,
@@ -32,20 +34,190 @@ const BGN_INDICATORS = [
   { id: 'ind14', no: '14', title: 'CCTV & Speedtest Internet', weight: '3%', desc: 'CCTV di 10 titik kritis dapur dan bukti uji kecepatan internet (speed test).' },
 ];
 
+/**
+ * Searchable Combobox Component untuk memilih Unit SPPG
+ */
+function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const wrapperRef = useRef(null);
+
+  const selectedSPPG = useMemo(() => {
+    return sppgList.find((s) => (s.id || s.id_sppg) === Number(selectedId));
+  }, [sppgList, selectedId]);
+
+  // Filter daftar SPPG secara real-time berdasarkan input teks
+  const filteredList = useMemo(() => {
+    if (!search.trim()) return sppgList;
+    const q = search.toLowerCase();
+    return sppgList.filter(
+      (s) =>
+        (s.nama && s.nama.toLowerCase().includes(q)) ||
+        (s.namaKa && s.namaKa.toLowerCase().includes(q)) ||
+        (s.alamat && s.alamat.toLowerCase().includes(q)) ||
+        (s.kecamatan && s.kecamatan.toLowerCase().includes(q))
+    );
+  }, [sppgList, search]);
+
+  // Tutup dropdown otomatis jika klik di luar komponen
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div ref={wrapperRef} className="relative min-w-[280px] sm:min-w-[340px]">
+      {/* Tombol Pemilih / Dropdown Trigger */}
+      <div
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-all hover:border-blue-500/50"
+        style={{
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-primary)',
+          borderColor: isOpen ? '#3b82f6' : 'var(--border-subtle)',
+          boxShadow: isOpen ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : 'none',
+        }}
+      >
+        <span className="truncate flex-1">
+          {selectedSPPG ? (
+            <span>
+              <strong className="text-white">{selectedSPPG.nama}</strong>
+              {selectedSPPG.namaKa ? <span className="text-zinc-400 ml-1.5 font-normal">({selectedSPPG.namaKa})</span> : ''}
+            </span>
+          ) : (
+            <span className="text-zinc-400">Pilih Unit SPPG...</span>
+          )}
+        </span>
+        <svg
+          className={`w-4 h-4 text-zinc-400 transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      {/* Floating Popover Dropdown */}
+      {isOpen && (
+        <div
+          className="absolute right-0 top-full mt-2 w-full max-w-[420px] rounded-2xl border shadow-2xl z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+            maxHeight: '380px',
+          }}
+        >
+          {/* Kolom Pencarian Teks */}
+          <div className="p-2.5 border-b sticky top-0" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+            <div className="relative flex items-center">
+              <svg className="w-3.5 h-3.5 text-zinc-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Ketik nama SPPG, wilayah, atau penanggung jawab..."
+                className="w-full pl-8 pr-7 py-2 rounded-xl text-xs font-medium outline-none border transition-all"
+                style={{
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 text-zinc-400 hover:text-white text-xs font-bold w-4 h-4 rounded-full flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between mt-1.5 px-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              <span>Ditemukan {filteredList.length} SPPG</span>
+              <span>Ketik untuk menyaring</span>
+            </div>
+          </div>
+
+          {/* Daftar Hasil Pencarian */}
+          <div className="overflow-y-auto p-1.5 space-y-1">
+            {filteredList.length === 0 ? (
+              <div className="py-6 text-center text-xs text-zinc-400">
+                Tidak ada SPPG yang cocok dengan "{search}"
+              </div>
+            ) : (
+              filteredList.map((s) => {
+                const id = s.id || s.id_sppg;
+                const isSelected = id === Number(selectedId);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(id);
+                      setIsOpen(false);
+                      setSearch('');
+                    }}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-2 ${
+                      isSelected ? 'bg-blue-600/15 border border-blue-500/30' : 'hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs font-bold leading-snug ${isSelected ? 'text-blue-400' : 'text-zinc-100'}`}>
+                          {s.nama}
+                        </span>
+                        {isSelected && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-zinc-400 mt-0.5 line-clamp-1">
+                        {s.namaKa && <span>PJ: {s.namaKa}</span>}
+                        {s.namaKa && s.alamat && <span>•</span>}
+                        {s.alamat && <span className="truncate">{s.alamat}</span>}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function LaporanSPPGView() {
   const { sppgData, refetch, addToast } = useDataWarehouse();
+  const { user, isKepala } = useAuth();
 
   // Mode tab: 'daily' (Laporan Harian) vs 'checklist' (Checklist Kelayakan BGN)
   const [subTab, setSubTab] = useState('daily');
 
-  // SPPG yang dipilih (default SPPG pertama)
+  // SPPG yang dipilih
   const [selectedSPPGId, setSelectedSPPGId] = useState(null);
 
+  // ISOLASI KEPALA SPPG: Jika user adalah Kepala SPPG, kunci langsung ke SPPG milik mereka
   useEffect(() => {
-    if (sppgData && sppgData.length > 0 && !selectedSPPGId) {
+    if (isKepala) {
+      if (user?.sppgId) {
+        setSelectedSPPGId(user.sppgId);
+      }
+    } else if (sppgData && sppgData.length > 0 && !selectedSPPGId) {
       setSelectedSPPGId(sppgData[0].id || sppgData[0].id_sppg);
     }
-  }, [sppgData, selectedSPPGId]);
+  }, [isKepala, user?.sppgId, sppgData, selectedSPPGId]);
 
   // Current selected SPPG entity
   const currentSPPG = useMemo(() => {
@@ -359,29 +531,57 @@ export default function LaporanSPPGView() {
           </p>
         </div>
 
-        {/* Dropdown Pemilihan SPPG */}
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
-            Unit SPPG:
-          </label>
-          <select
-            value={selectedSPPGId || ''}
-            onChange={(e) => setSelectedSPPGId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold outline-none transition-all border"
-            style={{
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
-            {sppgData.map((s) => (
-              <option key={s.id || s.id_sppg} value={s.id || s.id_sppg}>
-                {s.nama} {s.namaKa ? `(${s.namaKa})` : ''}
-              </option>
-            ))}
-          </select>
+        {/* Pengendali Akses SPPG (Isolasi Kepala SPPG vs Searchable Selector Admin) */}
+        <div>
+          {isKepala ? (
+            <div
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border shadow-sm"
+              style={{
+                background: 'rgba(59, 130, 246, 0.08)',
+                borderColor: 'rgba(59, 130, 246, 0.28)',
+              }}
+            >
+              <svg className="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 block">
+                  Dapur SPPG Anda (Terkunci)
+                </span>
+                <span className="text-xs font-bold text-white">
+                  {currentSPPG?.nama || (user?.sppgId ? `SPPG #${user.sppgId}` : 'Belum Ditautkan')}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <label className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                Unit SPPG:
+              </label>
+              <SPPGSearchableSelect
+                sppgList={sppgData}
+                selectedId={selectedSPPGId}
+                onSelect={(id) => setSelectedSPPGId(id)}
+              />
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Warning jika akun Kepala SPPG belum ditautkan ke SPPG di database */}
+      {isKepala && !user?.sppgId && (
+        <div className="p-4 rounded-xl border text-xs leading-relaxed flex items-start gap-3 bg-red-500/10 border-red-500/25 text-red-300">
+          <svg className="w-5 h-5 flex-shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <p className="font-bold mb-0.5">Akun Belum Ditautkan ke Dapur SPPG</p>
+            <p className="text-[11px] text-red-200">
+              Akun Anda berstatus sebagai Kepala SPPG, namun belum memiliki penugasan unit dapur spesifik. Silakan hubungi Administrator untuk menghubungkan akun Anda ke dapur SPPG yang bersangkutan.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Sub-Tab Navigation */}
       <div className="flex items-center gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>

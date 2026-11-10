@@ -45,3 +45,4 @@ CREATE TABLE IF NOT EXISTS sppg_operational_checklist (
 
 CREATE INDEX IF NOT EXISTS idx_sppg_checklist_sppg ON sppg_operational_checklist(sppg_id);
 CREATE INDEX IF NOT EXISTS idx_sppg_checklist_verified ON sppg_operational_checklist(is_verified);
+
