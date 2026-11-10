@@ -107,9 +107,10 @@ function httpError(res, body) {
 }
 
 export async function apiFetch(path, options = {}) {
-  const { headers: extraHeaders, ...rest } = options;
+  const { headers: extraHeaders, body, ...rest } = options;
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     'bypass-tunnel-reminder': 'true',
     'ngrok-skip-browser-warning': 'true',
     ...getUserHeaders(),
@@ -118,6 +119,7 @@ export async function apiFetch(path, options = {}) {
 
   let res = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
+    body,
     ...rest,
     headers,
   });

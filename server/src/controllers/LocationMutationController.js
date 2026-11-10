@@ -376,18 +376,18 @@ exports.createBuruanSae = handle(async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // 1. Simpan atau perbarui entitas induk Buruan SAE
+    // 1. Simpan atau perbarui entitas induk Buruan SAE (unique berdasarkan komposit nama + kelurahan + alamat/RW)
     const result = await client.query(`
       INSERT INTO buruan_sae (nama, alamat, latitude, longitude, id_kelurahan, isactive, statuschangedat)
       VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
-      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0), LOWER(TRIM(COALESCE(alamat, '')))) WHERE datedeleted IS NULL
       DO UPDATE SET
         alamat          = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
         latitude        = COALESCE(EXCLUDED.latitude, buruan_sae.latitude),
         longitude       = COALESCE(EXCLUDED.longitude, buruan_sae.longitude),
         statuschangedat = NOW()
       RETURNING *, (xmax = 0) AS is_insert
-    `, [nama.trim(), alamat || null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
+    `, [nama.trim(), alamat ? alamat.trim() : null, parseCoord(latitude, true), parseCoord(longitude, false), id_kelurahan || null]);
 
     const buruan = result.rows[0];
 

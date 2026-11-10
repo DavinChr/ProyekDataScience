@@ -98,6 +98,7 @@ export function DataWarehouseProvider({ children }) {
   const [rawPasar, setRawPasar] = useState([]);
   const [rawKoperasi, setRawKoperasi] = useState([]);
   const [rawBuruanSae, setRawBuruanSae] = useState([]);
+  const [rawSPPGSummary, setRawSPPGSummary] = useState([]);
 
   // Referensi wilayah untuk autocomplete dropdown
   const [kelurahanList, setKelurahanList] = useState([]);
@@ -112,7 +113,7 @@ export function DataWarehouseProvider({ children }) {
     }
     setDbError(null);
     try {
-      const [sppgRes, sasaranRes, relRes, pasarRes, kopRes, buruanRes, kelRes, kecRes] = await Promise.all([
+      const [sppgRes, sasaranRes, relRes, pasarRes, kopRes, buruanRes, kelRes, kecRes, summaryRes] = await Promise.all([
         apiFetch('/sppg'),
         apiFetch('/sasaran'),
         apiFetch('/relations'),
@@ -121,6 +122,7 @@ export function DataWarehouseProvider({ children }) {
         apiFetch('/buruan-sae'),
         getKelurahan(),
         getKecamatan(),
+        apiFetch('/sppg/public-summary').catch(() => ({ data: [] })),
       ]);
       setRawSPPG(Array.isArray(sppgRes) ? sppgRes : (sppgRes?.data ?? []));
       setRawSasaran(Array.isArray(sasaranRes) ? sasaranRes : (sasaranRes?.data ?? []));
@@ -128,6 +130,7 @@ export function DataWarehouseProvider({ children }) {
       setRawPasar(Array.isArray(pasarRes) ? pasarRes : (pasarRes?.data ?? []));
       setRawKoperasi(Array.isArray(kopRes) ? kopRes : (kopRes?.data ?? []));
       setRawBuruanSae(Array.isArray(buruanRes) ? buruanRes : (buruanRes?.data ?? []));
+      setRawSPPGSummary(Array.isArray(summaryRes) ? summaryRes : (summaryRes?.data ?? []));
       setKelurahanList(Array.isArray(kelRes) ? kelRes : (kelRes?.kelurahan || []));
       setKecamatanList(Array.isArray(kecRes) ? kecRes : (kecRes?.kecamatan || []));
       // Bump data version for reactive map re-rendering
@@ -405,6 +408,15 @@ export function DataWarehouseProvider({ children }) {
     });
     return map;
   }, [relationsData]);
+
+  const sppgSummaryMap = useMemo(() => {
+    const map = {};
+    (rawSPPGSummary || []).forEach(item => {
+      if (item.id_sppg) map[item.id_sppg] = item;
+      if (item.sppg_nama) map[item.sppg_nama] = item;
+    });
+    return map;
+  }, [rawSPPGSummary]);
 
   const getSPPGSisaKapasitas = useCallback((namaSPPG, kapasitas) => {
     if (!kapasitas) return null;
@@ -886,8 +898,8 @@ export function DataWarehouseProvider({ children }) {
       metrikSPPG, outlierData, jarakOptimalData,
       // GIS layers & locations
       pasarData, koperasiData, buruanSaeData, fsvaData,
-      // KPIs
-      kpis, sppgBebanMap, getSPPGSisaKapasitas,
+      // KPIs & SPPG Kelayakan Summary
+      kpis, sppgBebanMap, sppgSummaryMap, getSPPGSisaKapasitas,
       // CRUD via API
       addSPPG, updateSPPG, deleteSPPG,
       addSekolah, updateSekolah, deleteSekolah,

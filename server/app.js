@@ -46,6 +46,9 @@ app.use(generalLimiter);
 // Sajikan folder gambar publik (logo Kota Bandung, DKPP, dll.)
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
+// Sajikan folder upload media (foto menu, video alur proses SPPG)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 /**
  * Middleware untuk mencatat waktu eksekusi dan metadata setiap HTTP request.
  * Event 'finish' dipasang pada response stream agar pencatatan log dilakukan

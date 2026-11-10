@@ -1,0 +1,1288 @@
+/**
+ * @file LaporanSPPGView.jsx
+ * @description Modul Laporan Harian Menu SPPG & Form Checklist Kelayakan Operasional BGN (14 Indikator).
+ * Memungkinkan SPPG langsung mempublikasikan menu harian secara live serta mengelola transparansi kelayakan.
+ * Dilengkapi pencarian SPPG real-time (searchable combobox) dan isolasi ketat hak akses Kepala SPPG.
+ */
+
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useDataWarehouse } from '../../context/DataWarehouse';
+import { useAuth } from '../../context/AuthContext';
+import {
+  getSPPGDailyReports,
+  getSPPGChecklist,
+  submitDailyReport,
+  submitChecklist,
+  uploadChecklistMedia,
+} from '../../api/sppgReport.api';
+
+// 14 Indikator Bobot Resmi BGN
+const BGN_INDICATORS = [
+  { id: 'ind1', no: '01', title: 'Legalitas Dokumen', weight: '12%', desc: 'Sertifikat Laik Higiene Sanitasi (SLHS) dan Sertifikat Halal asli.' },
+  { id: 'ind2', no: '02', title: 'Staff di SPPG', weight: '5%', desc: 'Kehadiran Kepala SPPG, Ahli Gizi / Tekpang, dan Pengawas Keuangan.' },
+  { id: 'ind3', no: '03', title: 'Chef Profesional', weight: '6%', desc: 'Kehadiran Chef di lokasi dan bukti pengalaman kerja/paklaring ≥ 1 tahun.' },
+  { id: 'ind4', no: '04', title: 'Sumber Air Minum', weight: '7%', desc: 'Air filtrasi RO, Galon AMDK berizin edar, atau PDAM higienis.' },
+  { id: 'ind5', no: '05', title: 'Sumber Air Masak', weight: '9%', desc: 'Air RO, Galon izin edar, atau PDAM bersih untuk proses memasak.' },
+  { id: 'ind6', no: '06', title: 'Rantai Dingin (Cold Chain)', weight: '11%', desc: 'Chiller (suhu display ≤ 5°C) dan Freezer (suhu display ≤ -18°C).' },
+  { id: 'ind7', no: '07', title: 'Kompor High/Low Pressure', weight: '4%', desc: 'Kecukupan tungku kompor bertekanan tinggi terhadap rasio porsi.' },
+  { id: 'ind8', no: '08', title: 'Sanitasi Dasar & Limbah', weight: '12%', desc: 'Wastafel cuci tangan di 5 titik kritis, saluran IPAL terbuka, dan Grease Trap.' },
+  { id: 'ind9', no: '09', title: 'APAR (Alat Pemadam Api)', weight: '5%', desc: 'Ketersediaan unit APAR powder dengan masa berlaku aktif.' },
+  { id: 'ind10', no: '10', title: 'Label Kemasan Ompreng', weight: '3%', desc: 'Label batas waktu konsumsi dan larangan membawa pulang makanan.' },
+  { id: 'ind11', no: '11', title: 'Jenis & Luasan SPPG', weight: '7%', desc: 'Standar luasan ruang produksi terhadap kapasitas porsi harian.' },
+  { id: 'ind12', no: '12', title: 'Gudang Kering & Basah', weight: '8%', desc: 'Pemisahan gudang basah/kering dengan rak & palet anti-kayu (Stainless/Besi).' },
+  { id: 'ind13', no: '13', title: 'Video Alur Produksi', weight: '8%', desc: 'Video alur rekaman proses dari penerimaan bahan baku hingga pemorsian.' },
+  { id: 'ind14', no: '14', title: 'CCTV & Speedtest Internet', weight: '3%', desc: 'CCTV di 10 titik kritis dapur dan bukti uji kecepatan internet (speed test).' },
+];
+
+/**
+ * Searchable Combobox Component untuk memilih Unit SPPG
+ */
+function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const wrapperRef = useRef(null);
+
+  const selectedSPPG = useMemo(() => {
+    return sppgList.find((s) => (s.id || s.id_sppg) === Number(selectedId));
+  }, [sppgList, selectedId]);
+
+  // Filter daftar SPPG secara real-time berdasarkan input teks
+  const filteredList = useMemo(() => {
+    if (!search.trim()) return sppgList;
+    const q = search.toLowerCase();
+    return sppgList.filter(
+      (s) =>
+        (s.nama && s.nama.toLowerCase().includes(q)) ||
+        (s.namaKa && s.namaKa.toLowerCase().includes(q)) ||
+        (s.alamat && s.alamat.toLowerCase().includes(q)) ||
+        (s.kecamatan && s.kecamatan.toLowerCase().includes(q))
+    );
+  }, [sppgList, search]);
+
+  // Tutup dropdown otomatis jika klik di luar komponen
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div ref={wrapperRef} className="relative min-w-[280px] sm:min-w-[340px]">
+      {/* Tombol Pemilih / Dropdown Trigger */}
+      <div
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-all hover:border-blue-500/50"
+        style={{
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-primary)',
+          borderColor: isOpen ? '#3b82f6' : 'var(--border-subtle)',
+          boxShadow: isOpen ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : 'none',
+        }}
+      >
+        <span className="truncate flex-1">
+          {selectedSPPG ? (
+            <span>
+              <strong className="text-white">{selectedSPPG.nama}</strong>
+              {selectedSPPG.namaKa ? <span className="text-zinc-400 ml-1.5 font-normal">({selectedSPPG.namaKa})</span> : ''}
+            </span>
+          ) : (
+            <span className="text-zinc-400">Pilih Unit SPPG...</span>
+          )}
+        </span>
+        <svg
+          className={`w-4 h-4 text-zinc-400 transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      {/* Floating Popover Dropdown */}
+      {isOpen && (
+        <div
+          className="absolute right-0 top-full mt-2 w-full max-w-[420px] rounded-2xl border shadow-2xl z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+            maxHeight: '380px',
+          }}
+        >
+          {/* Kolom Pencarian Teks */}
+          <div className="p-2.5 border-b sticky top-0" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+            <div className="relative flex items-center">
+              <svg className="w-3.5 h-3.5 text-zinc-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Ketik nama SPPG, wilayah, atau penanggung jawab..."
+                className="w-full pl-8 pr-7 py-2 rounded-xl text-xs font-medium outline-none border transition-all"
+                style={{
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 text-zinc-400 hover:text-white text-xs font-bold w-4 h-4 rounded-full flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between mt-1.5 px-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              <span>Ditemukan {filteredList.length} SPPG</span>
+              <span>Ketik untuk menyaring</span>
+            </div>
+          </div>
+
+          {/* Daftar Hasil Pencarian */}
+          <div className="overflow-y-auto p-1.5 space-y-1">
+            {filteredList.length === 0 ? (
+              <div className="py-6 text-center text-xs text-zinc-400">
+                Tidak ada SPPG yang cocok dengan "{search}"
+              </div>
+            ) : (
+              filteredList.map((s) => {
+                const id = s.id || s.id_sppg;
+                const isSelected = id === Number(selectedId);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(id);
+                      setIsOpen(false);
+                      setSearch('');
+                    }}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-2 ${
+                      isSelected ? 'bg-blue-600/15 border border-blue-500/30' : 'hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs font-bold leading-snug ${isSelected ? 'text-blue-400' : 'text-zinc-100'}`}>
+                          {s.nama}
+                        </span>
+                        {isSelected && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-zinc-400 mt-0.5 line-clamp-1">
+                        {s.namaKa && <span>PJ: {s.namaKa}</span>}
+                        {s.namaKa && s.alamat && <span>•</span>}
+                        {s.alamat && <span className="truncate">{s.alamat}</span>}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function LaporanSPPGView() {
+  const { sppgData, refetch, addToast } = useDataWarehouse();
+  const { user, isKepala } = useAuth();
+
+  // Mode tab: 'daily' (Laporan Harian) vs 'checklist' (Checklist Kelayakan BGN)
+  const [subTab, setSubTab] = useState('daily');
+
+  // SPPG yang dipilih
+  const [selectedSPPGId, setSelectedSPPGId] = useState(null);
+
+  // ISOLASI KEPALA SPPG: Jika user adalah Kepala SPPG, kunci langsung ke SPPG milik mereka
+  useEffect(() => {
+    if (isKepala) {
+      if (user?.sppgId) {
+        setSelectedSPPGId(user.sppgId);
+      }
+    } else if (sppgData && sppgData.length > 0 && !selectedSPPGId) {
+      setSelectedSPPGId(sppgData[0].id || sppgData[0].id_sppg);
+    }
+  }, [isKepala, user?.sppgId, sppgData, selectedSPPGId]);
+
+  // Current selected SPPG entity
+  const currentSPPG = useMemo(() => {
+    return sppgData.find((s) => (s.id || s.id_sppg) === Number(selectedSPPGId));
+  }, [sppgData, selectedSPPGId]);
+
+  // State Riwayat Laporan Harian
+  const [reports, setReports] = useState([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+
+  // State Form Laporan Harian
+  const [formDate, setFormDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [menuName, setMenuName] = useState('');
+  const [menuDesc, setMenuDesc] = useState('');
+  const [portions, setPortions] = useState('');
+  const [distTime, setDistTime] = useState('08:00');
+  const [notes, setNotes] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [submittingReport, setSubmittingReport] = useState(false);
+
+  // State Form Checklist BGN
+  const [checklist, setChecklist] = useState({});
+  const [loadingChecklist, setLoadingChecklist] = useState(false);
+  const [savingChecklist, setSavingChecklist] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  const [verifiedBy, setVerifiedBy] = useState('');
+
+  // Fetch riwayat laporan
+  const fetchReports = useCallback(async (sppgId) => {
+    if (!sppgId) return;
+    setLoadingReports(true);
+    try {
+      const res = await getSPPGDailyReports(sppgId);
+      setReports(res.data || []);
+    } catch (err) {
+      console.error('Gagal mengambil laporan harian:', err);
+    } finally {
+      setLoadingReports(false);
+    }
+  }, []);
+
+  // Fetch checklist BGN
+  const fetchChecklist = useCallback(async (sppgId) => {
+    if (!sppgId) return;
+    setLoadingChecklist(true);
+    try {
+      const res = await getSPPGChecklist(sppgId);
+      if (res.data) {
+        setChecklist(res.data.checklist_data || {});
+        setIsVerified(Boolean(res.data.is_verified));
+        setVerifiedBy(res.data.verified_by || '');
+      } else {
+        setChecklist({});
+        setIsVerified(false);
+        setVerifiedBy('');
+      }
+    } catch (err) {
+      console.error('Gagal mengambil checklist:', err);
+    } finally {
+      setLoadingChecklist(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedSPPGId) {
+      fetchReports(selectedSPPGId);
+      fetchChecklist(selectedSPPGId);
+    }
+  }, [selectedSPPGId, fetchReports, fetchChecklist]);
+
+  // Cek apakah tanggal yang dipilih adalah hari Sabtu / Minggu
+  const isWeekend = useMemo(() => {
+    if (!formDate) return false;
+    const day = new Date(formDate).getUTCDay();
+    return day === 0 || day === 6;
+  }, [formDate]);
+
+  // Handle Submit Laporan Harian
+  const handleDailySubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedSPPGId) return;
+
+    if (isWeekend) {
+      addToast('Distribusi MBG hanya beroperasi pada hari kerja (Senin - Jumat).', 'error');
+      return;
+    }
+
+    if (!menuName.trim()) {
+      addToast('Nama menu makanan wajib diisi.', 'error');
+      return;
+    }
+
+    const p = parseInt(portions, 10);
+    if (isNaN(p) || p <= 0) {
+      addToast('Jumlah porsi harus berupa angka lebih besar dari 0.', 'error');
+      return;
+    }
+
+    setSubmittingReport(true);
+    try {
+      const formData = new FormData();
+      formData.append('sppg_id', selectedSPPGId);
+      formData.append('date', formDate);
+      formData.append('menu_name', menuName.trim());
+      formData.append('menu_description', menuDesc.trim());
+      formData.append('portions_sent', p);
+      formData.append('distribution_time', distTime);
+      formData.append('notes', notes.trim());
+
+      if (photoFile) formData.append('photo', photoFile);
+      if (videoFile) formData.append('video', videoFile);
+
+      const res = await submitDailyReport(formData);
+      addToast(res.message || 'Laporan menu harian berhasil dipublikasikan!', 'success');
+
+      // Reset form media & reload
+      setPhotoFile(null);
+      setVideoFile(null);
+      setMenuName('');
+      setMenuDesc('');
+      setPortions('');
+      setNotes('');
+      fetchReports(selectedSPPGId);
+      refetch();
+    } catch (err) {
+      addToast(err.message || 'Gagal menyimpan laporan menu harian.', 'error');
+    } finally {
+      setSubmittingReport(false);
+    }
+  };
+
+  // Kalkulasi Skor Live Checklist BGN
+  const liveChecklistScore = useMemo(() => {
+    let score = 0;
+    let fulfilled = 0;
+
+    // 1. Legalitas (12%)
+    let i1 = 0;
+    if (checklist.slhs_ada) i1 += 6;
+    if (checklist.halal_ada) i1 += 6;
+    if (i1 > 0) fulfilled++;
+    score += i1;
+
+    // 2. Staff (5%)
+    let i2 = 0;
+    if (checklist.staff_kepala_ada) i2 += 2;
+    if (checklist.staff_gizi === 'gizi') i2 += 2;
+    else if (checklist.staff_gizi === 'tekpang') i2 += 1;
+    if (checklist.staff_keuangan_ada) i2 += 1;
+    if (i2 > 0) fulfilled++;
+    score += i2;
+
+    // 3. Chef (6%)
+    let i3 = 0;
+    if (checklist.chef_hadir) i3 += 3;
+    if (checklist.chef_paklaring) i3 += 3;
+    if (i3 > 0) fulfilled++;
+    score += i3;
+
+    // 4. Air Minum (7%)
+    let i4 = 0;
+    if (checklist.air_minum === 'ro') i4 = 7;
+    else if (checklist.air_minum === 'galon') i4 = 6;
+    else if (checklist.air_minum === 'pdam') i4 = 4;
+    if (i4 > 0) fulfilled++;
+    score += i4;
+
+    // 5. Air Masak (9%)
+    let i5 = 0;
+    if (checklist.air_masak === 'ro') i5 = 9;
+    else if (checklist.air_masak === 'galon') i5 = 8;
+    else if (checklist.air_masak === 'pdam') i5 = 6;
+    else if (checklist.air_masak === 'sumur') i5 = 2;
+    if (i5 > 0) fulfilled++;
+    score += i5;
+
+    // 6. Rantai Dingin (11%)
+    let i6 = 0;
+    if (checklist.chiller_suhu_ok) i6 += 5;
+    else if (checklist.chiller_ada) i6 += 3;
+    if (checklist.freezer_suhu_ok) i6 += 6;
+    else if (checklist.freezer_ada) i6 += 3;
+    if (i6 > 0) fulfilled++;
+    score += i6;
+
+    // 7. Kompor (4%)
+    let i7 = 0;
+    if (checklist.kompor_high_pressure_rasio_ok) i7 = 4;
+    else if (checklist.kompor_ada_high_pressure) i7 = 2;
+    else if (checklist.kompor_low_pressure_ok) i7 = 1;
+    if (i7 > 0) fulfilled++;
+    score += i7;
+
+    // 8. Sanitasi (12%)
+    let i8 = 0;
+    const wCount = parseInt(checklist.wastafel_lokasi_count || 0, 10);
+    i8 += Math.min(5, wCount) * 1.2;
+    if (checklist.ipal_berfungsi) i8 += 4;
+    if (checklist.grease_trap_berfungsi) i8 += 2;
+    if (i8 > 0) fulfilled++;
+    score += i8;
+
+    // 9. APAR (5%)
+    let i9 = 0;
+    if (checklist.apar_tersedia_aktif) i9 = 5;
+    if (i9 > 0) fulfilled++;
+    score += i9;
+
+    // 10. Label Ompreng (3%)
+    let i10 = 0;
+    if (checklist.label_batas_waktu) i10 += 1.5;
+    if (checklist.label_larangan_bawa_pulang) i10 += 1.5;
+    if (i10 > 0) fulfilled++;
+    score += i10;
+
+    // 11. Jenis Luasan (7%)
+    let i11 = 0;
+    if (checklist.luas_sesuai_pm) i11 = 7;
+    else if (checklist.luas_bawah_standar) i11 = 3;
+    if (i11 > 0) fulfilled++;
+    score += i11;
+
+    // 12. Gudang (8%)
+    let i12 = 0;
+    if (checklist.rak_stainless) i12 += 2;
+    else if (checklist.rak_besi_plastik) i12 += 1.75;
+    if (checklist.palet_stainless) i12 += 2;
+    else if (checklist.palet_besi_plastik) i12 += 1.75;
+    if (checklist.gudang_kering_basah_pisah) i12 += 4;
+    if (i12 > 0) fulfilled++;
+    score += Math.min(8, i12);
+
+    // 13. Video Alur (8%)
+    let i13 = 0;
+    if (checklist.video_alur_tanpa_sekat_bocor) i13 = 8;
+    else if (checklist.video_alur_ada_catatan) i13 = 6;
+    else if (checklist.video_alur_url) i13 = 4;
+    if (i13 > 0) fulfilled++;
+    score += i13;
+
+    // 14. CCTV (3%)
+    let i14 = 0;
+    if (checklist.cctv_semua_titik_kritis) i14 += 1.5;
+    if (checklist.speedtest_ada) i14 += 1.5;
+    if (i14 > 0) fulfilled++;
+    score += i14;
+
+    const total = Math.min(100, Math.round(score * 10) / 10);
+    let rec = 'Tidak Layak Dilanjutkan';
+    if (total >= 80) rec = 'Layak Dilanjutkan';
+    else if (total >= 60) rec = 'Layak Dilanjutkan dengan Perbaikan';
+
+    return { total, fulfilled, rec };
+  }, [checklist]);
+
+  // Handle Save Checklist
+  const handleSaveChecklist = async () => {
+    if (!selectedSPPGId) return;
+    setSavingChecklist(true);
+    try {
+      const payload = {
+        checklist_data: checklist,
+        is_verified: isVerified,
+        verified_by: verifiedBy.trim() || null,
+        verified_at: isVerified ? new Date().toISOString().slice(0, 10) : null,
+      };
+      await submitChecklist(selectedSPPGId, payload);
+      addToast('Instrumen checklist kelayakan BGN berhasil diperbarui!', 'success');
+      fetchChecklist(selectedSPPGId);
+      refetch();
+    } catch (err) {
+      addToast(err.message || 'Gagal menyimpan checklist kelayakan.', 'error');
+    } finally {
+      setSavingChecklist(false);
+    }
+  };
+
+  // Upload file media bukti checklist
+  const handleUploadMedia = async (key, file) => {
+    if (!file) return;
+    try {
+      addToast(`Mengunggah berkas ${file.name}...`, 'info');
+      const res = await uploadChecklistMedia(file);
+      setChecklist((prev) => ({
+        ...prev,
+        [key]: res.file_url,
+      }));
+      addToast('Berkas berhasil diunggah.', 'success');
+    } catch (err) {
+      addToast(`Gagal unggah: ${err.message}`, 'error');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner / SPPG Selector */}
+      <div
+        className="glass-card rounded-2xl p-5 lg:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border"
+        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+      >
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <h3 className="text-base font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              Pusat Pelaporan & Transparansi SPPG
+            </h3>
+          </div>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Laporan menu harian langsung dipublikasikan ke peta interaktif warga, terintegrasi dengan instrumen 14 indikator BGN.
+          </p>
+        </div>
+
+        {/* Pengendali Akses SPPG (Isolasi Kepala SPPG vs Searchable Selector Admin) */}
+        <div>
+          {isKepala ? (
+            <div
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border shadow-sm"
+              style={{
+                background: 'rgba(59, 130, 246, 0.08)',
+                borderColor: 'rgba(59, 130, 246, 0.28)',
+              }}
+            >
+              <svg className="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 block">
+                  Dapur SPPG Anda (Terkunci)
+                </span>
+                <span className="text-xs font-bold text-white block">
+                  {currentSPPG?.nama || (user?.sppgId ? `SPPG #${user.sppgId}` : 'Belum Ditautkan')}
+                </span>
+                {currentSPPG?.alamat && (
+                  <span className="text-[10px] text-zinc-400 block truncate max-w-[280px]">
+                    📍 {currentSPPG.alamat}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <label className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                Unit SPPG:
+              </label>
+              <SPPGSearchableSelect
+                sppgList={sppgData}
+                selectedId={selectedSPPGId}
+                onSelect={(id) => setSelectedSPPGId(id)}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Warning jika akun Kepala SPPG belum ditautkan ke SPPG di database */}
+      {isKepala && !user?.sppgId && (
+        <div className="p-4 rounded-xl border text-xs leading-relaxed flex items-start gap-3 bg-red-500/10 border-red-500/25 text-red-300">
+          <svg className="w-5 h-5 flex-shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <p className="font-bold mb-0.5">Akun Belum Ditautkan ke Dapur SPPG</p>
+            <p className="text-[11px] text-red-200">
+              Akun Anda berstatus sebagai Kepala SPPG, namun belum memiliki penugasan unit dapur spesifik. Silakan hubungi Administrator untuk menghubungkan akun Anda ke dapur SPPG yang bersangkutan.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-Tab Navigation */}
+      <div className="flex items-center gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+        <button
+          onClick={() => setSubTab('daily')}
+          className="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+          style={{
+            background: subTab === 'daily' ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+            color: subTab === 'daily' ? '#60a5fa' : 'var(--text-muted)',
+            border: subTab === 'daily' ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
+          }}
+        >
+          <span>🍲</span> Laporan Menu Harian (Live)
+        </button>
+
+        <button
+          onClick={() => setSubTab('checklist')}
+          className="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+          style={{
+            background: subTab === 'checklist' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
+            color: subTab === 'checklist' ? '#34d399' : 'var(--text-muted)',
+            border: subTab === 'checklist' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
+          }}
+        >
+          <span>📋</span> Checklist Kelayakan BGN (14 Indikator)
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300">
+            {liveChecklistScore.total}%
+          </span>
+        </button>
+      </div>
+
+      {/* VIEW 1: LAPORAN MENU HARIAN */}
+      {subTab === 'daily' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Kolom Kiri: Form Input Laporan Harian */}
+          <div className="lg:col-span-5 space-y-4">
+            <div
+              className="glass-card rounded-2xl p-5 border"
+              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            >
+              <h4 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
+                Input Menu MBG Hari Ini
+              </h4>
+              <p className="text-[11px] mb-4" style={{ color: 'var(--text-muted)' }}>
+                Unggah dokumentasi menu yang dimasak dan disajikan hari ini. Data langsung tayang di portal peta publik.
+              </p>
+
+              <form onSubmit={handleDailySubmit} className="space-y-3.5">
+                {/* Tanggal & Jam Distribusi */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Tanggal Distribusi
+                    </label>
+                    <input
+                      type="date"
+                      value={formDate}
+                      onChange={(e) => setFormDate(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-semibold outline-none border"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Jam Distribusi
+                    </label>
+                    <input
+                      type="time"
+                      value={distTime}
+                      onChange={(e) => setDistTime(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-semibold outline-none border"
+                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {isWeekend && (
+                  <div className="p-2.5 rounded-xl text-[11px] font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300">
+                    ⚠️ Tanggal ini jatuh pada akhir pekan (Sabtu/Minggu). Program MBG sekolah hanya beroperasi pada hari kerja aktif.
+                  </div>
+                )}
+
+                {/* Nama Menu */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Nama Menu Hidangan
+                  </label>
+                  <input
+                    type="text"
+                    value={menuName}
+                    onChange={(e) => setMenuName(e.target.value)}
+                    placeholder="Contoh: Ayam Fillet Teriyaki & Sayur Capcay"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-medium outline-none border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                    required
+                  />
+                </div>
+
+                {/* Jumlah Porsi */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Jumlah Porsi Terdistribusi
+                  </label>
+                  <input
+                    type="number"
+                    value={portions}
+                    onChange={(e) => setPortions(e.target.value)}
+                    placeholder="Contoh: 1250"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-medium outline-none border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                    required
+                  />
+                </div>
+
+                {/* Deskripsi Menu & Gizi */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Rincian Komposisi / Lauk Gizi
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={menuDesc}
+                    onChange={(e) => setMenuDesc(e.target.value)}
+                    placeholder="Nasi pulen, ayam saus teriyaki, tumis sayur wortel brokoli, pisang barangan, susu UHT..."
+                    className="w-full px-3 py-2 rounded-xl text-xs font-medium outline-none border resize-none"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  />
+                </div>
+
+                {/* Upload Foto Menu */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Foto Menu Masakan (JPG/PNG/WEBP)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setPhotoFile(e.target.files[0] || null)}
+                    className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
+                  />
+                </div>
+
+                {/* Upload Video Alur/Masakan */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Video Dokumentasi Sajian / Pemorsian (MP4/WEBM/MOV)
+                  </label>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => setVideoFile(e.target.files[0] || null)}
+                    className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer"
+                  />
+                </div>
+
+                {/* Catatan Tambahan */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Catatan Operasional Dapur
+                  </label>
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Contoh: Pengiriman lancar, tiba 15 menit sebelum jam istirahat"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-medium outline-none border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submittingReport || isWeekend}
+                  className="w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+                    color: '#ffffff',
+                  }}
+                >
+                  {submittingReport ? 'Menyimpan & Mempublikasikan...' : '🚀 Publikasikan Menu Hari Ini (Live)'}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Kolom Kanan: Riwayat Laporan Terpublikasi */}
+          <div className="lg:col-span-7 space-y-4">
+            <div
+              className="glass-card rounded-2xl p-5 border"
+              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                    Riwayat Menu Terpublikasi ({reports.length})
+                  </h4>
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    Daftar laporan distribusi menu harian untuk {currentSPPG?.nama || 'SPPG terpilih'}.
+                  </p>
+                </div>
+                <button
+                  onClick={() => fetchReports(selectedSPPGId)}
+                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold border transition-all"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  🔄 Muat Ulang
+                </button>
+              </div>
+
+              {loadingReports ? (
+                <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Memuat riwayat laporan menu...
+                </div>
+              ) : reports.length === 0 ? (
+                <div className="py-12 text-center rounded-xl border border-dashed text-xs" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                  Belum ada menu harian yang dipublikasikan untuk unit SPPG ini.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {reports.map((r) => (
+                    <div
+                      key={r.id}
+                      className="p-3.5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
+                      style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        {/* Media Thumbnail */}
+                        {r.photo_url ? (
+                          <img
+                            src={r.photo_url}
+                            alt={r.menu_name}
+                            className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-white/10"
+                          />
+                        ) : r.video_url ? (
+                          <div className="w-14 h-14 rounded-lg bg-black/40 flex items-center justify-center text-xl flex-shrink-0 border border-white/10">
+                            🎬
+                          </div>
+                        ) : (
+                          <div className="w-14 h-14 rounded-lg bg-blue-500/10 flex items-center justify-center text-xl flex-shrink-0 border border-blue-500/20">
+                            🍲
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                              {r.menu_name}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-green-500/15 text-green-400">
+                              Live
+                            </span>
+                          </div>
+                          <p className="text-[11px] mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
+                            {r.menu_description || 'Menu gizi seimbang MBG'}
+                          </p>
+                          <div className="flex items-center gap-3 mt-1.5 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                            <span>📅 {r.date}</span>
+                            {r.distribution_time && <span>⏰ {r.distribution_time.slice(0, 5)} WIB</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right flex-shrink-0 sm:border-l pl-0 sm:pl-4" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <span className="text-[10px] uppercase font-bold block" style={{ color: 'var(--text-muted)' }}>
+                          Porsi Terdistribusi
+                        </span>
+                        <span className="text-sm font-extrabold text-blue-400">
+                          {Number(r.portions_sent).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 2: FORM CHECKLIST KELAYAKAN BGN (14 INDIKATOR) */}
+      {subTab === 'checklist' && (
+        <div className="space-y-6">
+          {/* Status Header Skor BGN */}
+          <div
+            className="glass-card rounded-2xl p-5 lg:p-6 border flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                  Formulir Inspeksi Kelayakan Operasional Satgas MBG
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                {currentSPPG?.nama || 'SPPG Terpilih'}
+              </h3>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Instrumen resmi penilaian 14 indikator sesuai Standar Operasional Badan Gizi Nasional (Bobot 100%).
+              </p>
+            </div>
+
+            {/* Score & Recommendation Widget */}
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: 'var(--text-muted)' }}>
+                  Total Skor Kelayakan
+                </span>
+                <span className="text-2xl font-black text-emerald-400">
+                  {liveChecklistScore.total}%
+                </span>
+                <span className="text-[10px] block font-semibold text-zinc-300">
+                  {liveChecklistScore.fulfilled}/14 Indikator Terpenuhi
+                </span>
+              </div>
+
+              <div
+                className="px-3.5 py-2 rounded-xl text-xs font-extrabold border"
+                style={{
+                  background:
+                    liveChecklistScore.total >= 80
+                      ? 'rgba(16, 185, 129, 0.15)'
+                      : liveChecklistScore.total >= 60
+                      ? 'rgba(245, 158, 11, 0.15)'
+                      : 'rgba(239, 68, 68, 0.15)',
+                  borderColor:
+                    liveChecklistScore.total >= 80
+                      ? 'rgba(16, 185, 129, 0.3)'
+                      : liveChecklistScore.total >= 60
+                      ? 'rgba(245, 158, 11, 0.3)'
+                      : 'rgba(239, 68, 68, 0.3)',
+                  color:
+                    liveChecklistScore.total >= 80
+                      ? '#34d399'
+                      : liveChecklistScore.total >= 60
+                      ? '#fbbf24'
+                      : '#f87171',
+                }}
+              >
+                {liveChecklistScore.rec}
+              </div>
+            </div>
+          </div>
+
+          {/* Pengaturan Verifikasi Satgas MBG Pusat */}
+          <div
+            className="p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="isVerifiedCheck"
+                checked={isVerified}
+                onChange={(e) => setIsVerified(e.target.checked)}
+                className="w-4 h-4 rounded text-blue-600 focus:ring-0 cursor-pointer"
+              />
+              <label htmlFor="isVerifiedCheck" className="text-xs font-bold cursor-pointer" style={{ color: 'var(--text-primary)' }}>
+                Tandai Sudah Diverifikasi Satgas MBG Pusat (Audit Resmi)
+              </label>
+            </div>
+
+            {isVerified && (
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <label className="text-[11px] font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                  Nama Petugas Satgas:
+                </label>
+                <input
+                  type="text"
+                  value={verifiedBy}
+                  onChange={(e) => setVerifiedBy(e.target.value)}
+                  placeholder="Nama & Gelar Petugas"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none border"
+                  style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* 14 Indikator Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 1. Legalitas */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-blue-400">01. Legalitas Dokumen (Bobot 12%)</span>
+              </div>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.slhs_ada)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, slhs_ada: e.target.checked }))}
+                  />
+                  <span>Sertifikat Laik Higiene Sanitasi (SLHS) Asli (6%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.halal_ada)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, halal_ada: e.target.checked }))}
+                  />
+                  <span>Sertifikat Halal Aktif (6%)</span>
+                </label>
+              </div>
+              <div className="pt-2 border-t text-[11px]" style={{ borderColor: 'var(--border-subtle)' }}>
+                <span className="text-zinc-400 block mb-1">Unggah Foto SLHS / Halal:</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleUploadMedia('bukti_legalitas', e.target.files[0])}
+                  className="text-xs text-zinc-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:bg-blue-600 file:text-white cursor-pointer"
+                />
+                {checklist.bukti_legalitas && (
+                  <span className="text-emerald-400 text-[10px] block mt-1">✓ Berkas legalitas terlampir</span>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Staff SPPG */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">02. Staff di SPPG (Bobot 5%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.staff_kepala_ada)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, staff_kepala_ada: e.target.checked }))}
+                  />
+                  <span>Kepala SPPG hadir di lokasi saat pemeriksaan (2%)</span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-zinc-400">Pengawas Gizi:</span>
+                  <select
+                    value={checklist.staff_gizi || ''}
+                    onChange={(e) => setChecklist((p) => ({ ...p, staff_gizi: e.target.value }))}
+                    className="px-2 py-1 rounded text-xs border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <option value="">Tidak ada (0%)</option>
+                    <option value="tekpang">Non-ahli gizi / Tekpang (1%)</option>
+                    <option value="gizi">Lulusan Jurusan Gizi (2%)</option>
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.staff_keuangan_ada)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, staff_keuangan_ada: e.target.checked }))}
+                  />
+                  <span>Pengawas Keuangan hadir di lokasi (1%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 3. Chef */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">03. Chef Profesional (Bobot 6%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.chef_hadir)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, chef_hadir: e.target.checked }))}
+                  />
+                  <span>Chef hadir di lokasi dan identitas terverifikasi (3%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.chef_paklaring)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, chef_paklaring: e.target.checked }))}
+                  />
+                  <span>Memiliki paklaring / bukti kerja minimal 1 tahun (3%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 4 & 5. Air Minum & Masak */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">04 & 05. Sumber Air Minum & Masak (16%)</span>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-zinc-400 block mb-1">Air Minum (7%):</span>
+                  <select
+                    value={checklist.air_minum || ''}
+                    onChange={(e) => setChecklist((p) => ({ ...p, air_minum: e.target.value }))}
+                    className="w-full px-2 py-1 rounded text-xs border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <option value="">Pilih</option>
+                    <option value="ro">RO Filtrasi (7%)</option>
+                    <option value="galon">Galon AMDK Resmi (6%)</option>
+                    <option value="pdam">PDAM (4%)</option>
+                    <option value="sumur">Sumur (0%)</option>
+                  </select>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block mb-1">Air Masak (9%):</span>
+                  <select
+                    value={checklist.air_masak || ''}
+                    onChange={(e) => setChecklist((p) => ({ ...p, air_masak: e.target.value }))}
+                    className="w-full px-2 py-1 rounded text-xs border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <option value="">Pilih</option>
+                    <option value="ro">RO Filtrasi (9%)</option>
+                    <option value="galon">Galon AMDK Resmi (8%)</option>
+                    <option value="pdam">PDAM (6%)</option>
+                    <option value="sumur">Sumur (2%)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* 6. Rantai Dingin */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">06. Rantai Dingin / Chiller & Freezer (11%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.chiller_suhu_ok)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, chiller_suhu_ok: e.target.checked }))}
+                  />
+                  <span>Chiller berfungsi optimal dengan suhu display ≤ 5°C (5%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.freezer_suhu_ok)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, freezer_suhu_ok: e.target.checked }))}
+                  />
+                  <span>Freezer berfungsi optimal dengan suhu display ≤ -18°C (6%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 7. Kompor */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">07. Kompor High Pressure (4%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.kompor_high_pressure_rasio_ok)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, kompor_high_pressure_rasio_ok: e.target.checked }))}
+                  />
+                  <span>Tungku High Pressure mencukupi rasio porsi (1 kompor = 450 PM) (4%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 8. Sanitasi Dasar */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">08. Sanitasi Dasar, IPAL & Grease Trap (12%)</span>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span>Wastafel Cuci Tangan (5 Titik):</span>
+                  <select
+                    value={checklist.wastafel_lokasi_count || 0}
+                    onChange={(e) => setChecklist((p) => ({ ...p, wastafel_lokasi_count: e.target.value }))}
+                    className="px-2 py-1 rounded text-xs border"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    {[0, 1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Lokasi ({(n * 1.2).toFixed(1)}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.ipal_berfungsi)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, ipal_berfungsi: e.target.checked }))}
+                  />
+                  <span>Saluran pembuangan IPAL berfungsi (4%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.grease_trap_berfungsi)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, grease_trap_berfungsi: e.target.checked }))}
+                  />
+                  <span>Grease Trap (penangkap lemak) berfungsi (2%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 9 & 10. APAR & Label */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">09 & 10. Keselamatan & Kemasan Ompreng (8%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.apar_tersedia_aktif)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, apar_tersedia_aktif: e.target.checked }))}
+                  />
+                  <span>APAR tersedia dengan tanggal kedaluwarsa aktif (5%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.label_batas_waktu)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, label_batas_waktu: e.target.checked }))}
+                  />
+                  <span>Label ada info "Konsumsi sebelum jam ..." (1.5%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.label_larangan_bawa_pulang)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, label_larangan_bawa_pulang: e.target.checked }))}
+                  />
+                  <span>Label ada info "Tidak boleh dibawa pulang" (1.5%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 11 & 12. Gudang & Luasan */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">11 & 12. Luasan & Manajemen Gudang (15%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.luas_sesuai_pm)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, luas_sesuai_pm: e.target.checked }))}
+                  />
+                  <span>Luas bangunan sesuai rentang kapasitas porsi PM (7%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.gudang_kering_basah_pisah)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, gudang_kering_basah_pisah: e.target.checked }))}
+                  />
+                  <span>Gudang kering & basah terpisah dengan rak/palet anti-kayu (8%)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 13 & 14. Video Alur & CCTV */}
+            <div className="p-4 rounded-2xl border space-y-3" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <span className="text-xs font-bold text-blue-400">13 & 14. Video Alur Produksi & CCTV (11%)</span>
+              <div className="space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.video_alur_tanpa_sekat_bocor)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, video_alur_tanpa_sekat_bocor: e.target.checked }))}
+                  />
+                  <span>Video alur produksi sesuai ketentuan tanpa sekat bocor (8%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.cctv_semua_titik_kritis)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, cctv_semua_titik_kritis: e.target.checked }))}
+                  />
+                  <span>CCTV terpasang di 10 titik kritis dapur (1.5%)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(checklist.speedtest_ada)}
+                    onChange={(e) => setChecklist((p) => ({ ...p, speedtest_ada: e.target.checked }))}
+                  />
+                  <span>Bukti speed test internet terlampir (1.5%)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Tombol Simpan Checklist */}
+          <div className="flex justify-end pt-4">
+            <button
+              onClick={handleSaveChecklist}
+              disabled={savingChecklist}
+              className="px-6 py-2.5 rounded-xl text-xs font-extrabold shadow-lg transition-all active:scale-[0.98]"
+              style={{
+                background: 'linear-gradient(135deg, #10b981, #059669)',
+                color: '#ffffff',
+              }}
+            >
+              {savingChecklist ? 'Menyimpan Checklist...' : '💾 Simpan Instrumen Checklist Kelayakan BGN'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

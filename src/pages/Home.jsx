@@ -8,6 +8,7 @@ import Header from '../components/Header';
 import Hero from '../components/Hero';
 import Statistics from '../components/Statistics';
 import MapSection from '../components/MapSection';
+import SasaranLayananSection from '../components/SasaranLayananSection';
 import Footer from '../components/Footer';
 import BatikBackground from '../components/BatikBackground';
 import KopiTukuEasterEgg from '../components/KopiTukuEasterEgg';
@@ -63,6 +64,15 @@ export default function Home() {
           >
             <MapSection />
           </div>
+        </section>
+
+        {/* Seksi Sasaran Pemenuhan Gizi & Portal Layanan Terintegrasi MBG */}
+        <section
+          id="layanan"
+          aria-label="Sasaran dan Layanan Pangan Terintegrasi"
+          className="py-8 px-4 md:px-8 lg:px-12 relative z-10"
+        >
+          <SasaranLayananSection />
         </section>
 
         {/* Footer & Kontak */}

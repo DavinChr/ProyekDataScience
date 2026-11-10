@@ -195,7 +195,7 @@ const requireSPPGOwnership = async (req, res, next) => {
       });
     }
 
-    const targetSPPGId = parseInt(req.params.id || req.body.id_sppg);
+    const targetSPPGId = parseInt(req.params.sppg_id || req.params.id || req.body.sppg_id || req.body.id_sppg);
     if (!targetSPPGId) {
       return res.status(400).json({ error: 'ID SPPG tidak valid atau tidak disertakan.' });
     }

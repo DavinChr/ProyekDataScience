@@ -16,6 +16,7 @@ const backupRoutes       = require('./backup.routes');
 const apiKeyRoutes          = require('./apiKey.routes');
 const integrationDocsRoutes = require('./integrationDocs.routes');
 const integrationRoutes     = require('./integration.routes');
+const sppgReportRoutes      = require('./sppgReport.routes');
 
 router.use('/auth',           authRoutes);
 router.use('/users',          userRoutes);
@@ -23,6 +24,8 @@ if (process.env.NODE_ENV === 'development') {
   router.use('/seed',           seedRoutes);
 }
 router.use('/sppg',           sppgRoutes);
+router.use('/sppg',           sppgReportRoutes);
+router.use('/sppg-reports',   sppgReportRoutes);
 router.use('/sasaran',        sasaranRoutes);
 router.use('/api-keys',       apiKeyRoutes);
 router.use('/v1/api-keys',    apiKeyRoutes);

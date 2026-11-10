@@ -24,6 +24,7 @@ import ProfilePage from './ProfilePage';
 import AnalisisPage from './AnalisisPage';
 import UserManagementPage from './UserManagementPage';
 import ApiKeysPage from './ApiKeysPage';
+import LaporanSPPGView from '../components/dashboard/LaporanSPPGView';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -906,9 +907,9 @@ export default function AdminDashboard() {
   // Kepala SPPG: hanya dapat akses Dashboard, Peta, Buruan SAE, Database, dan Profil
   const NAV = useMemo(() => {
     if (isKepala) {
-      return ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
+      return ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -1915,6 +1916,10 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
+      );
+
+      case 'Laporan SPPG': return (
+        <LaporanSPPGView />
       );
 
       // Peta Admin — wrap dengan ErrorBoundary + tinggi responsif
