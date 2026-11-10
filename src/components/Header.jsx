@@ -25,6 +25,7 @@ const NAV_ITEMS = [
   { id: 'home', label: 'Beranda' },
   { id: 'statistics', label: 'Statistik' },
   { id: 'mapping', label: 'Pemetaan' },
+  { id: 'layanan', label: 'Layanan Terkait' },
   { id: 'contact', label: 'Kontak' },
 ];
 
