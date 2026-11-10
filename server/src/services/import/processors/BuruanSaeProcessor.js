@@ -1,32 +1,42 @@
 // Pemroses impor khusus untuk data sheet Buruan SAE
 // Mengelola upsert master kebun Buruan SAE dan relasi komoditi panen (tabel bahan_baku)
+// Pengecekan duplikat berbasis komposit: Nama + Alamat/RW + Kelurahan + Kecamatan agar nama kelompok sama di lokasi berbeda tetap tersimpan mandiri
 
 const kelurahanHelper = require('../../../utils/kelurahanHelper');
 const { chunkArray, buildMultiRowValues } = require('../../../utils/dbBatchHelper');
 const { sanitizeCoord } = require('../../../utils/coordHelper');
 
+const norm = (s) => (s || '').toString().trim().toLowerCase();
 
 exports.process = async (client, rows) => {
   if (!rows || rows.length === 0) return { inserted: 0, updated: 0, komoditi_inserted: 0 };
 
-  // 1. Kelompokkan baris berdasarkan nama kebun Buruan SAE unik
+  // 1. Kelompokkan baris berdasarkan entitas Buruan SAE unik (Nama + Alamat/RW + Kelurahan + Kecamatan)
   const masterMap = new Map();
   rows.forEach(row => {
     if (!row.nama) return;
-    const key = row.nama.trim().toLowerCase();
-    if (!masterMap.has(key)) {
-      masterMap.set(key, {
-        nama: row.nama,
-        alamat: row.alamat,
+    const n = norm(row.nama);
+    const a = norm(row.alamat);
+    const kel = norm(row.kelurahan);
+    const kec = norm(row.kecamatan);
+    const groupKey = `${n}:::${a}:::${kel}:::${kec}`;
+
+    if (!masterMap.has(groupKey)) {
+      masterMap.set(groupKey, {
+        groupKey,
+        nama: row.nama.trim(),
+        alamat: row.alamat ? row.alamat.trim() : null,
         latitude: row.latitude ?? row.lattitude,
         longitude: row.longitude ?? row.long ?? row.lng,
-        id_kelurahan: kelurahanHelper.getIdByName(row.kelurahan),
+        id_kelurahan: kelurahanHelper.getIdByName(row.kelurahan, row.kecamatan),
+        kelurahan: row.kelurahan,
+        kecamatan: row.kecamatan,
         komoditiList: []
       });
     }
 
     if (row.komoditi) {
-      masterMap.get(key).komoditiList.push({
+      masterMap.get(groupKey).komoditiList.push({
         jenis: row.jenis,
         nama: row.komoditi,
         total: row.total
@@ -47,7 +57,7 @@ exports.process = async (client, rows) => {
       return [
         m.id_kelurahan || null,
         m.nama,
-        m.alamat || m.nama,
+        m.alamat ? m.alamat.trim() : null,
         sanitizeCoord(lat, true),
         sanitizeCoord(lng, false),
         true // isactive
@@ -59,17 +69,21 @@ exports.process = async (client, rows) => {
     const res = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ${valuesClause}
-      ON CONFLICT (lower(TRIM(BOTH FROM nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0), LOWER(TRIM(COALESCE(alamat, '')))) WHERE datedeleted IS NULL
       DO UPDATE SET
-        alamat          = COALESCE(EXCLUDED.alamat, buruan_sae.alamat),
         latitude        = COALESCE(EXCLUDED.latitude, buruan_sae.latitude),
         longitude       = COALESCE(EXCLUDED.longitude, buruan_sae.longitude),
         statuschangedat = NOW()
-      RETURNING id_buruan, lower(TRIM(BOTH FROM nama)) AS match_key, (xmax = 0) AS is_insert
+      RETURNING id_buruan,
+                LOWER(TRIM(nama)) AS r_nama,
+                COALESCE(id_kelurahan, 0) AS r_kel,
+                LOWER(TRIM(COALESCE(alamat, ''))) AS r_alamat,
+                (xmax = 0) AS is_insert
     `, params);
 
     for (const r of res.rows) {
-      masterIdMap.set(r.match_key, r.id_buruan);
+      const entityKey = `${r.r_nama}:::${r.r_kel}:::${r.r_alamat}`;
+      masterIdMap.set(entityKey, r.id_buruan);
       if (r.is_insert) masterInserted++;
       else masterUpdated++;
     }
@@ -119,7 +133,11 @@ exports.process = async (client, rows) => {
   // 5. Batch Insert ke relasi buruan_sae_bahan_baku
   const relMap = new Map();
   for (const master of masterArray) {
-    const id_buruan = masterIdMap.get(master.nama.trim().toLowerCase());
+    const mNama = norm(master.nama);
+    const mKel = master.id_kelurahan || 0;
+    const mAlamat = norm(master.alamat);
+    const entityKey = `${mNama}:::${mKel}:::${mAlamat}`;
+    const id_buruan = masterIdMap.get(entityKey);
     if (!id_buruan) continue;
 
     for (const komo of master.komoditiList) {

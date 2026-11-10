@@ -159,7 +159,13 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
 
     const getGroupKey = (r) => {
       if (!r) return '';
-      if (isBuruan) return String(r.nama || '').trim().toLowerCase();
+      if (isBuruan) {
+        const n = String(r.nama || '').trim().toLowerCase();
+        const a = String(r.alamat || '').trim().toLowerCase();
+        const kel = String(r.kelurahan || '').trim().toLowerCase();
+        const kec = String(r.kecamatan || '').trim().toLowerCase();
+        return `${n}:::${a}:::${kel}:::${kec}`;
+      }
       if (isDistrib) return String(r.sppg_nama || '').trim().toLowerCase();
       return '';
     };
@@ -432,7 +438,17 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
   }, [data, onConfirm, payload]);
 
   const uniqueBuruanCount = useMemo(() => {
-    return new Set((payload?.buruanSae || []).map(r => (r.nama || '').trim().toLowerCase()).filter(Boolean)).size;
+    return new Set(
+      (payload?.buruanSae || [])
+        .map(r => {
+          const n = (r.nama || '').trim().toLowerCase();
+          const a = (r.alamat || '').trim().toLowerCase();
+          const kel = (r.kelurahan || '').trim().toLowerCase();
+          const kec = (r.kecamatan || '').trim().toLowerCase();
+          return `${n}:::${a}:::${kel}:::${kec}`;
+        })
+        .filter(k => k !== '::::::')
+    ).size;
   }, [payload?.buruanSae]);
 
   const uniqueSppgCount = useMemo(() => {

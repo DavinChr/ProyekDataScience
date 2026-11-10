@@ -151,7 +151,18 @@ const DISTRIBUSI_MAP = {
 
 const BURUAN_MAP = {
   'Nama_Kelompok': 'nama',
+  'Nama Kelompok': 'nama',
+  'Nama': 'nama',
   'Alamat': 'alamat',
+  'Alamat Lengkap': 'alamat',
+  'Alamat_Lengkap': 'alamat',
+  'Lokasi': 'alamat',
+  'RW': 'rw',
+  'Rw': 'rw',
+  'rw': 'rw',
+  'RT': 'rt',
+  'Rt': 'rt',
+  'rt': 'rt',
   'Kelurahan': 'kelurahan',
   'Kecamatan': 'kecamatan',
   'Latitude': 'latitude',
@@ -350,8 +361,26 @@ export async function parseExcelFile(file) {
 
   distribusi = mapKeys(distribusi, DISTRIBUSI_MAP);
   buruanSae = mapKeys(buruanSae, BURUAN_MAP);
+
+  // Normalisasi alamat Buruan SAE jika ada kolom terpisah RW / RT di Excel
+  buruanSae = buruanSae.map(row => {
+    let alamat = row.alamat ? String(row.alamat).trim() : '';
+    const rw = row.rw !== undefined && row.rw !== null && String(row.rw).trim() !== '' ? String(row.rw).trim() : '';
+    const rt = row.rt !== undefined && row.rt !== null && String(row.rt).trim() !== '' ? String(row.rt).trim() : '';
+    if (rw && !alamat.toLowerCase().includes('rw')) {
+      alamat = alamat ? `${alamat} RW ${rw}` : `RW ${rw}`;
+    }
+    if (rt && !alamat.toLowerCase().includes('rt')) {
+      alamat = alamat ? `${alamat} RT ${rt}` : `RT ${rt}`;
+    }
+    return {
+      ...row,
+      alamat: alamat || null,
+    };
+  });
+
   pasar = mapKeys(pasar, SIMPLE_MAP);
-    koperasi = mapKeys(koperasi, SIMPLE_MAP);
+  koperasi = mapKeys(koperasi, SIMPLE_MAP);
 
   // Deteksi duplikasi data dan tambahkan peringatan ke daftar warnings
   const duplicateWarnings = detectDuplicates(distribusi);

@@ -251,7 +251,8 @@ async function upsertBuruanSae(client, rows) {
   const bMap = new Map();
   rows.forEach(r => {
     if (!r.nama) return;
-    const key = `${r.nama.trim().toLowerCase()}_${r.id_kelurahan || 0}`;
+    const normAlamat = (r.alamat || '').trim().toLowerCase();
+    const key = `${r.nama.trim().toLowerCase()}__${r.id_kelurahan || 0}__${normAlamat}`;
     bMap.set(key, r);
   });
 
@@ -265,7 +266,7 @@ async function upsertBuruanSae(client, rows) {
       return [
         row.id_kelurahan || null,
         row.nama,
-        row.alamat || row.nama,
+        row.alamat ? row.alamat.trim() : null,
         sanitizeCoord(lat, true),
         sanitizeCoord(lng, false),
         true
@@ -277,7 +278,7 @@ async function upsertBuruanSae(client, rows) {
     const res = await client.query(`
       INSERT INTO buruan_sae (id_kelurahan, nama, alamat, latitude, longitude, isactive)
       VALUES ${valuesClause}
-      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0)) WHERE datedeleted IS NULL
+      ON CONFLICT (LOWER(TRIM(nama)), COALESCE(id_kelurahan, 0), LOWER(TRIM(COALESCE(alamat, '')))) WHERE datedeleted IS NULL
       DO UPDATE SET
         latitude        = EXCLUDED.latitude,
         longitude       = EXCLUDED.longitude,
