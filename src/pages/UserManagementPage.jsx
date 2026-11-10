@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
+import { useDataWarehouse } from '../context/DataWarehouse';
 import { apiFetch } from '../api/apiClient';
 
 const ROLE_COLORS = {
@@ -146,6 +147,7 @@ function generateStrongPassword(length = 10) {
 
 export default function UserManagementPage() {
   const { user: currentUser } = useAuth();
+  const { sppgData = [] } = useDataWarehouse();
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'audit' | 'backup'
 
   // USER MANAGEMENT STATE
@@ -161,11 +163,16 @@ export default function UserManagementPage() {
   const [showResetPassword, setShowResetPassword] = useState(true);
 
   const [createModal, setCreateModal] = useState(false);
-  const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'Admin' });
+  const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'Admin', sppg_id: '' });
   const [creating, setCreating] = useState(false);
   const [showNewUserPassword, setShowNewUserPassword] = useState(true);
   const [deleteModalUser, setDeleteModalUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
+
+  // PENUGASAN DAPUR SPPG
+  const [assignModalUser, setAssignModalUser] = useState(null);
+  const [selectedAssignSPPG, setSelectedAssignSPPG] = useState('');
+  const [assigningSPPG, setAssigningSPPG] = useState(false);
 
   // KREDENSIAL SUKSES (UNTUK DISALIN KE USER)
   const [createdAccountModal, setCreatedAccountModal] = useState(null); // { username, password, role, email, isReset }
@@ -242,7 +249,7 @@ export default function UserManagementPage() {
   // MODAL OPENERS WITH AUTO-GENERATED PASSWORDS
   const openCreateModal = () => {
     const generated = generateStrongPassword(10);
-    setNewUser({ username: '', email: '', password: generated, role: 'Admin' });
+    setNewUser({ username: '', email: '', password: generated, role: 'Admin', sppg_id: '' });
     setShowNewUserPassword(true);
     setCreateModal(true);
   };
@@ -331,9 +338,13 @@ export default function UserManagementPage() {
     setCreating(true);
     setStatusMsg(null);
     try {
+      const payload = {
+        ...newUser,
+        sppg_id: newUser.role === 'Kepala SPPG' && newUser.sppg_id ? newUser.sppg_id : null,
+      };
       const data = await apiFetch('/users/create', {
         method: 'POST',
-        body: JSON.stringify(newUser),
+        body: JSON.stringify(payload),
       });
       setStatusMsg({ type: 'success', text: data.message });
       setCreateModal(false);
@@ -345,12 +356,35 @@ export default function UserManagementPage() {
         email: newUser.email,
         isReset: false,
       });
-      setNewUser({ username: '', email: '', password: '', role: 'Admin' });
+      setNewUser({ username: '', email: '', password: '', role: 'Admin', sppg_id: '' });
       fetchUsers();
     } catch (err) {
       setStatusMsg({ type: 'error', text: err.message || 'Gagal membuat user baru.' });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleAssignSPPG = async (e) => {
+    e.preventDefault();
+    if (!assignModalUser) return;
+    setAssigningSPPG(true);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch('/users/assign-sppg', {
+        method: 'POST',
+        body: JSON.stringify({
+          targetUserId: assignModalUser.id_user,
+          sppgId: selectedAssignSPPG || null,
+        }),
+      });
+      setStatusMsg({ type: 'success', text: res.message || 'Penugasan SPPG berhasil diperbarui.' });
+      setAssignModalUser(null);
+      fetchUsers();
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err.message || 'Gagal mengubah penugasan dapur SPPG.' });
+    } finally {
+      setAssigningSPPG(false);
     }
   };
 
@@ -536,7 +570,7 @@ export default function UserManagementPage() {
               <thead>
                 <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   {/* T3 FIX: header kolom var(--text-muted) + tracking-wider — header harus recede, bukan menonjol */}
-                  {['ID', 'Username', 'Email', 'Role', 'Status', 'First Login', 'Aksi'].map(h => (
+                  {['ID', 'Username', 'Email', 'Role', 'Dapur SPPG', 'Status', 'First Login', 'Aksi'].map(h => (
                     <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr>
@@ -559,6 +593,38 @@ export default function UserManagementPage() {
                           style={{ background: `${color}15`, color, border: `1px solid ${color}40` }}>
                           {u.role}
                         </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        {u.role === 'Kepala SPPG' ? (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {u.sppg_nama ? (
+                              <span
+                                className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 max-w-[170px] truncate block"
+                                title={u.sppg_nama}
+                              >
+                                🍳 {u.sppg_nama}
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-red-300 bg-red-500/10 border border-red-500/25">
+                                Belum Ditautkan
+                              </span>
+                            )}
+                            <button
+                              onClick={() => {
+                                setAssignModalUser(u);
+                                setSelectedAssignSPPG(u.id_sppg ? String(u.id_sppg) : '');
+                              }}
+                              className="px-1.5 py-0.5 rounded text-[10px] font-bold text-blue-400 bg-blue-500/10 hover:bg-blue-500 hover:text-white transition-all"
+                              title="Tautkan atau ubah penugasan unit dapur"
+                            >
+                              {u.id_sppg ? 'Ubah' : 'Tautkan'}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            — (Global)
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-3">
                         <button
@@ -1061,6 +1127,34 @@ export default function UserManagementPage() {
                 </select>
               </div>
 
+              {newUser.role === 'Kepala SPPG' && (
+                <div className="p-3 rounded-xl border bg-amber-500/5 border-amber-500/25 space-y-1.5 animate-in fade-in duration-200">
+                  <label className="block text-[10px] uppercase tracking-widest font-black text-amber-400">
+                    🍳 Unit Dapur SPPG yang Dikelola
+                  </label>
+                  <select
+                    required
+                    value={newUser.sppg_id}
+                    onChange={(e) => setNewUser({ ...newUser, sppg_id: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl text-xs focus:outline-none cursor-pointer"
+                    style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="">-- Pilih Unit SPPG Kota Bandung --</option>
+                    {(sppgData || []).map((s) => {
+                      const id = s.id || s.id_sppg;
+                      return (
+                        <option key={id} value={id}>
+                          {s.nama} ({s.kecamatan || s.namaKa || 'Bandung'})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <p className="text-[10px] text-amber-300/80">
+                    Akun ini akan otomatis terkunci dan hanya berwenang menginput laporan pada unit dapur yang dipilih di atas.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-[10px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>
@@ -1272,6 +1366,74 @@ export default function UserManagementPage() {
                 Selesai / Tutup
               </button>
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* MODAL PENUGASAN DAPUR SPPG */}
+      {assignModalUser && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+            <button
+              onClick={() => setAssignModalUser(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: 'var(--bg-elevated)' }}>
+              <CloseIcon className="w-4 h-4" />
+            </button>
+
+            <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <ShieldIcon className="w-4 h-4 text-amber-400 flex-shrink-0" />
+              <span>Penugasan Dapur SPPG — <span className="text-amber-400">{assignModalUser.username}</span></span>
+            </h3>
+
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Tentukan unit dapur SPPG yang dikepalai oleh user <strong>"{assignModalUser.username}"</strong>. Akun ini hanya dapat menginput menu harian &amp; checklist pada dapur tersebut.
+            </p>
+
+            <form onSubmit={handleAssignSPPG} className="space-y-4 pt-1">
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black" style={{ color: 'var(--text-muted)' }}>
+                  Unit Dapur SPPG Kota Bandung
+                </label>
+                <select
+                  value={selectedAssignSPPG}
+                  onChange={(e) => setSelectedAssignSPPG(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none cursor-pointer"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                >
+                  <option value="">-- Cabut Penugasan (Tidak Ditautkan) --</option>
+                  {(sppgData || []).map((s) => {
+                    const id = s.id || s.id_sppg;
+                    return (
+                      <option key={id} value={id}>
+                        {s.nama} ({s.kecamatan || s.namaKa || 'Bandung'})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAssignModalUser(null)}
+                  disabled={assigningSPPG}
+                  className="w-1/2 py-2.5 rounded-xl text-xs font-bold border"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={assigningSPPG}
+                  className="w-1/2 py-2.5 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90 shadow-md shadow-amber-500/20"
+                  style={{ background: '#f59e0b', opacity: assigningSPPG ? 0.6 : 1 }}
+                >
+                  {assigningSPPG ? 'Menyimpan...' : 'Simpan Penugasan'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>,
         document.body

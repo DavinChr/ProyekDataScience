@@ -6,7 +6,7 @@ const { handle } = require('../middleware/errorHandler');
 const { hash } = require('../lib/crypto/bcrypt');
 const AuditLog = require('../repositories/AuditLogRepository');
 
-// Mengambil seluruh daftar pengguna aktif beserta nama perannya (role)
+// Mengambil seluruh daftar pengguna aktif beserta nama perannya (role) dan SPPG yang dikelolanya
 const getAllUsers = handle(async (req, res) => {
   const result = await pool.query(`
     SELECT 
@@ -15,9 +15,12 @@ const getAllUsers = handle(async (req, res) => {
       u.email,
       u.isactive,
       u.is_first_login,
-      r.nama AS role
+      r.nama AS role,
+      s.id_sppg,
+      s.nama AS sppg_nama
     FROM users u
     LEFT JOIN roles r ON u.id_role = r.id_role
+    LEFT JOIN sppg s ON s.id_user = u.id_user AND s.datedeleted IS NULL
     WHERE u.datedeleted IS NULL
     ORDER BY u.id_user ASC
   `);
@@ -96,7 +99,7 @@ const toggleActive = handle(async (req, res) => {
 
 // Membuat akun pengguna baru beserta role dan kata sandi ter-enkripsi
 const createUser = handle(async (req, res) => {
-  const { username, email, password, role } = req.body;
+  const { username, email, password, role, sppg_id } = req.body;
   if (!username || !password || !role) {
     return res.status(400).json({ error: 'Username, password, dan role wajib diisi.' });
   }
@@ -124,6 +127,24 @@ const createUser = handle(async (req, res) => {
   );
 
   const createdUser = inserted.rows[0];
+
+  // 4. Jika role Kepala SPPG dan sppg_id disertakan, tautkan akun ke SPPG tersebut
+  let linkedSPPG = null;
+  if (role === 'Kepala SPPG' && sppg_id) {
+    const targetId = parseInt(sppg_id, 10);
+    if (!isNaN(targetId)) {
+      // Lepas keterikatan lama pada unit SPPG target jika ada
+      await pool.query('UPDATE sppg SET id_user = NULL WHERE id_sppg = $1', [targetId]);
+      const sppgRes = await pool.query(
+        'UPDATE sppg SET id_user = $1 WHERE id_sppg = $2 RETURNING id_sppg, nama',
+        [createdUser.id_user, targetId]
+      );
+      if (sppgRes.rowCount > 0) {
+        linkedSPPG = sppgRes.rows[0];
+      }
+    }
+  }
+
   await AuditLog.createLog({
     id_user: req.userId || null,
     action: 'CREATE',
@@ -131,14 +152,89 @@ const createUser = handle(async (req, res) => {
     entity_id: createdUser.id_user,
     entity_name: createdUser.username,
     ip_address: req.ip || null,
-    new_values: { id_user: createdUser.id_user, username: createdUser.username, email: createdUser.email, role },
-    note: `Membuat user baru "${username}" (Role: ${role})`,
+    new_values: {
+      id_user: createdUser.id_user,
+      username: createdUser.username,
+      email: createdUser.email,
+      role,
+      sppg_id: linkedSPPG?.id_sppg || null,
+      sppg_nama: linkedSPPG?.nama || null,
+    },
+    note: linkedSPPG
+      ? `Membuat user "${username}" (Role: ${role}) dan menautkan ke dapur "${linkedSPPG.nama}"`
+      : `Membuat user baru "${username}" (Role: ${role})`,
   });
 
   res.status(201).json({
     success: true,
-    user: { ...createdUser, role },
+    user: {
+      ...createdUser,
+      role,
+      id_sppg: linkedSPPG?.id_sppg || null,
+      sppg_nama: linkedSPPG?.nama || null,
+    },
     message: `User "${username}" (Role: ${role}) berhasil dibuat.`,
+  });
+});
+
+// Menautkan atau memindahkan penugasan akun Kepala SPPG ke Unit Dapur SPPG
+const assignSPPG = handle(async (req, res) => {
+  const { targetUserId, sppgId } = req.body;
+  if (!targetUserId) {
+    return res.status(400).json({ error: 'targetUserId wajib disertakan.' });
+  }
+
+  const userRes = await pool.query(`
+    SELECT u.id_user, u.username, r.nama as role
+    FROM users u
+    LEFT JOIN roles r ON u.id_role = r.id_role
+    WHERE u.id_user = $1 AND u.datedeleted IS NULL
+  `, [targetUserId]);
+
+  if (userRes.rowCount === 0) {
+    return res.status(404).json({ error: 'User tidak ditemukan.' });
+  }
+
+  const user = userRes.rows[0];
+
+  // Lepaskan penugasan lama user ini jika ada
+  await pool.query('UPDATE sppg SET id_user = NULL WHERE id_user = $1', [targetUserId]);
+
+  let targetSPPGNama = null;
+  const targetSPPGId = sppgId ? parseInt(sppgId, 10) : null;
+
+  if (targetSPPGId) {
+    // Pastikan 1 SPPG hanya memiliki 1 kepala di waktu yang sama
+    await pool.query('UPDATE sppg SET id_user = NULL WHERE id_sppg = $1', [targetSPPGId]);
+    const sppgRes = await pool.query(
+      'UPDATE sppg SET id_user = $1 WHERE id_sppg = $2 RETURNING id_sppg, nama',
+      [targetUserId, targetSPPGId]
+    );
+    if (sppgRes.rowCount > 0) {
+      targetSPPGNama = sppgRes.rows[0].nama;
+    }
+  }
+
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'user',
+    entity_id: user.id_user,
+    entity_name: user.username,
+    ip_address: req.ip || null,
+    new_values: { sppg_id: targetSPPGId, sppg_nama: targetSPPGNama },
+    note: targetSPPGId
+      ? `Menautkan user Kepala SPPG "${user.username}" ke dapur "${targetSPPGNama}" (ID: ${targetSPPGId})`
+      : `Mencabut penugasan dapur untuk user "${user.username}"`,
+  });
+
+  res.json({
+    success: true,
+    message: targetSPPGId
+      ? `User "${user.username}" berhasil ditautkan ke dapur "${targetSPPGNama}".`
+      : `Penugasan dapur untuk user "${user.username}" berhasil dicabut.`,
+    id_sppg: targetSPPGId,
+    sppg_nama: targetSPPGNama,
   });
 });
 
@@ -195,4 +291,4 @@ const deleteUser = handle(async (req, res) => {
   });
 });
 
-module.exports = { getAllUsers, resetPassword, toggleActive, createUser, deleteUser };
+module.exports = { getAllUsers, resetPassword, toggleActive, createUser, deleteUser, assignSPPG };

@@ -548,9 +548,14 @@ export default function LaporanSPPGView() {
                 <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 block">
                   Dapur SPPG Anda (Terkunci)
                 </span>
-                <span className="text-xs font-bold text-white">
+                <span className="text-xs font-bold text-white block">
                   {currentSPPG?.nama || (user?.sppgId ? `SPPG #${user.sppgId}` : 'Belum Ditautkan')}
                 </span>
+                {currentSPPG?.alamat && (
+                  <span className="text-[10px] text-zinc-400 block truncate max-w-[280px]">
+                    📍 {currentSPPG.alamat}
+                  </span>
+                )}
               </div>
             </div>
           ) : (
