@@ -208,19 +208,21 @@ export default function SasaranLayananSection() {
                     </div>
                   </div>
 
-                  {/* ── Ornamen Batik Sudut (Khas Nusantara, proporsional) ── */}
+                  {/* ── Ornamen Batik Padi Asli Nusantara (Sudut Khas MBG) ── */}
                   <div
-                    className="absolute bottom-0 right-0 pointer-events-none select-none z-0 overflow-hidden"
-                    style={{ width: '120px', height: '120px' }}
+                    className="batik-ornament-wrap absolute bottom-0 right-0 pointer-events-none select-none z-0 overflow-hidden"
+                    style={{ width: '130px', height: '130px' }}
                     aria-hidden="true"
                   >
                     <img
-                      src="/images/ornaments/batik-corner-hd.png"
+                      src="/images/ornaments/batik-mandala-light.png"
                       alt=""
-                      className="absolute bottom-0 right-0 w-24 h-auto object-contain opacity-70 transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
+                      className="batik-img-light absolute -bottom-8 -right-8 w-32 h-32 object-contain opacity-40 transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <img
+                      src="/images/ornaments/batik-mandala-dark.png"
+                      alt=""
+                      className="batik-img-dark absolute -bottom-8 -right-8 w-32 h-32 object-contain opacity-30 transition-transform duration-500 group-hover:scale-110"
                     />
                   </div>
                 </div>
@@ -320,16 +322,21 @@ export default function SasaranLayananSection() {
                     </div>
                   </div>
 
-                  {/* Ornamen Batik Sudut */}
+                  {/* Ornamen Batik Padi Sudut (Sisi Belakang) */}
                   <div
-                    className="absolute bottom-0 right-0 pointer-events-none select-none z-0 overflow-hidden"
-                    style={{ width: '100px', height: '100px' }}
+                    className="batik-ornament-wrap absolute bottom-0 right-0 pointer-events-none select-none z-0 overflow-hidden"
+                    style={{ width: '110px', height: '110px' }}
                     aria-hidden="true"
                   >
                     <img
-                      src="/images/ornaments/batik-corner-hd.png"
+                      src="/images/ornaments/batik-mandala-light.png"
                       alt=""
-                      className="absolute bottom-0 right-0 w-20 h-auto object-contain opacity-40"
+                      className="batik-img-light absolute -bottom-6 -right-6 w-28 h-28 object-contain opacity-25"
+                    />
+                    <img
+                      src="/images/ornaments/batik-mandala-dark.png"
+                      alt=""
+                      className="batik-img-dark absolute -bottom-6 -right-6 w-28 h-28 object-contain opacity-20"
                     />
                   </div>
                 </div>
