@@ -439,7 +439,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
 
   const uniqueBuruanCount = useMemo(() => {
     return new Set(
-      (payload?.buruanSae || [])
+      (data?.buruanSae || [])
         .map(r => {
           const n = (r.nama || '').trim().toLowerCase();
           const a = (r.alamat || '').trim().toLowerCase();
@@ -449,18 +449,18 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
         })
         .filter(k => k !== '::::::')
     ).size;
-  }, [payload?.buruanSae]);
+  }, [data?.buruanSae]);
 
   const uniqueSppgCount = useMemo(() => {
-    return new Set((payload?.distribusi || []).map(r => (r.sppg_nama || '').trim().toLowerCase()).filter(Boolean)).size;
-  }, [payload?.distribusi]);
+    return new Set((data?.distribusi || []).map(r => (r.sppg_nama || '').trim().toLowerCase()).filter(Boolean)).size;
+  }, [data?.distribusi]);
 
   const counts = useMemo(() => ({
     distribusi: data.distribusi.length,
-    buruanSae: data.buruanSae.length,
+    buruanSae: uniqueBuruanCount,
     pasar: data.pasar.length,
     koperasi: data.koperasi.length,
-  }), [data]);
+  }), [data, uniqueBuruanCount]);
 
   const activeTabDef = TABS.find(t => t.id === activeTab);
   let cols = SIMPLE_COLS;
@@ -561,7 +561,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
             background: 'var(--bg-surface)', flexShrink: 0,
           }}>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi ({uniqueSppgCount} SPPG) · <strong>{uniqueBuruanCount}</strong> kelompok buruan SAE ({counts.buruanSae} komoditi) · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
+              Total: <strong style={{ color: 'var(--text-secondary)' }}>{counts.distribusi}</strong> distribusi ({uniqueSppgCount} SPPG) · <strong>{uniqueBuruanCount}</strong> kelompok Buruan SAE · <strong>{counts.pasar}</strong> pasar · <strong>{counts.koperasi}</strong> koperasi
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" onClick={onClose} disabled={importing} style={{

@@ -15,6 +15,7 @@ import {
   submitChecklist,
   uploadChecklistMedia,
 } from '../../api/sppgReport.api';
+import { getMediaUrl } from '../../api/apiClient';
 
 // 14 Indikator Bobot Resmi BGN
 const BGN_INDICATORS = [
@@ -819,19 +820,22 @@ export default function LaporanSPPGView() {
                         {/* Media Thumbnail */}
                         {r.photo_url ? (
                           <img
-                            src={r.photo_url}
+                            src={getMediaUrl(r.photo_url)}
                             alt={r.menu_name}
                             className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-white/10"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              const fallback = e.currentTarget.nextElementSibling;
+                              if (fallback) fallback.style.display = 'flex';
+                            }}
                           />
-                        ) : r.video_url ? (
-                          <div className="w-14 h-14 rounded-lg bg-black/40 flex items-center justify-center text-xl flex-shrink-0 border border-white/10">
-                            🎬
-                          </div>
-                        ) : (
-                          <div className="w-14 h-14 rounded-lg bg-blue-500/10 flex items-center justify-center text-xl flex-shrink-0 border border-blue-500/20">
-                            🍲
-                          </div>
-                        )}
+                        ) : null}
+                        <div
+                          style={{ display: r.photo_url ? 'none' : 'flex' }}
+                          className="w-14 h-14 rounded-lg bg-blue-500/10 items-center justify-center text-xl flex-shrink-0 border border-blue-500/20"
+                        >
+                          {r.video_url ? '🎬' : '🍲'}
+                        </div>
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">

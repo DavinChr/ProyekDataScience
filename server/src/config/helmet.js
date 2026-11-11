@@ -21,6 +21,7 @@ module.exports = helmet({
 
   // Izinkan pemuatan aset eksternal tanpa isolasi silang
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 
   // Aktifkan filter proteksi XSS pada browser lama
   xssFilter: true,

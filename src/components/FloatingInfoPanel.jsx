@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
+import { getMediaUrl } from '../api/apiClient';
 
 // Badge colours per category
 const CAT_COLOR = {
@@ -166,46 +167,64 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                 )}
 
                 {/* Status Kelayakan Operasional BGN (Transparansi Publik) */}
-                <div className="mt-3.5 p-3.5 rounded-2xl border transition-all"
-                  style={{
-                    background: 'rgba(16, 185, 129, 0.06)',
-                    borderColor: 'rgba(16, 185, 129, 0.25)',
-                  }}>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                      <svg className="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                      Kelayakan BGN
-                    </span>
-                    {sppgReport?.is_verified && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center gap-1">
-                        <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        Terverifikasi Satgas
-                      </span>
-                    )}
-                  </div>
+                {(() => {
+                  const hasChecklist = sppgReport?.total_score != null || (sppgReport?.fulfilled_count != null && sppgReport.fulfilled_count > 0);
+                  const isVerified = Boolean(sppgReport?.is_verified);
+                  const fulfilledCount = sppgReport?.fulfilled_count ?? 0;
+                  const totalIndicators = sppgReport?.total_indicators ?? (hasChecklist ? 14 : 0);
+                  const totalScore = sppgReport?.total_score != null ? Math.round(Number(sppgReport.total_score)) : 0;
 
-                  <p className="text-xs font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
-                    {sppgReport ? `${sppgReport.fulfilled_count || 14}/14 Indikator Terpenuhi` : '14/14 Indikator Terpenuhi'}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[11px] font-semibold text-emerald-400">
-                      Skor: {sppgReport?.total_score != null ? `${Number(sppgReport.total_score).toFixed(0)}%` : '96%'}
-                    </span>
-                    <span className="text-[10px] text-zinc-400">•</span>
-                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-                      {sppgReport?.recommendation || 'Layak Dilanjutkan'}
-                    </span>
-                  </div>
-                  {sppgReport?.verified_by && (
-                    <p className="text-[9px] mt-1.5 leading-tight" style={{ color: 'var(--text-muted)' }}>
-                      Auditor: {sppgReport.verified_by}
-                    </p>
-                  )}
-                </div>
+                  return (
+                    <div className="mt-3.5 p-3.5 rounded-2xl border transition-all"
+                      style={{
+                        background: isVerified ? 'rgba(16, 185, 129, 0.06)' : 'rgba(245, 158, 11, 0.06)',
+                        borderColor: isVerified ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.25)',
+                      }}>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${isVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
+                          <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                          </svg>
+                          Kelayakan BGN
+                        </span>
+                        {isVerified ? (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center gap-1">
+                            <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                            Terverifikasi Satgas
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                            Belum Diverifikasi
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
+                        {hasChecklist
+                          ? `${fulfilledCount}/${totalIndicators} Indikator Terpenuhi`
+                          : '0 / 0 Indikator Terpenuhi'}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`text-[11px] font-semibold ${isVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
+                          Skor: {totalScore}%
+                        </span>
+                        <span className="text-[10px] text-zinc-400">•</span>
+                        <span className="text-[10px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                          {isVerified
+                            ? (sppgReport?.recommendation || 'Layak Dilanjutkan')
+                            : (hasChecklist ? 'Menunggu Verifikasi Satgas' : 'Belum Ada Checklist')}
+                        </span>
+                      </div>
+                      {isVerified && sppgReport?.verified_by && (
+                        <p className="text-[9px] mt-1.5 leading-tight" style={{ color: 'var(--text-muted)' }}>
+                          Auditor: {sppgReport.verified_by}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Menu MBG Hari Ini (Laporan Live SPPG) */}
                 {sppgReport?.latest_menu_name ? (
@@ -229,20 +248,33 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                     {sppgReport.latest_video_url ? (
                       <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video">
                         <video
-                          src={sppgReport.latest_video_url}
+                          src={getMediaUrl(sppgReport.latest_video_url)}
                           controls
                           className="w-full h-full object-cover"
                           preload="metadata"
                         />
                       </div>
                     ) : sppgReport.latest_photo_url ? (
-                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/20">
+                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/20 relative group">
                         <img
-                          src={sppgReport.latest_photo_url}
+                          src={getMediaUrl(sppgReport.latest_photo_url)}
                           alt={sppgReport.latest_menu_name}
                           className="w-full h-full object-cover"
                           loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            const fallback = e.currentTarget.nextElementSibling;
+                            if (fallback) fallback.style.display = 'flex';
+                          }}
                         />
+                        <div
+                          style={{ display: 'none' }}
+                          className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400"
+                        >
+                          <span className="text-3xl mb-1.5">🍱</span>
+                          <span className="text-xs font-bold text-zinc-200 text-center">{sppgReport.latest_menu_name}</span>
+                          <span className="text-[10px] text-zinc-400 mt-0.5">Dokumentasi Menu MBG</span>
+                        </div>
                       </div>
                     ) : null}
 

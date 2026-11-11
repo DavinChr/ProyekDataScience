@@ -11,6 +11,24 @@ export const API_BASE = normalizedUrl
   ? (normalizedUrl.endsWith('/api') ? normalizedUrl : `${normalizedUrl}/api`)
   : '/api';
 
+/**
+ * Mengubah path media lokal (misal: /uploads/sppg/xxx.png) menjadi full URL
+ * jika aplikasi terhubung ke remote backend via VITE_API_URL.
+ * Menjamin berkas upload tetap dapat dimuat di semua deployment (Docker, Pages, dsb).
+ */
+export function getMediaUrl(path) {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:') || path.startsWith('blob:')) {
+    return path;
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (normalizedUrl) {
+    const origin = normalizedUrl.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+    return `${origin}${cleanPath}`;
+  }
+  return cleanPath;
+}
+
 export function getUserHeaders() {
   const headers = {
     'bypass-tunnel-reminder': 'true',
