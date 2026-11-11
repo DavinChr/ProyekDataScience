@@ -246,20 +246,20 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
 
                     {/* Video or Photo Preview */}
                     {sppgReport.latest_video_url ? (
-                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video">
+                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video flex items-center justify-center">
                         <video
                           src={getMediaUrl(sppgReport.latest_video_url)}
                           controls
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                           preload="metadata"
                         />
                       </div>
                     ) : sppgReport.latest_photo_url ? (
-                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/20 relative group">
+                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/40 relative group flex items-center justify-center">
                         <img
                           src={getMediaUrl(sppgReport.latest_photo_url)}
                           alt={sppgReport.latest_menu_name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                           loading="lazy"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';

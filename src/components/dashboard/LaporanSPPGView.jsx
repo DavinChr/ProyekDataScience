@@ -766,11 +766,11 @@ export default function LaporanSPPGView() {
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
                   />
                   {photoPreview && (
-                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-blue-500/30 bg-black/30 aspect-video max-h-48 group">
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-blue-500/30 bg-black/40 aspect-video max-h-48 group flex items-center justify-center">
                       <img
                         src={photoPreview}
                         alt="Preview Foto Menu"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5">
                         <span>📸</span>
@@ -803,11 +803,11 @@ export default function LaporanSPPGView() {
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer"
                   />
                   {videoPreview && (
-                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/40 aspect-video max-h-48 group">
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/40 aspect-video max-h-48 group flex items-center justify-center">
                       <video
                         src={videoPreview}
                         controls
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       <div className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5 pointer-events-none">
                         <span>🎬</span>
