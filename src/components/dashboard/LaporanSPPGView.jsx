@@ -237,8 +237,31 @@ export default function LaporanSPPGView() {
   const [distTime, setDistTime] = useState('08:00');
   const [notes, setNotes] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState(null);
   const [submittingReport, setSubmittingReport] = useState(false);
+
+  // Buat dan bersihkan URL preview saat pengguna memilih file foto/video
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photoFile);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
+
+  useEffect(() => {
+    if (!videoFile) {
+      setVideoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(videoFile);
+    setVideoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [videoFile]);
 
   // State Form Checklist BGN
   const [checklist, setChecklist] = useState({});
@@ -722,28 +745,76 @@ export default function LaporanSPPGView() {
 
                 {/* Upload Foto Menu */}
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Foto Menu Masakan (JPG/PNG/WEBP)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Foto Menu Masakan (JPG/PNG/WEBP)
+                    </label>
+                    {photoFile && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoFile(null)}
+                        className="text-[10px] text-red-400 hover:text-red-300 font-bold"
+                      >
+                        ✕ Batal Pilih Foto
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={(e) => setPhotoFile(e.target.files[0] || null)}
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
                   />
+                  {photoPreview && (
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-blue-500/30 bg-black/30 aspect-video max-h-48 group">
+                      <img
+                        src={photoPreview}
+                        alt="Preview Foto Menu"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5">
+                        <span>📸</span>
+                        <span>Pratinjau Foto ({((photoFile?.size || 0) / (1024 * 1024)).toFixed(2)} MB)</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Upload Video Alur/Masakan */}
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Video Dokumentasi Sajian / Pemorsian (MP4/WEBM/MOV)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Video Dokumentasi Sajian / Pemorsian (MP4/WEBM/MOV)
+                    </label>
+                    {videoFile && (
+                      <button
+                        type="button"
+                        onClick={() => setVideoFile(null)}
+                        className="text-[10px] text-red-400 hover:text-red-300 font-bold"
+                      >
+                        ✕ Batal Pilih Video
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="file"
                     accept="video/*"
                     onChange={(e) => setVideoFile(e.target.files[0] || null)}
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer"
                   />
+                  {videoPreview && (
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/40 aspect-video max-h-48 group">
+                      <video
+                        src={videoPreview}
+                        controls
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5 pointer-events-none">
+                        <span>🎬</span>
+                        <span>Pratinjau Video ({((videoFile?.size || 0) / (1024 * 1024)).toFixed(2)} MB)</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Catatan Tambahan */}
