@@ -47,7 +47,11 @@ app.use(generalLimiter);
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
 // Sajikan folder upload media (foto menu, video alur proses SPPG)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  next();
+}, express.static(path.join(__dirname, 'uploads')));
 
 /**
  * Middleware untuk mencatat waktu eksekusi dan metadata setiap HTTP request.
