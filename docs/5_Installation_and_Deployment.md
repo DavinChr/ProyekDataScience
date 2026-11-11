@@ -1,4 +1,4 @@
-# 5. Panduan Instalasi dan Deployment
+ l# 5. Panduan Instalasi dan Deployment
 
 Dokumen ini berisi panduan teknis langkah demi langkah untuk melakukan instalasi lokal di mesin pengembang, serta strategi untuk melakukan rilis aplikasi (Deployment) ke *production*.
 
