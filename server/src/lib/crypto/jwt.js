@@ -34,9 +34,29 @@ function verifyRefreshToken(token) {
   return jwt.verify(token, JWT_REFRESH_SECRET);
 }
 
+// Membuat token sesi MFA sementara (5 menit) khusus verifikasi challenge TOTP / Recovery Code
+function signMfaSessionToken(payload) {
+  return jwt.sign(
+    { id: payload.id, username: payload.username, purpose: 'mfa_challenge' },
+    JWT_SECRET,
+    { expiresIn: '5m' }
+  );
+}
+
+// Memvalidasi token sesi challenge MFA
+function verifyMfaSessionToken(token) {
+  const decoded = jwt.verify(token, JWT_SECRET);
+  if (decoded.purpose !== 'mfa_challenge') {
+    throw new Error('Tipe token tidak valid untuk autentikasi MFA');
+  }
+  return decoded;
+}
+
 module.exports = {
   signAccessToken,
   signRefreshToken,
   verifyAccessToken,
-  verifyRefreshToken
+  verifyRefreshToken,
+  signMfaSessionToken,
+  verifyMfaSessionToken,
 };

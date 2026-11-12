@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { changePasswordApi } from '../api/auth.api';
+import { changePasswordApi, mfaVerifyApi, mfaRecoverApi } from '../api/auth.api';
 
 // Icons
 const ShieldIcon = () => (
@@ -47,7 +47,7 @@ const EyeIcon = ({ show }) => (
 );
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, completeMfaLogin } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -64,6 +64,13 @@ export default function LoginPage() {
   const [userId, setUserId] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
+
+  // State untuk tantangan verifikasi dua langkah (MFA)
+  const [isMfaRequired, setIsMfaRequired] = useState(false);
+  const [mfaSessionToken, setMfaSessionToken] = useState(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
 
   // Tampilkan pesan jika redirect dari sesi expired
   const location = useLocation();
@@ -88,6 +95,10 @@ export default function LoginPage() {
         setSuccessMessage('Berhasil! Mengalihkan...');
         setShowSuccess(true);
         setTimeout(() => navigate('/admin'), 600);
+      } else if (result.mfaRequired) {
+        setIsMfaRequired(true);
+        setMfaSessionToken(result.mfaSessionToken);
+        setError('');
       } else if (result.first_login) {
         setIsFirstLogin(true);
         setUserId(result.user_id);
@@ -98,6 +109,48 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleMfaSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+    try {
+      let res;
+      if (useRecoveryCode) {
+        if (!recoveryCode.trim()) {
+          setError('Kode pemulihan harus diisi');
+          setIsLoading(false);
+          return;
+        }
+        res = await mfaRecoverApi(mfaSessionToken, recoveryCode.trim());
+      } else {
+        if (!mfaCode.trim() || mfaCode.trim().length !== 6) {
+          setError('Kode verifikasi harus 6 digit angka');
+          setIsLoading(false);
+          return;
+        }
+        res = await mfaVerifyApi(mfaSessionToken, mfaCode.trim());
+      }
+
+      completeMfaLogin(res);
+      setSuccessMessage('Verifikasi berhasil! Mengalihkan...');
+      setShowSuccess(true);
+      setTimeout(() => navigate('/admin'), 600);
+    } catch (err) {
+      setError(err.message || 'Verifikasi kode gagal');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCancelMfa = () => {
+    setIsMfaRequired(false);
+    setMfaSessionToken(null);
+    setMfaCode('');
+    setRecoveryCode('');
+    setUseRecoveryCode(false);
+    setError('');
   };
 
   const handleChangePassword = async (e) => {
@@ -324,6 +377,130 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+      ) : isMfaRequired ? (
+        <form onSubmit={handleMfaSubmit} className="space-y-4">
+          <div className="mb-4">
+            <p className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              Autentikasi Dua Faktor (2FA)
+            </p>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              {useRecoveryCode
+                ? 'Masukkan salah satu dari 8-karakter kode pemulihan (recovery code) cadangan Anda.'
+                : 'Buka aplikasi authenticator Anda (Google Authenticator, Microsoft Authenticator) dan masukkan 6 digit kode keamanan.'}
+            </p>
+          </div>
+
+          {useRecoveryCode ? (
+            <div>
+              <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black" style={{ color: 'var(--text-muted)' }}>
+                Kode Pemulihan (Recovery Code)
+              </label>
+              <input
+                type="text"
+                value={recoveryCode}
+                onChange={e => { setRecoveryCode(e.target.value); setError(''); }}
+                placeholder="misal: a1b2-c3d4"
+                autoFocus
+                className="w-full px-4 py-3 rounded-xl text-center font-mono tracking-widest text-base focus:outline-none transition-all uppercase"
+                style={{
+                  background: 'var(--bg-elevated)',
+                  border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
+                  color: 'var(--text-primary)',
+                }}
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black" style={{ color: 'var(--text-muted)' }}>
+                Kode Verifikasi 6 Digit
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                value={mfaCode}
+                onChange={e => { setMfaCode(e.target.value.replace(/\D/g, '')); setError(''); }}
+                placeholder="000000"
+                autoFocus
+                className="w-full px-4 py-3 rounded-xl text-center font-mono tracking-[0.4em] text-2xl font-bold focus:outline-none transition-all"
+                style={{
+                  background: 'var(--bg-elevated)',
+                  border: `1px solid ${error ? '#ef4444' : 'var(--border-subtle)'}`,
+                  color: 'var(--text-primary)',
+                }}
+              />
+            </div>
+          )}
+
+          {error && (
+            <div className="flex items-start gap-2 px-4 py-2.5 rounded-xl text-xs leading-relaxed"
+                 style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+              <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading || showSuccess}
+            className="w-full py-3.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden mt-1"
+            style={{
+              background: showSuccess
+                ? 'linear-gradient(135deg, #22c55e, #16a34a)'
+                : 'linear-gradient(135deg, var(--accent-blue), var(--accent-pastel))',
+              color: '#FFFFFF',
+              boxShadow: showSuccess
+                ? '0 8px 32px rgba(34,197,94,0.3)'
+                : '0 8px 32px rgba(7,30,73,0.25)',
+              opacity: isLoading ? 0.8 : 1,
+            }}
+          >
+            {isLoading ? (
+              <>
+                <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                <span>Memverifikasi...</span>
+              </>
+            ) : showSuccess ? (
+              <>
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{successMessage}</span>
+              </>
+            ) : (
+              <span>Verifikasi & Masuk</span>
+            )}
+          </button>
+
+          <div className="flex items-center justify-between pt-2 text-xs">
+            <button
+              type="button"
+              onClick={() => { setUseRecoveryCode(!useRecoveryCode); setError(''); }}
+              className="text-xs transition-colors hover:underline font-medium"
+              style={{ color: 'var(--accent-blue)' }}
+            >
+              {useRecoveryCode ? '← Gunakan Kode OTP' : 'Gunakan Kode Pemulihan'}
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelMfa}
+              className="text-xs transition-colors hover:underline"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Kembali ke Login
+            </button>
+          </div>
+        </form>
+
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               {/* Username */}

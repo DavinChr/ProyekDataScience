@@ -17,6 +17,10 @@ const apiKeyRoutes          = require('./apiKey.routes');
 const integrationDocsRoutes = require('./integrationDocs.routes');
 const integrationRoutes     = require('./integration.routes');
 const sppgReportRoutes      = require('./sppgReport.routes');
+const mfaRoutes = require('./mfa.routes');
+
+
+router.use('/auth/mfa', mfaRoutes);
 
 router.use('/auth',           authRoutes);
 router.use('/users',          userRoutes);

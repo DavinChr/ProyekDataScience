@@ -95,6 +95,10 @@ export function AuthProvider({ children }) {
         return { success: false, error: data.error || 'Login gagal. Periksa kembali username dan password.' };
       }
 
+      if (data.mfaRequired) {
+        return { success: false, mfaRequired: true, mfaSessionToken: data.mfaSessionToken };
+      }
+
       resetSessionGuard();
       localStorage.setItem('mbg_user', JSON.stringify(data.user));
       if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
@@ -118,9 +122,18 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Menyelesaikan login setelah challenge MFA berhasil
+  const completeMfaLogin = useCallback((data) => {
+    resetSessionGuard();
+    localStorage.setItem('mbg_user', JSON.stringify(data.user));
+    if (data.accessToken) localStorage.setItem('mbg_token', data.accessToken);
+    setUser(data.user);
+  }, []);
+
+
   return (
     <AuthContext.Provider value={{
-      isLoggedIn, user, login, logout,
+      isLoggedIn, user, login, logout, completeMfaLogin,
       can, permissions, isAdmin, isKepala, isGuest,
     }}>
       {children}

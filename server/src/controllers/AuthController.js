@@ -18,6 +18,14 @@ const login = handle(async (req, res) => {
     }
     return res.status(result.status).json({ error: result.error });
   }
+  // Jika akun memerlukan verifikasi MFA, kembalikan challenge token sesi tanpa menerbitkan JWT final
+  if (result.mfaRequired) {
+    return res.status(200).json({
+      mfaRequired: true,
+      mfaSessionToken: result.mfaSessionToken,
+    });
+  }
+
 
   // Simpan refresh token di HttpOnly Cookie agar aman dari pencurian via serangan XSS
   const isProduction = process.env.NODE_ENV === 'production';

@@ -44,7 +44,18 @@ async function login(username, password) {
     email:    row.email,
     role:     row.role_nama,
     sppgId:   sppgId || null,
+    mfaEnabled: Boolean(row.mfa_enabled),
   };
+
+  // Jika akun mengaktifkan MFA, terbitkan token sesi challenge
+  if (row.mfa_enabled) {
+    const { signMfaSessionToken } = require('../lib/crypto/jwt');
+    const mfaSessionToken = signMfaSessionToken({ id: user.id, username: user.username });
+    return {
+      mfaRequired: true,
+      mfaSessionToken,
+    };
+  }
 
   // Wajibkan ubah kata sandi jika akun masih berstatus login pertama kali
   if (row.is_first_login) {
@@ -129,6 +140,7 @@ async function refreshAccessToken(refreshToken) {
       email:    row.email,
       role:     row.role_nama,
       sppgId:   sppgId || null,
+      mfaEnabled: Boolean(row.mfa_enabled),
     };
 
     return { accessToken, refreshToken: newRefreshToken, user };
@@ -205,4 +217,4 @@ async function seedDevelopmentData() {
   }
 }
 
-module.exports = { login, changePassword, refreshAccessToken, logout, seedDevelopmentData };
+module.exports = { login, changePassword, refreshAccessToken, logout, seedDevelopmentData, verifyPassword };

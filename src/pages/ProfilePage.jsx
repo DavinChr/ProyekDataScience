@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { changePasswordApi } from '../api/auth.api';
+import MfaSettingsSection from '../components/MfaSettingsSection';
 
 const INPUT_STYLE = {
   background: 'var(--bg-elevated)',
@@ -46,6 +47,8 @@ export default function ProfilePage() {
   const [showOldPass, setShowOldPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
+
+
 
   // Menangani pengiriman formulir ganti kata sandi
   const handleChangePassword = async (e) => {
@@ -182,6 +185,10 @@ export default function ProfilePage() {
           </button>
         </form>
       </div>
+
+      {/* Pengaturan Autentikasi Dua Faktor (2FA / TOTP) */}
+      <MfaSettingsSection />
+
     </div>
   );
 }
