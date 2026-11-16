@@ -40,6 +40,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib disetel}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET wajib disetel}
       API_KEY_HMAC_SECRET: ${API_KEY_HMAC_SECRET:?API_KEY_HMAC_SECRET wajib disetel}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-d418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://mbg-bandung.pages.dev,http://localhost:5173,http://localhost:80}
       UPLOAD_PATH: uploads/
     volumes:
