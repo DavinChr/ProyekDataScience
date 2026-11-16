@@ -251,50 +251,65 @@ export default function SasaranLayananSection() {
 
                   {/* ── Header Belakang ── */}
                   <div className="relative z-10">
-                    <span
-                      className="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase mb-2"
-                      style={{
-                        backgroundColor: 'rgba(7, 30, 73, 0.05)',
-                        color: 'var(--color-brand-primary)',
-                        border: '1px solid rgba(7, 30, 73, 0.08)',
-                      }}
-                    >
-                      Informasi Portal
-                    </span>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span
+                        className="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase"
+                        style={{
+                          backgroundColor: 'rgba(7, 30, 73, 0.05)',
+                          color: 'var(--color-brand-primary)',
+                          border: '1px solid rgba(7, 30, 73, 0.08)',
+                        }}
+                      >
+                        Informasi Portal
+                      </span>
 
-                    <h4
-                      className="text-xl font-bold tracking-tight leading-snug mt-1"
+                      {/* Icon Balik Halus */}
+                      <span
+                        className="inline-flex items-center gap-1 text-[11px] font-medium opacity-60 hover:opacity-100 transition-opacity"
+                        style={{ color: 'var(--color-text-muted)' }}
+                        title="Kembali ke sisi depan"
+                        onClick={(e) => toggleFlip(card.id, e)}
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <h3
+                      className="text-xl sm:text-2xl font-bold tracking-tight leading-snug mt-1"
                       style={{ color: 'var(--color-text-primary)' }}
                     >
                       {card.title}
-                    </h4>
+                    </h3>
                   </div>
 
                   {/* ── Konten Detail & Kotak Sumber ── */}
                   <div className="relative z-10 my-auto py-2">
                     <div
-                      className="p-3 rounded-xl mb-3"
+                      className="p-3 rounded-2xl mb-3 flex flex-col justify-center min-h-[58px]"
                       style={{
                         backgroundColor: 'rgba(7, 30, 73, 0.04)',
                         border: '1px solid rgba(7, 30, 73, 0.08)',
                       }}
                     >
                       <p
-                        className="text-[11px] uppercase tracking-wider font-bold"
+                        className="text-[10px] uppercase tracking-wider font-bold"
                         style={{ color: 'var(--color-brand-primary)' }}
                       >
                         Sumber / Pengelola
                       </p>
                       <p
-                        className="text-xs font-semibold mt-0.5 leading-snug"
+                        className="text-xs sm:text-sm font-semibold mt-0.5 leading-snug line-clamp-1"
                         style={{ color: 'var(--color-text-primary)' }}
+                        title={card.sourceLabel}
                       >
                         {card.sourceLabel}
                       </p>
                     </div>
 
                     <p
-                      className="text-sm leading-relaxed"
+                      className="text-sm sm:text-base leading-relaxed font-normal"
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {card.backDescription}
@@ -304,7 +319,7 @@ export default function SasaranLayananSection() {
                   {/* ── Tombol CTA Berwibawa & Tidak Ngejreng ── */}
                   <div className="relative z-10 mt-auto">
                     <div
-                      className="w-full py-3 px-4 rounded-xl font-semibold text-sm text-center flex items-center justify-center gap-2 transition-all duration-200 shadow-sm"
+                      className="w-full py-3 px-4 rounded-2xl font-semibold text-sm text-center flex items-center justify-center gap-2 transition-all duration-200 shadow-sm"
                       style={{
                         backgroundColor: 'var(--color-brand-primary)',
                         color: '#FFFFFF',
