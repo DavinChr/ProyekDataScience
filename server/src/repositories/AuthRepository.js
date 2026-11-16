@@ -6,7 +6,7 @@ const pool = require('../database/connection');
 // Mengambil data user lengkap berdasarkan username (tidak termasuk akun yang dihapus)
 async function findUserByUsername(username) {
   const result = await pool.query(
-    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login, u.mfa_enabled,
             r.nama AS role_nama
      FROM users u
      LEFT JOIN roles r ON u.id_role = r.id_role
@@ -19,7 +19,7 @@ async function findUserByUsername(username) {
 // Mengambil data user lengkap berdasarkan email (tidak termasuk akun yang dihapus)
 async function findUserByEmail(email) {
   const result = await pool.query(
-    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login, u.mfa_enabled,
             r.nama AS role_nama
      FROM users u
      LEFT JOIN roles r ON u.id_role = r.id_role
@@ -128,7 +128,7 @@ async function isTokenBlacklisted(jti) {
 // Mengambil profil pengguna berdasarkan ID user (termasuk password untuk verifikasi kata sandi lama)
 async function findUserById(userId) {
   const result = await pool.query(
-    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login,
+    `SELECT u.id_user, u.username, u.email, u.password, u.isactive, u.is_first_login, u.mfa_enabled,
             r.nama AS role_nama
      FROM users u
      LEFT JOIN roles r ON u.id_role = r.id_role

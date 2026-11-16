@@ -3,13 +3,14 @@
 
 import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NotFound from "../pages/NotFound";
 
 export default function ProtectedRoute({ children, allowedRoles, requiredPermission }) {
   const { isLoggedIn, user, can } = useAuth();
 
-  // 1. Pengalihan jika belum login
+  // 1. Tampilkan 404 jika belum login (Cloaking / Stealth agar path login tidak bocor)
   if (!isLoggedIn) {
-    return <Navigate to="/dapur-admin" replace />;
+    return <NotFound />;
   }
 
   // 2. Pengecekan pembatasan role

@@ -14,7 +14,9 @@
     "test:apikeys": "node tests/integration/api_keys.test.js",
     "test:masterdata": "node tests/integration/master_data.test.js",
     "test:integration": "node tests/integration/integration_api.test.js",
-    "test": "npm run test:excel && npm run test:password-setup && npm run test:security:fase1 && npm run test:security:fase2_3",
+    "test": "npm run test:excel && npm run test:password-setup && npm run test:security:fase1 && npm run test:security:fase2_3 && npm run test:mfa",
+    "test:mfa": "node tests/unit/mfa.test.js",
+    "test:mfa:flow": "node tests/integration/mfa_flow.test.js",
     "test:security:fase1": "node tests/unit/security_fase1.test.js",
     "test:security:fase2_3": "node tests/unit/security_fase2_3.test.js"
   },
@@ -30,6 +32,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "pg": "^8.11.3",
+    "qrcode": "^1.5.4",
     "swagger-ui-dist": "^5.32.15",
     "uuid": "^14.0.1"
   },

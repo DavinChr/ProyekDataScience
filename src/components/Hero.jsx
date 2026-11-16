@@ -50,18 +50,18 @@ export default function Hero() {
       {/* ── Left: Copy ────────────────────────────────────────────── */}
       <div className="md:w-1/2 flex flex-col gap-6">
 
-        {/* Program badge — inline, not eyebrow */}
+        {/* Program badge — inline, quiet neutral */}
         <div
-          className="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-full text-sm font-semibold"
+          className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full text-xs font-semibold border"
           style={{
-            background: 'rgba(146,208,93,0.12)',
-            color: 'var(--color-brand-secondary)',
-            border: '1px solid rgba(146,208,93,0.25)',
+            background: 'var(--color-surface-muted)',
+            borderColor: 'var(--color-border-default)',
+            color: 'var(--color-text-secondary)',
           }}
         >
           <span
-            className="w-2 h-2 rounded-full animate-pulse"
-            style={{ background: 'var(--color-brand-secondary)' }}
+            className="w-2 h-2 rounded-full"
+            style={{ background: 'var(--color-status-success)' }}
             aria-hidden="true"
           />
           Program Aktif · Kota Bandung
@@ -136,16 +136,6 @@ export default function Hero() {
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
-        {/* Ambient glow — brand green */}
-        <div
-          className="absolute -inset-6 rounded-full transition-opacity duration-700"
-          style={{
-            background: 'radial-gradient(circle, rgba(146,208,93,0.08) 0%, transparent 70%)',
-            opacity: paused ? 1.4 : 1,
-          }}
-          aria-hidden="true"
-        />
-
         {/* Slideshow container — radius 40px per spec */}
         <div
           className="relative overflow-hidden"

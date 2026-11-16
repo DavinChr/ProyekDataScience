@@ -1,24 +1,32 @@
 // FloatingInfoPanel.jsx — Side Panel saat memilih marker di peta interaktif
 // Menampilkan detail alamat, kapasitas/beban porsi, penanggung jawab, status operasional, serta rute distribusi
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { getMediaUrl } from '../api/apiClient';
+import { IconFood, IconWarning, IconPlant, IconCamera, IconVideo, IconLightbulb, IconStore, IconBuilding } from './common/Icons';
 
-// Badge colours per category
+// Badge colours per category — quiet neutral pills with subtle indicator dots
 const CAT_COLOR = {
-  SPPG: { bg: 'bg-amber-500/20', text: 'text-amber-400', dot: 'bg-amber-400' },
-  Sekolah: { bg: 'bg-blue-500/20', text: 'text-blue-400', dot: 'bg-blue-400' },
-  BuruanSAE: { bg: 'bg-emerald-500/20', text: 'text-emerald-400', dot: 'bg-emerald-400' },
-  Pasar: { bg: 'bg-orange-500/20', text: 'text-orange-400', dot: 'bg-orange-400' },
-  Koperasi: { bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400' },
+  SPPG: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-amber-600' },
+  Sekolah: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-blue-600' },
+  BuruanSAE: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-emerald-600' },
+  Pasar: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-orange-600' },
+  Koperasi: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-red-600' },
 };
 
 // Status pill
 const StatusPill = ({ active }) => (
-  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${active ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'
-    }`}>
-    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`} />
+  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
+    style={{
+      background: 'var(--color-surface-muted)',
+      borderColor: 'var(--color-border-default)',
+      color: 'var(--color-text-secondary)',
+    }}>
+    <span
+      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+      style={{ background: active ? 'var(--color-status-success)' : 'var(--color-status-error)' }}
+    />
     {active ? 'Aktif' : 'Tidak Aktif'}
   </span>
 );
@@ -49,6 +57,7 @@ const icons = {
 export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
   const { selectedEntity, clearSelected, relationsData, metrikSPPG, sppgBebanMap, sppgSummaryMap } = useDataWarehouse();
   const panelRef = useRef(null);
+  const [fullscreenMedia, setFullscreenMedia] = useState(null); // { type: 'image' | 'video', url: string, title?: string }
 
   // Close on Escape
   useEffect(() => {
@@ -125,14 +134,16 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
             <StatusPill active={data.isActive !== false} />
           </div>
           {lineCount > 0 ? (
-            <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
-              style={{ background: 'rgba(52,211,153,0.18)', color: '#34D399', border: '1px solid rgba(52,211,153,0.35)' }}>
+            <div className="mt-2 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-medium border"
+              style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)', color: 'var(--color-text-secondary)' }}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 flex-shrink-0" />
               {lineCount} jalur distribusi aktif
             </div>
           ) : (isAdmin && (type === 'SPPG' || type === 'Sekolah')) ? (
-            <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
-              style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
-              ⚠️ Belum ada jalur distribusi
+            <div className="mt-2 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-medium border"
+              style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)', color: 'var(--color-status-error)' }}>
+              <IconWarning className="w-3 h-3 text-[var(--color-status-error)] flex-shrink-0" />
+              Belum ada jalur distribusi
             </div>
           ) : null}
         </div>
@@ -234,8 +245,8 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       borderColor: 'rgba(59, 130, 246, 0.22)',
                     }}>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
-                        🍲 Menu MBG Hari Ini
+                      <span className="text-[10px] font-bold text-blue-400 flex items-center gap-1.5">
+                        <IconFood className="w-3.5 h-3.5" /> Menu MBG Hari Ini
                       </span>
                       {sppgReport.latest_distribution_time && (
                         <span className="text-[10px] font-bold text-blue-300">
@@ -246,20 +257,40 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
 
                     {/* Video or Photo Preview */}
                     {sppgReport.latest_video_url ? (
-                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video">
+                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video flex items-center justify-center relative group">
                         <video
                           src={getMediaUrl(sppgReport.latest_video_url)}
                           controls
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                           preload="metadata"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setFullscreenMedia({
+                            type: 'video',
+                            url: getMediaUrl(sppgReport.latest_video_url),
+                            title: sppgReport.latest_menu_name || 'Dokumentasi Menu'
+                          })}
+                          className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-lg"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+                          <span>Perbesar</span>
+                        </button>
                       </div>
                     ) : sppgReport.latest_photo_url ? (
-                      <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/20 relative group">
+                      <div
+                        onClick={() => setFullscreenMedia({
+                          type: 'image',
+                          url: getMediaUrl(sppgReport.latest_photo_url),
+                          title: sppgReport.latest_menu_name || 'Dokumentasi Menu'
+                        })}
+                        className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/40 relative group flex items-center justify-center cursor-zoom-in hover:border-blue-400/50 transition-all"
+                        title="Klik untuk memperbesar gambar"
+                      >
                         <img
                           src={getMediaUrl(sppgReport.latest_photo_url)}
                           alt={sppgReport.latest_menu_name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
                           loading="lazy"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
@@ -271,9 +302,16 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                           style={{ display: 'none' }}
                           className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400"
                         >
-                          <span className="text-3xl mb-1.5">🍱</span>
+                          <IconFood className="w-8 h-8 mb-2 text-zinc-400" />
                           <span className="text-xs font-bold text-zinc-200 text-center">{sppgReport.latest_menu_name}</span>
                           <span className="text-[10px] text-zinc-400 mt-0.5">Dokumentasi Menu MBG</span>
+                        </div>
+                        {/* Hover Overlay Hint */}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                          <span className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xl">
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" /></svg>
+                            Klik untuk Mode Penuh
+                          </span>
                         </div>
                       </div>
                     ) : null}
@@ -367,9 +405,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                             <div className="flex flex-wrap gap-1.5">
                               {sec.items.map((k, ki) => (
                                 <span key={ki}
-                                  className="px-2 py-0.5 rounded-full text-[10px] font-semibold leading-snug"
-                                  style={{ background: 'rgba(16,185,129,0.13)', color: '#34d399', border: '1px solid rgba(16,185,129,0.3)' }}>
-                                  🌱 {k}
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-medium leading-snug flex items-center gap-1 border"
+                                  style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border-default)' }}>
+                                  <IconPlant className="w-2.5 h-2.5 text-emerald-600 flex-shrink-0" /> {k}
                                 </span>
                               ))}
                             </div>
@@ -381,9 +419,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       <div className="flex flex-wrap gap-1.5">
                         {komoditasList.map((k, ki) => (
                           <span key={ki}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold leading-snug"
-                            style={{ background: 'rgba(16,185,129,0.13)', color: '#34d399', border: '1px solid rgba(16,185,129,0.3)' }}>
-                            🌱 {k}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-medium leading-snug flex items-center gap-1 border"
+                            style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border-default)' }}>
+                            <IconPlant className="w-2.5 h-2.5 text-emerald-600 flex-shrink-0" /> {k}
                           </span>
                         ))}
                       </div>
@@ -391,9 +429,11 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                   </div>
                 )}
 
-                {/* Program info footer */}
-                <div className="mt-3 p-3 rounded-xl" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
-                  <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: '#10b981' }}>🌿 Program Buruan SAE</p>
+                {/* Program info footer — neutral card */}
+                <div className="mt-3 p-3 rounded-xl border" style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)' }}>
+                  <p className="text-[11px] font-semibold mb-0.5 flex items-center gap-1" style={{ color: 'var(--color-text-primary)' }}>
+                    <IconPlant className="w-3.5 h-3.5 text-emerald-600" /> Program Buruan SAE
+                  </p>
                   <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     Kebun pangan perkotaan berbasis komunitas yang menghasilkan produk pertanian langsung dari lingkungan permukiman.
                   </p>
@@ -426,9 +466,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                     : 'Belum diatur'
                 }
               />
-              <div className="mt-2 p-3 rounded-xl" style={{ background: type === 'Pasar' ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${type === 'Pasar' ? 'rgba(249,115,22,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
-                <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: type === 'Pasar' ? '#f97316' : '#ef4444' }}>
-                  {type === 'Pasar' ? '🧺 Pasar' : '🏢 Koperasi Merah Putih'}
+              <div className="mt-2 p-3 rounded-xl border" style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)' }}>
+                <p className="text-[11px] font-semibold mb-0.5 flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
+                  {type === 'Pasar' ? <><IconStore className="w-3.5 h-3.5 text-amber-600" /> Pasar Tradisional</> : <><IconBuilding className="w-3.5 h-3.5 text-blue-600" /> Koperasi Merah Putih</>}
                 </p>
                 <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {type === 'Pasar' ? 'Pusat distribusi bahan pangan lokal.' : 'Mendukung penyediaan bahan baku bergizi bagi SPPG.'}
@@ -477,6 +517,58 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
           </button>
         </div>
       </div>
+
+      {/* Lightbox / Modal Overview Besar Foto & Video */}
+      {fullscreenMedia && (
+        <div
+          className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={() => setFullscreenMedia(null)}
+        >
+          {/* Top Bar Modal */}
+          <div
+            className="w-full max-w-4xl flex items-center justify-between pb-3 mb-2 border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 text-white">
+              <span className="text-sm">{fullscreenMedia.type === 'video' ? <IconVideo className="w-4 h-4 text-white" /> : <IconCamera className="w-4 h-4 text-white" />}</span>
+              <span className="text-sm font-bold truncate max-w-md">{fullscreenMedia.title}</span>
+            </div>
+            <button
+              onClick={() => setFullscreenMedia(null)}
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+              title="Tutup (Esc)"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          {/* Media Container */}
+          <div
+            className="relative max-w-4xl w-full max-h-[80vh] flex items-center justify-center overflow-hidden rounded-2xl bg-black/60 border border-white/10 shadow-2xl p-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {fullscreenMedia.type === 'video' ? (
+              <video
+                src={fullscreenMedia.url}
+                controls
+                autoPlay
+                className="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-xl"
+              />
+            ) : (
+              <img
+                src={fullscreenMedia.url}
+                alt={fullscreenMedia.title || 'Foto Menu'}
+                className="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-xl select-none"
+              />
+            )}
+          </div>
+
+          <p className="text-[11px] text-zinc-400 mt-3 flex items-center gap-1.5 select-none">
+            <IconLightbulb className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Klik area luar atau tombol silang untuk menutup</span>
+          </p>
+        </div>
+      )}
     </>
   );
 }

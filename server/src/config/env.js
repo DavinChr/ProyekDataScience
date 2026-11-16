@@ -2,13 +2,13 @@
 
 require('dotenv').config();
 
-// Daftar environment variable rahasia yang wajib terdefinisi untuk token JWT
-const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
+// Daftar environment variable rahasia yang wajib terdefinisi untuk token JWT dan enkripsi MFA
+const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'MFA_ENCRYPTION_KEY'];
 const isProd = process.env.NODE_ENV === 'production';
 
 REQUIRED_ENVS.forEach((env) => {
   const val = process.env[env];
-  if (!val || val === 'fallback_secret' || val === 'fallback_refresh_secret') {
+  if (!val || val === 'fallback_secret' || val === 'fallback_refresh_secret' || val === 'fallback_mfa_encryption_key_32_bytes_hex') {
     if (isProd) {
       throw new Error(`[FATAL SECURITY] Environment variable ${env} wajib diisi dengan nilai yang kuat dan aman di mode production!`);
     } else {
@@ -29,6 +29,9 @@ module.exports = {
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret',
   JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+
+  // Kunci enkripsi simetris AES-256-GCM untuk secret TOTP / MFA (32 bytes = 64 karakter hex)
+  MFA_ENCRYPTION_KEY: process.env.MFA_ENCRYPTION_KEY || 'd418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154',
 
   // Daftar domain frontend yang diizinkan melakukan request lintas domain (CORS)
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS 

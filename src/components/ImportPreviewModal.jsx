@@ -50,10 +50,10 @@ const SIMPLE_COLS = [
 ];
 
 const TABS = [
-  { id: 'distribusi', label: 'Distribusi', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.12)' },
-  { id: 'buruanSae', label: 'Buruan SAE', color: '#10B981', bgColor: 'rgba(16,185,129,0.12)' },
-  { id: 'pasar', label: 'Pasar', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.12)' },
-  { id: 'koperasi', label: 'Koperasi', color: '#8B5CF6', bgColor: 'rgba(139,92,246,0.12)' },
+  { id: 'distribusi', label: 'Distribusi', color: '#2563EB', bgColor: 'rgba(37,99,235,0.08)' },
+  { id: 'buruanSae', label: 'Buruan SAE', color: '#15803D', bgColor: 'rgba(21,128,61,0.08)' },
+  { id: 'pasar', label: 'Pasar', color: '#D97706', bgColor: 'rgba(217,119,6,0.08)' },
+  { id: 'koperasi', label: 'Koperasi', color: '#4F46E5', bgColor: 'rgba(79,70,229,0.08)' },
 ];
 
 // Editable cell component
@@ -203,35 +203,31 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
           {isDistrib && (
             <tr>
               <th colSpan={sppgCols.length + 1} style={{ padding: '4px 8px', background: 'rgba(59,130,246,0.8)', color: '#fff', fontSize: 10, fontWeight: 700, textAlign: 'center', border: '1px solid rgba(255,255,255,0.2)' }}>
-                📦 Data SPPG / Dapur
+                Data SPPG / Dapur
               </th>
               <th colSpan={sasaranCols.length} style={{ padding: '4px 8px', background: 'rgba(16,185,129,0.8)', color: '#fff', fontSize: 10, fontWeight: 700, textAlign: 'center', border: '1px solid rgba(255,255,255,0.2)' }}>
-                🏫 Data Sekolah / Sasaran
+                Data Sekolah / Sasaran
               </th>
             </tr>
           )}
           {isBuruan && (
             <tr>
               <th colSpan={masterCols.length + 1} style={{ padding: '4px 8px', background: 'rgba(59,130,246,0.8)', color: '#fff', fontSize: 10, fontWeight: 700, textAlign: 'center', border: '1px solid rgba(255,255,255,0.2)' }}>
-                🌱 Data Kelompok
+                Data Kelompok
               </th>
               <th colSpan={slaveCols.length} style={{ padding: '4px 8px', background: 'rgba(16,185,129,0.8)', color: '#fff', fontSize: 10, fontWeight: 700, textAlign: 'center', border: '1px solid rgba(255,255,255,0.2)' }}>
-                🥕 Data Komoditi
+                Data Komoditi
               </th>
             </tr>
           )}
           <tr>
             <th style={{ padding: '3px 6px', fontSize: 9, background: 'var(--bg-elevated)', color: 'var(--text-muted)', width: 40, textAlign: 'center', border: '1px solid var(--border-subtle)' }}>#</th>
             {cols.map(col => {
-              let bg = 'var(--bg-elevated)';
-              let color = tabColor;
-              if (col.group === 'sppg' || col.group === 'master') { bg = 'rgba(59,130,246,0.08)'; color = '#3B82F6'; }
-              if (col.group === 'sasaran' || col.group === 'slave') { bg = 'rgba(16,185,129,0.08)'; color = '#10B981'; }
               return (
                 <th key={col.key} style={{
-                  padding: '4px 8px', minWidth: col.width, textAlign: 'left', fontWeight: 700,
-                  fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.05em',
-                  background: bg, color: color,
+                  padding: '4px 8px', minWidth: col.width, textAlign: 'left', fontWeight: 600,
+                  fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.05em',
+                  background: 'var(--bg-elevated)', color: 'var(--text-muted)',
                   border: '1px solid var(--border-subtle)', whiteSpace: 'nowrap',
                 }}>
                   {col.label}
@@ -302,7 +298,7 @@ function DataTable({ rows, cols, tabId, tabColor, page = 0, onPageChange, onUpda
                               whiteSpace: 'nowrap'
                             }}
                           >
-                            ⚠️ Duplikat
+                            Duplikat
                           </span>
                         )}
                       </div>
@@ -499,7 +495,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
           <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <div>
               <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>
-                📋 Preview Data Import
+                Preview Data Import
               </h2>
               <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
                 Periksa dan edit data sebelum disimpan ke database. Klik sel untuk mengedit.
@@ -511,7 +507,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
           {warnings?.length > 0 && (
             <div style={{ padding: '10px 24px', background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)', flexShrink: 0, maxHeight: '110px', overflowY: 'auto' }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#B45309', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>⚠️ Peringatan Validasi & Duplikasi Data:</span>
+                <span>Peringatan Validasi & Duplikasi Data:</span>
               </div>
               {warnings.map((w, i) => (
                 <p key={i} style={{ margin: '2px 0', fontSize: 10.5, color: '#92400E', lineHeight: 1.4 }}>• {w}</p>
@@ -584,7 +580,7 @@ export default function ImportPreviewModal({ payload, warnings, onConfirm, onClo
                     <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" opacity="0.75" />
                   </svg>
                 )}
-                {importing ? 'Mengimpor...' : '✅ Import ke Database'}
+                {importing ? 'Mengimpor...' : 'Import ke Database'}
               </button>
             </div>
           </div>

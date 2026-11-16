@@ -4,18 +4,19 @@
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { KATEGORI_KOMODITAS } from '../utils/komoditasKategori';
+import { IconPlant, IconMapPin, IconCheck, IconMap, IconSearch, IconRefresh } from '../components/common/Icons';
 
-//  Status badge colors
+// Status badge colors — toned-down semantic palette
 function getStatusBadge(keterangan) {
   const k = (keterangan || '').toUpperCase().trim();
   if (k === 'LENGKAP') {
-    return { label: 'LENGKAP', bg: 'rgba(34,197,94,0.15)', text: '#22c55e', border: 'rgba(34,197,94,0.35)' };
+    return { label: 'Lengkap', bg: 'rgba(21,128,61,0.08)', text: 'var(--color-status-success)', border: 'rgba(21,128,61,0.25)' };
   } else if (k.includes('TITIK KOORDINAT')) {
-    return { label: 'Koordinat Belum', bg: 'rgba(96,165,250,0.15)', text: '#60A5FA', border: 'rgba(96,165,250,0.35)' };
+    return { label: 'Koordinat Belum', bg: 'rgba(37,99,235,0.08)', text: '#2563EB', border: 'rgba(37,99,235,0.25)' };
   } else if (k.includes('KOMODITAS')) {
-    return { label: 'Komoditas Belum', bg: 'rgba(245,158,11,0.15)', text: '#F59E0B', border: 'rgba(245,158,11,0.35)' };
+    return { label: 'Komoditas Belum', bg: 'rgba(180,83,9,0.08)', text: 'var(--color-status-warning)', border: 'rgba(180,83,9,0.25)' };
   } else {
-    return { label: 'Belum Lengkap', bg: 'rgba(239,68,68,0.12)', text: '#ef4444', border: 'rgba(239,68,68,0.3)' };
+    return { label: 'Belum Lengkap', bg: 'rgba(153,27,27,0.08)', text: 'var(--color-status-error)', border: 'rgba(153,27,27,0.25)' };
   }
 }
 
@@ -147,35 +148,34 @@ export default function BuruanSaePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Stats */}
+      {/* Header Stats — quiet metrics with primary text and subtle indicator icons */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Kelompok', value: stats.totalKelompok, color: '#22c55e', icon: '🌿' },
-          { label: 'Kecamatan', value: stats.totalKecamatan, color: '#60A5FA', icon: '📍' },
-          { label: 'Data Lengkap', value: stats.lengkap, color: '#34D399', icon: '✅' },
-          { label: 'Ada Koordinat', value: stats.hasKoordinat, color: '#F59E0B', icon: '🗺️' },
-        ].map(({ label, value, color, icon }) => (
-          <div key={label} className="glass-card rounded-2xl p-5">
-            <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1.5"
+          { label: 'Total Kelompok', value: stats.totalKelompok, dotColor: 'var(--color-brand-secondary)', icon: <IconPlant className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> },
+          { label: 'Kecamatan', value: stats.totalKecamatan, dotColor: '#2563EB', icon: <IconMapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> },
+          { label: 'Data Lengkap', value: stats.lengkap, dotColor: 'var(--color-status-success)', icon: <IconCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> },
+          { label: 'Ada Koordinat', value: stats.hasKoordinat, dotColor: 'var(--color-brand-accent)', icon: <IconMap className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" /> },
+        ].map(({ label, value, icon }) => (
+          <div key={label} className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)]">
+            <p className="text-[11px] font-medium mb-1.5 flex items-center gap-1.5"
               style={{ color: 'var(--text-muted)' }}>
               <span>{icon}</span>{label}
             </p>
-            <p className="text-2xl font-bold" style={{ color }}>{value?.toLocaleString('id-ID')}</p>
+            <p className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{value?.toLocaleString('id-ID')}</p>
           </div>
         ))}
       </div>
 
       {/* Kategori & Subkategori Filter */}
-      <div className="glass-card rounded-2xl p-5"
-        style={{ border: '1px solid rgba(34,197,94,0.25)' }}>
+      <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-base">🌱</span>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: '#22c55e' }}>
+          <IconPlant className="w-4 h-4 text-emerald-600" />
+          <p className="text-[12px] font-bold" style={{ color: 'var(--text-primary)' }}>
             Filter Komoditas
           </p>
           {selectedSubs.length > 0 && (
-            <span className="ml-auto text-[10px] px-2.5 py-0.5 rounded-full font-bold"
-              style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
+            <span className="ml-auto text-[10px] px-2.5 py-0.5 rounded-full font-medium border"
+              style={{ background: 'var(--color-surface-muted)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}>
               {selectedSubs.length} filter aktif · {filtered.length} kelompok
             </span>
           )}
@@ -195,10 +195,9 @@ export default function BuruanSaePage() {
                 onClick={() => setExpandedKategori(isExpanded ? null : kat.nama)}
                 className="px-3 py-1 rounded-full text-[11px] font-semibold transition-all"
                 style={{
-                  background: isExpanded ? '#22c55e' : hasActiveSubs ? 'rgba(34,197,94,0.2)' : 'rgba(34,197,94,0.08)',
-                  color: isExpanded ? '#fff' : '#22c55e',
-                  border: `1px solid ${isExpanded ? '#22c55e' : hasActiveSubs ? 'rgba(34,197,94,0.5)' : 'rgba(34,197,94,0.25)'}`,
-                  transform: isExpanded ? 'scale(1.05)' : 'scale(1)',
+                  background: isExpanded ? 'var(--color-brand-primary)' : hasActiveSubs ? 'rgba(21, 128, 61, 0.12)' : 'var(--color-surface-muted)',
+                  color: isExpanded ? '#fff' : hasActiveSubs ? 'var(--color-brand-secondary)' : 'var(--color-text-secondary)',
+                  border: `1px solid ${isExpanded ? 'var(--color-brand-primary)' : hasActiveSubs ? 'rgba(21, 128, 61, 0.35)' : 'var(--color-border-default)'}`,
                 }}
               >
                 {kat.nama} {isExpanded ? '▾' : '▸'}
@@ -220,7 +219,7 @@ export default function BuruanSaePage() {
           const allKeys = kat.subkategori.map(s => `${kat.nama}::${s.nama}`);
           const allSelected = allKeys.every(k => selectedSubs.find(s => `${s.kategori}::${s.subNama}` === k));
           return (
-            <div className="mt-2 p-3 rounded-xl" style={{ background: 'rgba(34,197,94,0.04)', border: '1px solid rgba(34,197,94,0.15)' }}>
+            <div className="mt-2 p-3 rounded-xl border" style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)' }}>
               <div className="flex items-center gap-2 mb-2">
                 <p className="text-[9px] uppercase tracking-widest font-black" style={{ color: 'var(--text-muted)' }}>
                   Subkategori — {kat.nama}
@@ -241,10 +240,9 @@ export default function BuruanSaePage() {
                       onClick={() => toggleSub(kat.nama, sub)}
                       className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-all"
                       style={{
-                        background: isActive ? '#22c55e' : 'rgba(34,197,94,0.08)',
-                        color: isActive ? '#fff' : '#22c55e',
-                        border: `1px solid ${isActive ? '#22c55e' : 'rgba(34,197,94,0.25)'}`,
-                        transform: isActive ? 'scale(1.05)' : 'scale(1)',
+                        background: isActive ? 'var(--color-brand-primary)' : 'var(--color-surface-base)',
+                        color: isActive ? '#fff' : 'var(--color-text-secondary)',
+                        border: `1px solid ${isActive ? 'var(--color-brand-primary)' : 'var(--color-border-default)'}`,
                       }}
                     >
                       {sub.nama}
@@ -259,11 +257,11 @@ export default function BuruanSaePage() {
         {/* Active filter tags */}
         {selectedSubs.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1 items-center">
-            <span className="text-[9px] font-black uppercase tracking-widest mr-1" style={{ color: 'var(--text-muted)' }}>Aktif:</span>
+            <span className="text-[10px] font-semibold mr-1" style={{ color: 'var(--text-muted)' }}>Aktif:</span>
             {selectedSubs.map(s => (
               <span key={`${s.kategori}::${s.subNama}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold"
-                style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium border"
+                style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-primary)', borderColor: 'var(--color-border-default)' }}>
                 {s.subNama}
                 <button onClick={() => toggleSub(s.kategori, { nama: s.subNama, keywords: s.keywords })}
                   className="hover:opacity-70" style={{ lineHeight: 1 }}>✕</button>
@@ -368,7 +366,9 @@ export default function BuruanSaePage() {
                 <tr>
                   <td colSpan={10} className="py-14 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
                     <div className="flex flex-col items-center gap-3">
-                      <span className="text-5xl">{selectedSubs.length > 0 ? '🔍' : '🌿'}</span>
+                      <div className="w-12 h-12 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] flex items-center justify-center">
+                        {selectedSubs.length > 0 ? <IconSearch className="w-6 h-6" /> : <IconPlant className="w-6 h-6" />}
+                      </div>
                       <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
                         {selectedSubs.length > 0
                           ? `Tidak ada kelompok yang menghasilkan komoditas terpilih`
@@ -380,9 +380,10 @@ export default function BuruanSaePage() {
                       {hasAnyFilter && (
                         <button
                           onClick={() => { setSearch(''); setFilterKec(''); setFilterStatus(''); setSelectedSubs([]); setExpandedKategori(null); setPage(0); }}
-                          className="mt-2 px-5 py-2 rounded-xl text-xs font-bold transition-all"
-                          style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#22c55e' }}>
-                          🔄 Reset Semua Filter
+                          className="mt-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border"
+                          style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)', color: 'var(--color-text-secondary)' }}>
+                          <IconRefresh className="w-3.5 h-3.5" />
+                          <span>Reset Semua Filter</span>
                         </button>
                       )}
                     </div>
@@ -441,16 +442,16 @@ export default function BuruanSaePage() {
                             </>
                           )}
 
-                          <p className="font-bold text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1" style={{ color: '#16a34a' }}>
-                            <span>🌿</span> Komoditas Utama
+                          <p className="font-bold text-[10px] uppercase tracking-wider mb-2 flex items-center gap-1.5" style={{ color: '#16a34a' }}>
+                            <IconPlant className="w-3.5 h-3.5" /> Komoditas Utama
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {d.komoditas.replace(/(sayuran|buah|tanaman|hasil|lainnya)\s*[:\-]/gi, '').split(/[,/\n]|\s+dan\s+|\s+&\s+/i).map((k, idx) => {
                               const tk = k.trim();
                               if (!tk) return null;
                               return (
-                                <span key={idx} className="px-2 py-1 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap"
-                                  style={{ background: 'rgba(34,197,94,0.15)', color: '#14532d', border: '1px solid rgba(34,197,94,0.2)' }}>
+                                <span key={idx} className="px-2 py-0.5 rounded-md text-[10px] font-medium whitespace-nowrap border"
+                                  style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-primary)', borderColor: 'var(--color-border-default)' }}>
                                   {tk}
                                 </span>
                               );

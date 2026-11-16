@@ -20,6 +20,16 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Rate limiter ketat untuk endpoint Multi-Factor Authentication / OTP (5 request / 5 menit per IP)
+const mfaLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  message: { error: 'Terlalu banyak percobaan kode verifikasi. Tunggu 5 menit sebelum mencoba kembali.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+
 // Rate limiter terdedikasi untuk External Integration API (default 60 request / 15 menit per IP)
 const integrationLimiter = rateLimit({
   windowMs: parseInt(process.env.INTEGRATION_RATE_LIMIT_WINDOW_MS, 10) || 15 * 60 * 1000,
@@ -85,6 +95,7 @@ const importConcurrencyGuard = (req, res, next) => {
 module.exports = {
   generalLimiter,
   authLimiter,
+  mfaLimiter,
   integrationLimiter,
   docsLimiter,
   importLimiter,

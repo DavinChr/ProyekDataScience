@@ -146,7 +146,7 @@ function KPICard({ card, value, isVisible }) {
       {/* Metric value */}
       <p
         className="text-display font-bold tabular-nums"
-        style={{ color: `var(${card.accentVar})` }}
+        style={{ color: 'var(--color-text-primary)' }}
         aria-label={`${card.label}: ${typeof value === 'number' ? value.toLocaleString('id-ID') : value}`}
       >
         <AnimatedNumber target={value} isVisible={isVisible} />

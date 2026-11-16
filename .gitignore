@@ -1,4 +1,5 @@
-# Logs
+# Local tools & cloned repositories
+unslop/
 logs
 *.log
 npm-debug.log*

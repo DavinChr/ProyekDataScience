@@ -25,6 +25,7 @@ import AnalisisPage from './AnalisisPage';
 import UserManagementPage from './UserManagementPage';
 import ApiKeysPage from './ApiKeysPage';
 import LaporanSPPGView from '../components/dashboard/LaporanSPPGView';
+import { IconLightbulb, IconWarning, IconPlant, IconLock, IconAlert, IconSearch } from '../components/common/Icons';
 
 const TT = {
   contentStyle: { background: 'var(--bg-surface, #FFFFFF)', border: '1px solid var(--border-subtle)', borderRadius: 12, fontSize: 11, color: 'var(--text-primary)' },
@@ -1495,9 +1496,9 @@ export default function AdminDashboard() {
     const totalDapur = overloadCount + optimalCount + underloadCount;
 
     const pieData = [
-      { name: 'Overload (>2.000)', count: overloadCount, value: overloadCount, fill: '#EF4444', pct: totalDapur ? ((overloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Dapur berisiko tinggi keterlambatan' },
-      { name: 'Optimal (1.000-2.000)', count: optimalCount, value: optimalCount, fill: '#10B981', pct: totalDapur ? ((optimalCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Kapasitas produksi ideal' },
-      { name: 'Underload (<1.000)', count: underloadCount, value: underloadCount, fill: '#F59E0B', pct: totalDapur ? ((underloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Siap menampung redistribusi' },
+      { name: 'Overload (>2.000)', count: overloadCount, value: overloadCount, fill: '#E5484D', pct: totalDapur ? ((overloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Dapur berisiko tinggi keterlambatan' },
+      { name: 'Optimal (1.000-2.000)', count: optimalCount, value: optimalCount, fill: '#4CC38A', pct: totalDapur ? ((optimalCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Kapasitas produksi ideal' },
+      { name: 'Underload (<1.000)', count: underloadCount, value: underloadCount, fill: '#E5A83B', pct: totalDapur ? ((underloadCount / totalDapur) * 100).toFixed(1) : '0.0', desc: 'Siap menampung redistribusi' },
     ];
 
     return { pieData, overloadCount, optimalCount, underloadCount, totalDapur, totalDilayani };
@@ -1741,8 +1742,9 @@ export default function AdminDashboard() {
                         ))}
                       </div>
                     </div>
-                    <p className="text-xs p-2.5 rounded-xl border border-blue-500/20 bg-blue-500/5 text-[var(--text-secondary)] leading-relaxed">
-                      💡 <strong>Rekomendasi Spasial:</strong> Terdapat <strong>{kapasitasAnalysis.underloadCount} dapur underload</strong> yang memiliki kapasitas idle untuk menyerap limpahan porsi dari <strong>{kapasitasAnalysis.overloadCount} dapur overload</strong> tanpa memerlukan pembangunan dapur baru.
+                    <p className="text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2">
+                      <IconLightbulb className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                      <span><strong>Rekomendasi Spasial:</strong> Terdapat <strong>{kapasitasAnalysis.underloadCount} dapur underload</strong> yang memiliki kapasitas idle untuk menyerap limpahan porsi dari <strong>{kapasitasAnalysis.overloadCount} dapur overload</strong> tanpa memerlukan pembangunan dapur baru.</span>
                     </p>
                   </div>
                 )}
@@ -1774,14 +1776,15 @@ export default function AdminDashboard() {
                           />
                           <Bar dataKey="rasio" radius={[6, 6, 0, 0]} name="Rasio Sekolah/SPPG">
                             {blankSpotAnalysis.topBlankSpots.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.dapur === 0 || entry.rasio >= 10 ? '#EF4444' : entry.rasio >= 7 ? '#F59E0B' : '#3B82F6'} />
+                              <Cell key={`cell-${index}`} fill={entry.dapur === 0 || entry.rasio >= 10 ? '#DC2626' : entry.rasio >= 7 ? '#D97706' : '#2563EB'} />
                             ))}
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                    <p className="text-xs p-2.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-[var(--text-secondary)] leading-relaxed">
-                      ⚠️ <strong>Prioritas Pengadaan:</strong> Kecamatan <strong>{blankSpotAnalysis.topBlankSpots[0]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[0]?.rasio} sek/SPPG) dan <strong>{blankSpotAnalysis.topBlankSpots[1]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[1]?.rasio} sek/SPPG) membutuhkan prioritas penambahan dapur SPPG.
+                    <p className="text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2">
+                      <IconWarning className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                      <span><strong>Prioritas Pengadaan:</strong> Kecamatan <strong>{blankSpotAnalysis.topBlankSpots[0]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[0]?.rasio} sek/SPPG) dan <strong>{blankSpotAnalysis.topBlankSpots[1]?.kecamatan}</strong> ({blankSpotAnalysis.topBlankSpots[1]?.rasio} sek/SPPG) membutuhkan prioritas penambahan dapur SPPG.</span>
                     </p>
                   </div>
                 )}
@@ -1790,13 +1793,13 @@ export default function AdminDashboard() {
                 {analisisTab === 'pangan' && (
                   <div className="space-y-3">
                     {/* Legend badges */}
-                    <div className="flex items-center gap-4 text-xs font-semibold pt-1">
-                      <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] inline-block"></span>
+                    <div className="flex items-center gap-4 text-xs font-medium pt-1 text-[var(--text-secondary)]">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#15803D] inline-block"></span>
                         Buruan SAE (Kebun Pangan)
                       </span>
-                      <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] inline-block"></span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#9A6A23] inline-block"></span>
                         Pasar Tradisional
                       </span>
                     </div>
@@ -1812,9 +1815,9 @@ export default function AdminDashboard() {
                                 const d = payload[0].payload;
                                 return (
                                   <div className="glass-card p-3 rounded-xl text-xs border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg">
-                                    <p className="font-bold text-emerald-500 mb-1">{d.kecamatan}</p>
-                                    <p className="text-[var(--text-primary)]">Buruan SAE (Kebun): <strong>{d.buruan}</strong> titik</p>
-                                    <p className="text-[var(--text-primary)]">Pasar Tradisional: <strong>{d.pasar}</strong> unit</p>
+                                    <p className="font-semibold text-[var(--text-primary)] mb-1">{d.kecamatan}</p>
+                                    <p className="text-[var(--text-secondary)]">Buruan SAE (Kebun): <strong className="text-[var(--text-primary)]">{d.buruan}</strong> titik</p>
+                                    <p className="text-[var(--text-secondary)]">Pasar Tradisional: <strong className="text-[var(--text-primary)]">{d.pasar}</strong> unit</p>
                                     <p className="text-[var(--text-muted)] mt-1">Total Ekosistem: {d.total} sentra pangan</p>
                                   </div>
                                 );
@@ -1822,13 +1825,14 @@ export default function AdminDashboard() {
                               return null;
                             }}
                           />
-                          <Bar dataKey="buruan" stackId="a" fill="#10B981" name="Buruan SAE" radius={[0, 0, 0, 0]} />
-                          <Bar dataKey="pasar" stackId="a" fill="#F59E0B" name="Pasar Tradisional" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="buruan" stackId="a" fill="#15803D" name="Buruan SAE" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="pasar" stackId="a" fill="#9A6A23" name="Pasar Tradisional" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                    <p className="text-xs p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-[var(--text-secondary)] leading-relaxed">
-                      🌿 <strong>Sinergi Rantai Pasok:</strong> Terdata <strong>{panganAnalysis.totalBuruan} kebun Buruan SAE</strong> dan <strong>{panganAnalysis.totalPasar} pasar tradisional</strong> aktif yang siap menyuplai sayuran, telur, dan ikan segar ke dapur SPPG terdekat.
+                    <p className="text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2">
+                      <IconPlant className="w-4 h-4 text-emerald-700 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
+                      <span><strong>Sinergi Rantai Pasok:</strong> Terdata <strong>{panganAnalysis.totalBuruan} kebun Buruan SAE</strong> dan <strong>{panganAnalysis.totalPasar} pasar tradisional</strong> aktif yang siap menyuplai sayuran, telur, dan ikan segar ke dapur SPPG terdekat.</span>
                     </p>
                   </div>
                 )}
@@ -1838,41 +1842,41 @@ export default function AdminDashboard() {
           {/* 4 Kartu Metrik Operasional */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
-              <p className="text-2xl lg:text-3xl font-extrabold text-[var(--accent-blue)]">
+              <p className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                 {kpis.avgJarakKm != null ? `${kpis.avgJarakKm.toFixed(2)} km` : '—'}
               </p>
-              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Rata-rata Jarak Distribusi</p>
-              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mt-1.5">Rata-rata Jarak Distribusi</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                 Ideal (&lt; 3.0 km)
               </span>
             </div>
 
             <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
-              <p className="text-2xl lg:text-3xl font-extrabold text-amber-500">
+              <p className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                 {kpis.outlierThreshold != null ? `${kpis.outlierThreshold.toFixed(2)} km` : '—'}
               </p>
-              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Ambang Batas Outlier (1.5σ)</p>
-              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-600 border border-amber-500/20">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mt-1.5">Ambang Batas Outlier (1.5σ)</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">
                 {kpis.totalOutlier ?? 0} Sekolah Perlu Reroute
               </span>
             </div>
 
             <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
-              <p className="text-2xl lg:text-3xl font-extrabold text-emerald-500">
+              <p className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                 {kapasitasAnalysis.underloadCount} Dapur
               </p>
-              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">SPPG Siap Redistribusi</p>
-              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mt-1.5">SPPG Siap Redistribusi</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                 Kapasitas Idle Tersedia
               </span>
             </div>
 
             <div className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center">
-              <p className="text-2xl lg:text-3xl font-extrabold text-red-500">
+              <p className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                 {blankSpotAnalysis.severeCount} Kecamatan
               </p>
-              <p className="text-xs font-semibold text-[var(--text-primary)] mt-1.5">Wilayah Blank Spot</p>
-              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-600 border border-red-500/20">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mt-1.5">Wilayah Blank Spot</p>
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border border-red-600/25 bg-red-500/10 text-red-700 dark:text-red-400">
                 Rasio Beban Kritis
               </span>
             </div>
@@ -1954,7 +1958,7 @@ export default function AdminDashboard() {
                   </p>
                 </div>
                 <input
-                  type="text" placeholder="🔍 Cari SPPG..." value={capSearch}
+                  type="text" placeholder="Cari SPPG..." value={capSearch}
                   onChange={e => { setCapSearch(e.target.value); setCapPage(0); }}
                   className="px-3 py-2 rounded-xl text-xs w-full md:w-56 flex-shrink-0"
                   style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -1977,7 +1981,7 @@ export default function AdminDashboard() {
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.namaSPPG.split(' ')[3] || ''}</td>
                       <td className="py-3 px-3 font-bold" style={{ color: m.beban > 3000 ? '#F59E0B' : 'var(--accent-blue)' }}>
                         {m.beban.toLocaleString('id-ID')}
-                        {m.beban > 3000 && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full font-black" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>⚠ Tinggi</span>}
+                        {m.beban > 3000 && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>Tinggi</span>}
                       </td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.jarakOptimalKm.toFixed(2)}</td>
                       <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.efisiensiDistribusi.toFixed(2)}</td>
@@ -2094,42 +2098,42 @@ export default function AdminDashboard() {
             <RBACGuard requires="create" fallback={<ReadOnlyBadge label="Mode Baca Saja — Anda tidak memiliki izin untuk menambah data" />}>
               {dbTab === 'SPPG' && (
                 <button onClick={() => setModal({ type: 'SPPG' })}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-blue)' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-sm" style={{ background: 'var(--color-brand-primary)' }}>
                   + Tambah SPPG
                 </button>
               )}
               {dbTab === 'Sekolah' && (
                 <button onClick={() => setModal({ type: 'Sekolah' })}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: 'var(--accent-green)' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-sm" style={{ background: 'var(--color-brand-primary)' }}>
                   + Tambah Sekolah
                 </button>
               )}
               {dbTab === 'Buruan SAE' && (
                 <button onClick={() => setModal({ type: 'Buruan SAE' })}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#10b981' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-sm" style={{ background: 'var(--color-brand-primary)' }}>
                   + Tambah Buruan SAE
                 </button>
               )}
               {dbTab === 'Pasar Tradisional' && (
                 <button onClick={() => setModal({ type: 'Pasar' })}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#f59e0b' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-sm" style={{ background: 'var(--color-brand-primary)' }}>
                   + Tambah Pasar Tradisional
                 </button>
               )}
               {dbTab === 'Koperasi Merah Putih' && (
                 <button onClick={() => setModal({ type: 'Koperasi' })}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]" style={{ background: '#6366f1' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all shadow-sm" style={{ background: 'var(--color-brand-primary)' }}>
                   + Tambah Koperasi
                 </button>
               )}
             </RBACGuard>
 
             {/* Export & Import — Sejajar dan dikanankan */}
-            <div className="flex flex-wrap gap-4 ml-auto">
+            <div className="flex flex-wrap gap-3 ml-auto">
               <RBACGuard requires="export">
                 <button onClick={exportToExcel} disabled={exporting}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', opacity: exporting ? 0.6 : 1 }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', opacity: exporting ? 0.6 : 1 }}>
                   {exporting ? (
                     <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -2145,8 +2149,8 @@ export default function AdminDashboard() {
               </RBACGuard>
 
               <RBACGuard requires="import">
-                <label className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer transition-opacity ${importing ? 'opacity-50 cursor-wait' : ''}`}
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                <label className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-opacity ${importing ? 'opacity-50 cursor-wait' : ''}`}
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
                   {importing ? (
                     <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -2162,12 +2166,11 @@ export default function AdminDashboard() {
                 </label>
               </RBACGuard>
 
-
               {/* Tombol Log Riwayat Impor — Admin & Super Admin */}
               {(isAdmin || user?.role === 'Super Admin') && (
                 <button id="btn-import-log" onClick={handleOpenImportLog}
-                  className="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(96,165,250,0.4)', color: 'var(--accent-blue)' }}>
+                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
@@ -2218,7 +2221,7 @@ export default function AdminDashboard() {
               {canBulkDelete && selectedSppgIds.length > 0 && (
                 <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
                   style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSppgIds.length}</strong> SPPG</span>
+                  <span className="text-xs font-bold flex items-center gap-1.5"><IconWarning className="w-3.5 h-3.5" /> Terpilih <strong className="font-extrabold">{selectedSppgIds.length}</strong> SPPG</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setSelectedSppgIds([])}
                       className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
@@ -2242,7 +2245,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama SPPG', 'Nama Yayasan', 'Kelengkapan', 'Email', 'Kecamatan', 'Kelurahan', 'Beban Siswa', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-black whitespace-nowrap ${h === 'Beban Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--accent-blue)' }}>{h}</th>
+                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap ${h === 'Beban Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -2276,7 +2279,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 font-bold text-right tabular-nums font-mono" style={{ color: 'var(--accent-blue)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
+                      <td className="py-3 px-3 font-semibold text-right tabular-nums font-mono" style={{ color: 'var(--text-primary)' }}>{(sppgBebanMap[s.nama] || 0).toLocaleString('id-ID')}</td>
                       <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {isNaN(s.lat) || isNaN(s.lng) || !s.lat || !s.lng ? (
                           <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-sans font-medium">Belum diatur</span>
@@ -2286,12 +2289,12 @@ export default function AdminDashboard() {
                       </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <RBACGuard requires="update">
-                              <button onClick={() => setModal({ type: 'SPPG', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-all">Edit</button>
+                              <button onClick={() => setModal({ type: 'SPPG', initial: s })} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-border-strong)] transition-all">Edit</button>
                             </RBACGuard>
                             <RBACGuard requires="delete">
-                              <button onClick={() => { if (confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              <button onClick={() => { if (confirm(`Hapus SPPG "${s.nama}"?`)) deleteSPPG(s.id); }} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-500/30 hover:bg-red-500/5 transition-all">Hapus</button>
                             </RBACGuard>
                           </div>
                         </td>
@@ -2307,7 +2310,7 @@ export default function AdminDashboard() {
           {dbTab === 'Sekolah' && (
             <div className="glass-card rounded-2xl p-6 overflow-auto">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                <h3 className="text-sm font-bold text-blue-400">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   Sekolah ({filteredSek.length} dari {sekolahData.length} total)
                 </h3>
                 <div className="relative">
@@ -2322,9 +2325,8 @@ export default function AdminDashboard() {
 
               {/* Bulk Action Bar jika ada baris terpilih */}
               {canBulkDelete && selectedSekIds.length > 0 && (
-                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
-                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedSekIds.length}</strong> Sekolah</span>
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400">
+                  <span className="text-xs font-semibold flex items-center gap-1.5"><IconWarning className="w-3.5 h-3.5" /> Terpilih <strong>{selectedSekIds.length}</strong> Sekolah</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setSelectedSekIds([])}
                       className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
@@ -2332,8 +2334,7 @@ export default function AdminDashboard() {
                       Batal
                     </button>
                     <button onClick={handleBulkDeleteSekolah} disabled={bulkDeleting}
-                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ background: '#ef4444' }}>
+                      className="px-3 py-1 text-xs rounded-lg font-medium text-white transition-all bg-red-600 hover:bg-red-700 disabled:opacity-50">
                       {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedSekIds.length} Sekolah`}
                     </button>
                   </div>
@@ -2348,7 +2349,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama Sekolah', 'SPPG Pengirim', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Siswa', 'Tgl Pemberian', 'Status', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-black whitespace-nowrap ${h === 'Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--accent-green)' }}>{h}</th>
+                    <th key={h} className={`py-3 px-3 text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap ${h === 'Siswa' ? 'text-right' : 'text-left'}`} style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -2375,17 +2376,17 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kecamatan || '—'}</td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.kelurahan || '—'}</td>
-                      <td className="py-3 px-3 font-bold text-right tabular-nums font-mono" style={{ color: 'var(--text-muted)' }}>
+                      <td className="py-3 px-3 font-semibold text-right tabular-nums font-mono" style={{ color: 'var(--text-secondary)' }}>
                         {s.jumlahSiswa ? Number(s.jumlahSiswa).toLocaleString('id-ID') : '—'}
                       </td>
                       <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>{s.tanggalPemberian ? new Date(s.tanggalPemberian).toLocaleDateString('id-ID') : '—'}</td>
                       <td className="py-3 px-3">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider`}
-                          style={s.isActive !== false
-                            ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }
-                            : { background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }
-                          }>
-                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.isActive !== false ? '#22c55e' : '#ef4444' }} />
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                          s.isActive !== false
+                            ? 'border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-slate-500/20 bg-slate-500/10 text-slate-500'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${s.isActive !== false ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-slate-400'}`} />
                           {s.isActive !== false ? 'Aktif' : 'Tidak Aktif'}
                         </span>
                       </td>
@@ -2398,12 +2399,12 @@ export default function AdminDashboard() {
                       </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <RBACGuard requires="update">
-                              <button onClick={() => setModal({ type: 'Sekolah', initial: s })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-green-500/10 text-green-600 hover:bg-green-500 hover:text-white transition-all">Edit</button>
+                              <button onClick={() => setModal({ type: 'Sekolah', initial: s })} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-border-strong)] transition-all">Edit</button>
                             </RBACGuard>
                             <RBACGuard requires="delete">
-                              <button onClick={() => { if (confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              <button onClick={() => { if (confirm(`Hapus sekolah "${s.nama}"?`)) deleteSekolah(s.id); }} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-500/30 hover:bg-red-500/5 transition-all">Hapus</button>
                             </RBACGuard>
                           </div>
                         </td>
@@ -2419,7 +2420,7 @@ export default function AdminDashboard() {
           {dbTab === 'Buruan SAE' && (
             <div className="glass-card rounded-2xl p-6 overflow-auto">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                <h3 className="text-sm font-bold text-emerald-500">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   Buruan SAE ({filteredBuruan.length} dari {buruanSaeData.length} total)
                 </h3>
                 <div className="relative">
@@ -2433,9 +2434,8 @@ export default function AdminDashboard() {
               </div>
               {/* Bulk Action Bar jika ada baris terpilih */}
               {canBulkDelete && selectedBuruanIds.length > 0 && (
-                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
-                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedBuruanIds.length}</strong> Buruan SAE</span>
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400">
+                  <span className="text-xs font-semibold flex items-center gap-1.5"><IconWarning className="w-3.5 h-3.5" /> Terpilih <strong>{selectedBuruanIds.length}</strong> Buruan SAE</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setSelectedBuruanIds([])}
                       className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
@@ -2443,8 +2443,7 @@ export default function AdminDashboard() {
                       Batal
                     </button>
                     <button onClick={handleBulkDeleteBuruan} disabled={bulkDeleting}
-                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ background: '#ef4444' }}>
+                      className="px-3 py-1 text-xs rounded-lg font-medium text-white transition-all bg-red-600 hover:bg-red-700 disabled:opacity-50">
                       {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedBuruanIds.length} Buruan SAE`}
                     </button>
                   </div>
@@ -2459,7 +2458,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Komoditas', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-emerald-500 whitespace-nowrap">{h}</th>
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -2472,7 +2471,7 @@ export default function AdminDashboard() {
                             <input type="checkbox" checked={selectedBuruanIds.includes(b.id)} onChange={() => handleToggleSelectBuruan(b.id)} aria-label={`Pilih ${b.nama}`} />
                           </td>
                         )}
-                        <td className="py-3 px-3 max-w-[180px] truncate font-medium text-emerald-400" title={b.nama}>{b.nama}</td>
+                        <td className="py-3 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={b.nama}>{b.nama}</td>
                         <td className="py-3 px-3 text-xs">
                           <CompletenessBadge
                             missing={getMissingFields(b, 'buruan')}
@@ -2502,12 +2501,12 @@ export default function AdminDashboard() {
                               >
                                 <div className="flex flex-wrap gap-1 max-w-[220px]">
                                   {items.slice(0, 2).map((km, ki) => (
-                                    <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/10 text-emerald-500 font-medium truncate max-w-[100px]">
+                                    <span key={ki} className="inline-block px-1.5 py-0.5 text-[10px] rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-medium truncate max-w-[100px]">
                                       {km.trim()}
                                     </span>
                                   ))}
                                   {items.length > 2 && (
-                                    <span className="text-[10px] text-emerald-600 font-bold self-center cursor-pointer">
+                                    <span className="text-[10px] text-[var(--text-muted)] font-medium self-center cursor-pointer">
                                       +{items.length - 2}
                                     </span>
                                   )}
@@ -2515,18 +2514,18 @@ export default function AdminDashboard() {
                               </div>
                             );
                           })() : (
-                            <span className="text-xs italic text-gray-400">Belum ada komoditas</span>
+                            <span className="text-xs italic text-[var(--text-muted)]">Belum ada komoditas</span>
                           )}
                         </td>
                         <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>{b.lat?.toFixed(4)}, {b.lng?.toFixed(4)}</td>
                         {(can('update') || can('delete')) && (
                           <td className="py-3 px-3">
-                            <div className="flex gap-2">
+                            <div className="flex gap-1.5">
                               <RBACGuard requires="update">
-                                <button onClick={() => setModal({ type: 'Buruan SAE', initial: b })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all">Edit</button>
+                                <button onClick={() => setModal({ type: 'Buruan SAE', initial: b })} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-border-strong)] transition-all">Edit</button>
                               </RBACGuard>
                               <RBACGuard requires="delete">
-                                <button onClick={() => { if (confirm(`Hapus Buruan SAE "${b.nama}"?`)) deleteBuruanSae(b.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                                <button onClick={() => { if (confirm(`Hapus Buruan SAE "${b.nama}"?`)) deleteBuruanSae(b.id); }} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-500/30 hover:bg-red-500/5 transition-all">Hapus</button>
                               </RBACGuard>
                             </div>
                           </td>
@@ -2544,7 +2543,7 @@ export default function AdminDashboard() {
           {dbTab === 'Pasar Tradisional' && (
             <div className="glass-card rounded-2xl p-6 overflow-auto">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                <h3 className="text-sm font-bold text-amber-500">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   Pasar Tradisional ({filteredPasar.length} dari {pasarData.length} total)
                 </h3>
                 <div className="relative">
@@ -2558,9 +2557,8 @@ export default function AdminDashboard() {
               </div>
               {/* Bulk Action Bar jika ada baris terpilih */}
               {canBulkDelete && selectedPasarIds.length > 0 && (
-                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
-                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedPasarIds.length}</strong> Pasar</span>
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400">
+                  <span className="text-xs font-semibold flex items-center gap-1.5"><IconWarning className="w-3.5 h-3.5" /> Terpilih <strong>{selectedPasarIds.length}</strong> Pasar</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setSelectedPasarIds([])}
                       className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
@@ -2568,8 +2566,7 @@ export default function AdminDashboard() {
                       Batal
                     </button>
                     <button onClick={handleBulkDeletePasar} disabled={bulkDeleting}
-                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ background: '#ef4444' }}>
+                      className="px-3 py-1 text-xs rounded-lg font-medium text-white transition-all bg-red-600 hover:bg-red-700 disabled:opacity-50">
                       {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedPasarIds.length} Pasar`}
                     </button>
                   </div>
@@ -2584,7 +2581,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama Pasar Tradisional', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-amber-500 whitespace-nowrap">{h}</th>
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -2595,7 +2592,7 @@ export default function AdminDashboard() {
                           <input type="checkbox" checked={selectedPasarIds.includes(p.id)} onChange={() => handleToggleSelectPasar(p.id)} aria-label={`Pilih ${p.nama}`} />
                         </td>
                       )}
-                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-amber-500" title={p.nama}>{p.nama}</td>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={p.nama}>{p.nama}</td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge
                           missing={getMissingFields(p, 'pasar')}
@@ -2620,12 +2617,12 @@ export default function AdminDashboard() {
                       </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <RBACGuard requires="update">
-                              <button onClick={() => setModal({ type: 'Pasar', initial: p })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-white transition-all">Edit</button>
+                              <button onClick={() => setModal({ type: 'Pasar', initial: p })} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-border-strong)] transition-all">Edit</button>
                             </RBACGuard>
                             <RBACGuard requires="delete">
-                              <button onClick={() => { if (confirm(`Hapus Pasar "${p.nama}"?`)) deletePasar(p.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              <button onClick={() => { if (confirm(`Hapus Pasar "${p.nama}"?`)) deletePasar(p.id); }} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-500/30 hover:bg-red-500/5 transition-all">Hapus</button>
                             </RBACGuard>
                           </div>
                         </td>
@@ -2634,7 +2631,7 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} color="#f59e0b" />
+              <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} />
             </div>
           )}
 
@@ -2642,7 +2639,7 @@ export default function AdminDashboard() {
           {dbTab === 'Koperasi Merah Putih' && (
             <div className="glass-card rounded-2xl p-6 overflow-auto">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                <h3 className="text-sm font-bold text-indigo-500">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   Koperasi Merah Putih ({filteredKoperasi.length} dari {koperasiData.length} total)
                 </h3>
                 <div className="relative">
@@ -2656,9 +2653,8 @@ export default function AdminDashboard() {
               </div>
               {/* Bulk Action Bar jika ada baris terpilih */}
               {canBulkDelete && selectedKopIds.length > 0 && (
-                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border"
-                  style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
-                  <span className="text-xs font-bold">⚠️ Terpilih <strong className="font-extrabold">{selectedKopIds.length}</strong> Koperasi</span>
+                <div className="flex items-center justify-between px-4 py-2.5 mb-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400">
+                  <span className="text-xs font-semibold flex items-center gap-1.5"><IconWarning className="w-3.5 h-3.5" /> Terpilih <strong>{selectedKopIds.length}</strong> Koperasi</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setSelectedKopIds([])}
                       className="px-3 py-1 text-xs rounded-lg font-medium transition-all"
@@ -2666,8 +2662,7 @@ export default function AdminDashboard() {
                       Batal
                     </button>
                     <button onClick={handleBulkDeleteKoperasi} disabled={bulkDeleting}
-                      className="px-3 py-1 text-xs rounded-lg font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ background: '#ef4444' }}>
+                      className="px-3 py-1 text-xs rounded-lg font-medium text-white transition-all bg-red-600 hover:bg-red-700 disabled:opacity-50">
                       {bulkDeleting ? 'Menghapus...' : `Hapus ${selectedKopIds.length} Koperasi`}
                     </button>
                   </div>
@@ -2682,7 +2677,7 @@ export default function AdminDashboard() {
                     </th>
                   )}
                   {['Nama Koperasi', 'Kelengkapan', 'Kecamatan', 'Kelurahan', 'Alamat', 'Koordinat', ...(can('update') || can('delete') ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black text-indigo-500 whitespace-nowrap">{h}</th>
+                    <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
@@ -2693,7 +2688,7 @@ export default function AdminDashboard() {
                           <input type="checkbox" checked={selectedKopIds.includes(k.id)} onChange={() => handleToggleSelectKoperasi(k.id)} aria-label={`Pilih ${k.nama}`} />
                         </td>
                       )}
-                      <td className="py-3 px-3 max-w-[200px] truncate font-medium text-indigo-400" title={k.nama}>{k.nama}</td>
+                      <td className="py-3 px-3 max-w-[200px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={k.nama}>{k.nama}</td>
                       <td className="py-3 px-3 text-xs">
                         <CompletenessBadge
                           missing={getMissingFields(k, 'koperasi')}
@@ -2718,12 +2713,12 @@ export default function AdminDashboard() {
                       </td>
                       {(can('update') || can('delete')) && (
                         <td className="py-3 px-3">
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <RBACGuard requires="update">
-                              <button onClick={() => setModal({ type: 'Koperasi', initial: k })} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all">Edit</button>
+                              <button onClick={() => setModal({ type: 'Koperasi', initial: k })} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-border-strong)] transition-all">Edit</button>
                             </RBACGuard>
                             <RBACGuard requires="delete">
-                              <button onClick={() => { if (confirm(`Hapus Koperasi "${k.nama}"?`)) deleteKoperasi(k.id); }} className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">Hapus</button>
+                              <button onClick={() => { if (confirm(`Hapus Koperasi "${k.nama}"?`)) deleteKoperasi(k.id); }} className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-500/30 hover:bg-red-500/5 transition-all">Hapus</button>
                             </RBACGuard>
                           </div>
                         </td>
@@ -2732,7 +2727,7 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} color="#6366f1" />
+              <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} />
             </div>
           )}
         </div>
@@ -2795,7 +2790,7 @@ export default function AdminDashboard() {
           {isKepala && (
             <div className="mt-auto mx-1 p-3.5 rounded-xl text-xs leading-relaxed"
               style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', color: '#F59E0B' }}>
-              <p className="font-bold mb-1">🔒 Mode Kepala SPPG</p>
+              <p className="font-bold mb-1 flex items-center gap-1.5"><IconLock className="w-3.5 h-3.5" /> Mode Kepala SPPG</p>
               <p>Anda dapat mengubah data SPPG yang Anda kepalai. Hubungi Admin untuk perubahan data lain.</p>
             </div>
           )}
@@ -3102,8 +3097,8 @@ export default function AdminDashboard() {
             </button>
 
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto text-2xl">
-                🚨
+              <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto">
+                <IconAlert className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-bold text-red-500">
                 Konfirmasi Restore Database Kritis
@@ -3112,8 +3107,9 @@ export default function AdminDashboard() {
                 Anda akan mengembalikan seluruh data ke snapshot: <br />
                 <strong className="text-purple-400 font-mono text-xs">{typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.filename || restoreTarget?.snapshotId)}</strong>
               </p>
-              <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/10 text-[11px] text-red-400 leading-relaxed text-left">
-                ⚠️ Seluruh data aktif saat ini (SPPG, Sekolah, Koperasi, Pasar, Buruan SAE) akan ditimpa dengan data snapshot yang dipilih.
+              <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/10 text-[11px] text-red-400 leading-relaxed text-left flex items-start gap-2">
+                <IconWarning className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <span>Seluruh data aktif saat ini (SPPG, Sekolah, Koperasi, Pasar, Buruan SAE) akan ditimpa dengan data snapshot yang dipilih.</span>
               </div>
             </div>
 

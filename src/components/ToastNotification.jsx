@@ -5,41 +5,33 @@ import React, { useEffect, useState } from 'react';
 // Gaya visual per jenis notifikasi
 const TYPE_STYLES = {
   success: {
-    bg: 'rgba(16,185,129,0.12)',
-    border: 'rgba(16,185,129,0.4)',
-    color: '#10B981',
+    iconColor: '#15803D',
     icon: (
-      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-4 h-4 flex-shrink-0 text-emerald-700 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7"/>
       </svg>
     ),
   },
   error: {
-    bg: 'rgba(239,68,68,0.12)',
-    border: 'rgba(239,68,68,0.4)',
-    color: '#EF4444',
+    iconColor: '#B91C1C',
     icon: (
-      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-4 h-4 flex-shrink-0 text-red-700 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
       </svg>
     ),
   },
   warning: {
-    bg: 'rgba(245,158,11,0.12)',
-    border: 'rgba(245,158,11,0.4)',
-    color: '#F59E0B',
+    iconColor: '#B45309',
     icon: (
-      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-4 h-4 flex-shrink-0 text-amber-700 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/>
       </svg>
     ),
   },
   info: {
-    bg: 'rgba(96,165,250,0.12)',
-    border: 'rgba(96,165,250,0.4)',
-    color: '#60A5FA',
+    iconColor: '#2563EB',
     icon: (
-      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-4 h-4 flex-shrink-0 text-blue-700 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
       </svg>
     ),
@@ -75,30 +67,28 @@ function ToastItem({ toast, onRemove }) {
 
   return (
     <div
-      className="flex items-start gap-3 px-4 py-3 rounded-2xl max-w-sm"
+      className="flex items-start gap-3 px-4 py-3 rounded-xl max-w-sm border shadow-lg"
       style={{
-        background: style.bg,
-        border: `1px solid ${style.border}`,
+        background: 'var(--bg-elevated)',
+        borderColor: 'var(--border-subtle)',
         backdropFilter: 'blur(16px)',
-        color: style.color,
-        /* B5 FIX: shadow-2xl terlalu dramatis — layered shadow lebih halus */
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.1)',
-        /* #13 FIX: specific properties, not transition-all */
-        /* #4 FIX: enter 300ms ease-out, exit 150ms ease-in (asymmetric) */
+        WebkitBackdropFilter: 'blur(16px)',
+        color: 'var(--text-primary)',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.06)',
         transition: `transform ${exiting ? '150ms' : '300ms'} ${exiting ? 'ease-in' : 'ease-out'}, opacity ${exiting ? '150ms' : '300ms'} ${exiting ? 'ease-in' : 'ease-out'}`,
         transform: visible && !exiting ? 'translateX(0)' : 'translateX(120%)',
         opacity: visible && !exiting ? 1 : 0,
         pointerEvents: 'auto',
       }}
     >
-      {style.icon}
-      <p className="text-xs font-semibold leading-relaxed flex-1" style={{ color: style.color }}>
+      <div className="mt-0.5">{style.icon}</div>
+      <p className="text-xs font-medium leading-relaxed flex-1" style={{ color: 'var(--text-primary)' }}>
         {toast.message}
       </p>
       <button
         onClick={handleClose}
-        className="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity mt-0.5"
-        style={{ color: style.color }}
+        className="flex-shrink-0 opacity-50 hover:opacity-100 transition-opacity mt-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        aria-label="Tutup notifikasi"
       >
         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>

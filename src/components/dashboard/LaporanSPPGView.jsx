@@ -16,6 +16,7 @@ import {
   uploadChecklistMedia,
 } from '../../api/sppgReport.api';
 import { getMediaUrl } from '../../api/apiClient';
+import { IconFood, IconClipboard, IconCamera, IconVideo, IconPublish, IconRefresh, IconCalendar, IconSave, IconMapPin, IconWarning } from '../common/Icons';
 
 // 14 Indikator Bobot Resmi BGN
 const BGN_INDICATORS = [
@@ -576,8 +577,8 @@ export default function LaporanSPPGView() {
                   {currentSPPG?.nama || (user?.sppgId ? `SPPG #${user.sppgId}` : 'Belum Ditautkan')}
                 </span>
                 {currentSPPG?.alamat && (
-                  <span className="text-[10px] text-zinc-400 block truncate max-w-[280px]">
-                    📍 {currentSPPG.alamat}
+                  <span className="text-[10px] text-zinc-400 truncate max-w-[280px] flex items-center gap-1">
+                    <IconMapPin className="w-3 h-3 text-zinc-400 flex-shrink-0" /> {currentSPPG.alamat}
                   </span>
                 )}
               </div>
@@ -623,7 +624,7 @@ export default function LaporanSPPGView() {
             border: subTab === 'daily' ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
           }}
         >
-          <span>🍲</span> Laporan Menu Harian (Live)
+          <IconFood className="w-4 h-4" /> Laporan Menu Harian (Live)
         </button>
 
         <button
@@ -635,7 +636,7 @@ export default function LaporanSPPGView() {
             border: subTab === 'checklist' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
           }}
         >
-          <span>📋</span> Checklist Kelayakan BGN (14 Indikator)
+          <IconClipboard className="w-4 h-4" /> Checklist Kelayakan BGN (14 Indikator)
           <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300">
             {liveChecklistScore.total}%
           </span>
@@ -691,8 +692,9 @@ export default function LaporanSPPGView() {
                 </div>
 
                 {isWeekend && (
-                  <div className="p-2.5 rounded-xl text-[11px] font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300">
-                    ⚠️ Tanggal ini jatuh pada akhir pekan (Sabtu/Minggu). Program MBG sekolah hanya beroperasi pada hari kerja aktif.
+                  <div className="p-2.5 rounded-xl text-[11px] font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300 flex items-start gap-2">
+                    <IconWarning className="w-4 h-4 flex-shrink-0 text-amber-400 mt-0.5" />
+                    <span>Tanggal ini jatuh pada akhir pekan (Sabtu/Minggu). Program MBG sekolah hanya beroperasi pada hari kerja aktif.</span>
                   </div>
                 )}
 
@@ -755,7 +757,7 @@ export default function LaporanSPPGView() {
                         onClick={() => setPhotoFile(null)}
                         className="text-[10px] text-red-400 hover:text-red-300 font-bold"
                       >
-                        ✕ Batal Pilih Foto
+                        Batal Pilih Foto
                       </button>
                     )}
                   </div>
@@ -766,14 +768,14 @@ export default function LaporanSPPGView() {
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
                   />
                   {photoPreview && (
-                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-blue-500/30 bg-black/30 aspect-video max-h-48 group">
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-blue-500/30 bg-black/40 aspect-video max-h-48 group flex items-center justify-center">
                       <img
                         src={photoPreview}
                         alt="Preview Foto Menu"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5">
-                        <span>📸</span>
+                        <IconCamera className="w-3.5 h-3.5" />
                         <span>Pratinjau Foto ({((photoFile?.size || 0) / (1024 * 1024)).toFixed(2)} MB)</span>
                       </div>
                     </div>
@@ -792,7 +794,7 @@ export default function LaporanSPPGView() {
                         onClick={() => setVideoFile(null)}
                         className="text-[10px] text-red-400 hover:text-red-300 font-bold"
                       >
-                        ✕ Batal Pilih Video
+                        Batal Pilih Video
                       </button>
                     )}
                   </div>
@@ -803,14 +805,14 @@ export default function LaporanSPPGView() {
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer"
                   />
                   {videoPreview && (
-                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/40 aspect-video max-h-48 group">
+                    <div className="mt-2.5 relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/40 aspect-video max-h-48 group flex items-center justify-center">
                       <video
                         src={videoPreview}
                         controls
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                       <div className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white flex items-center gap-1.5 pointer-events-none">
-                        <span>🎬</span>
+                        <IconVideo className="w-3.5 h-3.5" />
                         <span>Pratinjau Video ({((videoFile?.size || 0) / (1024 * 1024)).toFixed(2)} MB)</span>
                       </div>
                     </div>
@@ -835,13 +837,14 @@ export default function LaporanSPPGView() {
                 <button
                   type="submit"
                   disabled={submittingReport || isWeekend}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   style={{
-                    background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+                    background: '#2563eb',
                     color: '#ffffff',
                   }}
                 >
-                  {submittingReport ? 'Menyimpan & Mempublikasikan...' : '🚀 Publikasikan Menu Hari Ini (Live)'}
+                  <IconPublish className="w-4 h-4" />
+                  <span>{submittingReport ? 'Menyimpan & Mempublikasikan...' : 'Publikasikan Menu Hari Ini (Live)'}</span>
                 </button>
               </form>
             </div>
@@ -864,10 +867,11 @@ export default function LaporanSPPGView() {
                 </div>
                 <button
                   onClick={() => fetchReports(selectedSPPGId)}
-                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold border transition-all"
+                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold border transition-all flex items-center gap-1.5"
                   style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
                 >
-                  🔄 Muat Ulang
+                  <IconRefresh className="w-3.5 h-3.5" />
+                  <span>Muat Ulang</span>
                 </button>
               </div>
 
@@ -903,9 +907,9 @@ export default function LaporanSPPGView() {
                         ) : null}
                         <div
                           style={{ display: r.photo_url ? 'none' : 'flex' }}
-                          className="w-14 h-14 rounded-lg bg-blue-500/10 items-center justify-center text-xl flex-shrink-0 border border-blue-500/20"
+                          className="w-14 h-14 rounded-lg bg-blue-500/10 items-center justify-center flex-shrink-0 border border-blue-500/20"
                         >
-                          {r.video_url ? '🎬' : '🍲'}
+                          {r.video_url ? <IconVideo className="w-5 h-5 text-blue-400" /> : <IconFood className="w-5 h-5 text-emerald-400" />}
                         </div>
 
                         <div className="min-w-0">
@@ -921,8 +925,8 @@ export default function LaporanSPPGView() {
                             {r.menu_description || 'Menu gizi seimbang MBG'}
                           </p>
                           <div className="flex items-center gap-3 mt-1.5 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-                            <span>📅 {r.date}</span>
-                            {r.distribution_time && <span>⏰ {r.distribution_time.slice(0, 5)} WIB</span>}
+                            <span className="flex items-center gap-1"><IconCalendar className="w-3 h-3" /> {r.date}</span>
+                            {r.distribution_time && <span>{r.distribution_time.slice(0, 5)} WIB</span>}
                           </div>
                         </div>
                       </div>
@@ -1347,13 +1351,14 @@ export default function LaporanSPPGView() {
             <button
               onClick={handleSaveChecklist}
               disabled={savingChecklist}
-              className="px-6 py-2.5 rounded-xl text-xs font-extrabold shadow-lg transition-all active:scale-[0.98]"
+              className="px-6 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all active:scale-[0.98] flex items-center gap-2"
               style={{
-                background: 'linear-gradient(135deg, #10b981, #059669)',
+                background: '#10b981',
                 color: '#ffffff',
               }}
             >
-              {savingChecklist ? 'Menyimpan Checklist...' : '💾 Simpan Instrumen Checklist Kelayakan BGN'}
+              <IconSave className="w-4 h-4" />
+              <span>{savingChecklist ? 'Menyimpan Checklist...' : 'Simpan Instrumen Checklist Kelayakan BGN'}</span>
             </button>
           </div>
         </div>

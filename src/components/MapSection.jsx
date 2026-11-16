@@ -665,12 +665,12 @@ export default function MapSection({ isAdmin = false }) {
 
   // Layer toggle items
   const LAYER_ITEMS = [
-    { key: 'SPPG', label: 'Titik SPPG', dot: '#D4AF37', emoji: '🏭' },
-    { key: 'Sekolah', label: 'Sekolah', dot: '#60A5FA', emoji: '🏫' },
-    { key: 'BuruanSae', label: 'Buruan SAE', dot: '#10b981', emoji: '🌿' },
-    { key: 'Pasar', label: 'Pasar', dot: '#f97316', emoji: '🧺' },
-    { key: 'Koperasi', label: 'Koperasi', dot: '#ef4444', emoji: '🏢' },
-    { key: 'FSVA', label: 'Pangan (FSVA)', dot: '#22c55e', emoji: '🗺️' },
+    { key: 'SPPG', label: 'Titik SPPG', dot: '#B45309' },
+    { key: 'Sekolah', label: 'Sekolah', dot: '#2563EB' },
+    { key: 'BuruanSae', label: 'Buruan SAE', dot: '#15803D' },
+    { key: 'Pasar', label: 'Pasar', dot: '#D97706' },
+    { key: 'Koperasi', label: 'Koperasi', dot: '#B91C1C' },
+    { key: 'FSVA', label: 'Pangan (FSVA)', dot: '#047857' },
   ];
 
   return (
@@ -806,17 +806,17 @@ export default function MapSection({ isAdmin = false }) {
           <Popup longitude={hoverInfo.lng} latitude={hoverInfo.lat} closeButton={false} anchor="bottom" offset={14} className="custom-popup">
             <div className="px-3 py-2 rounded-xl text-xs font-semibold shadow-xl"
               style={{ background: 'var(--popup-bg)', border: '1px solid var(--popup-border)', color: 'var(--text-primary)' }}>
-              <p className="text-[9px] font-black uppercase tracking-wider mb-0.5"
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5"
                 style={{
                   color:
-                    hoverInfo.props.category === 'SPPG' ? '#D4AF37' :
-                      hoverInfo.props.category === 'Buruan SAE' ? '#10b981' : '#60A5FA'
+                    hoverInfo.props.category === 'SPPG' ? '#B45309' :
+                      hoverInfo.props.category === 'Buruan SAE' ? '#15803D' : '#2563EB'
                 }}>
-                {hoverInfo.props.category === 'Buruan SAE' ? '🌿 Buruan SAE' : hoverInfo.props.category}
+                {hoverInfo.props.category}
               </p>
-              <p className="max-w-[200px] leading-snug">{hoverInfo.props.name}</p>
+              <p className="max-w-[200px] leading-snug font-medium">{hoverInfo.props.name}</p>
               {hoverInfo.props.category === 'Buruan SAE' && hoverInfo.props.kecamatan && (
-                <p className="text-[9px] mt-0.5 opacity-70">{hoverInfo.props.kecamatan}</p>
+                <p className="text-[10px] mt-0.5 text-[var(--text-muted)]">{hoverInfo.props.kecamatan}</p>
               )}
             </div>
           </Popup>
@@ -916,7 +916,7 @@ export default function MapSection({ isAdmin = false }) {
                     : { color: 'var(--text-secondary)' }
                 }
               >
-                <span>🏭 SPPG</span>
+                <span>SPPG</span>
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/15 text-amber-400 font-black">
                   {unroutedSPPG.length}
                 </span>
@@ -934,7 +934,7 @@ export default function MapSection({ isAdmin = false }) {
                     : { color: 'var(--text-secondary)' }
                 }
               >
-                <span>🏫 Sekolah</span>
+                <span>Sekolah</span>
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/15 text-blue-400 font-black">
                   {unroutedSekolah.length}
                 </span>
@@ -1001,7 +1001,7 @@ export default function MapSection({ isAdmin = false }) {
                           </p>
                           {s.alamat && (
                             <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }} title={s.alamat}>
-                              📍 {s.alamat}
+                              {s.alamat}
                             </p>
                           )}
                         </div>
@@ -1018,7 +1018,7 @@ export default function MapSection({ isAdmin = false }) {
                   ))
                 ) : (
                   <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {unroutedSearch ? `Tidak ada SPPG yang cocok dengan "${unroutedSearch}"` : 'Semua SPPG telah memiliki jalur distribusi aktif! 🎉'}
+                    {unroutedSearch ? `Tidak ada SPPG yang cocok dengan "${unroutedSearch}"` : 'Semua SPPG telah memiliki jalur distribusi aktif.'}
                   </div>
                 )
               ) : (
@@ -1044,11 +1044,11 @@ export default function MapSection({ isAdmin = false }) {
                           </p>
                           {sek.alamat && (
                             <p className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }} title={sek.alamat}>
-                              📍 {sek.alamat}
+                              {sek.alamat}
                             </p>
                           )}
                           <p className="text-[10px] mt-1 font-medium" style={{ color: sek.namaSPPG ? 'var(--text-muted)' : '#f87171' }}>
-                            {sek.namaSPPG ? `Disuplai: ${sek.namaSPPG}` : '⚠️ Belum memiliki SPPG pengirim'}
+                            {sek.namaSPPG ? `Disuplai: ${sek.namaSPPG}` : 'Belum memiliki SPPG pengirim'}
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
@@ -1069,7 +1069,7 @@ export default function MapSection({ isAdmin = false }) {
                   ))
                 ) : (
                   <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {unroutedSearch ? `Tidak ada Sekolah yang cocok dengan "${unroutedSearch}"` : 'Semua Sekolah telah memiliki jalur distribusi aktif! 🎉'}
+                    {unroutedSearch ? `Tidak ada Sekolah yang cocok dengan "${unroutedSearch}"` : 'Semua Sekolah telah memiliki jalur distribusi aktif.'}
                   </div>
                 )
               )}
@@ -1146,17 +1146,17 @@ export default function MapSection({ isAdmin = false }) {
 
           {/* Legend */}
           <div className="mt-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <p className="text-[7px] font-black uppercase tracking-widest mb-1.5 px-1" style={{ color: 'var(--text-muted)' }}>Keterangan</p>
+            <p className="text-[8px] font-semibold uppercase tracking-wider mb-1.5 px-1" style={{ color: 'var(--text-muted)' }}>Keterangan</p>
             {[
-              { dot: '#D4AF37', label: 'SPPG (Emas)' },
-              { dot: '#60A5FA', label: 'Sekolah (Biru)' },
-              { dot: '#10b981', label: 'Buruan SAE (Hijau)' },
-              { dot: '#f97316', label: 'Pasar (Oranye)' },
-              { dot: '#ef4444', label: 'Koperasi (Merah)' },
+              { dot: '#B45309', label: 'SPPG' },
+              { dot: '#2563EB', label: 'Sekolah' },
+              { dot: '#15803D', label: 'Buruan SAE' },
+              { dot: '#D97706', label: 'Pasar Tradisional' },
+              { dot: '#B91C1C', label: 'Koperasi' },
             ].map(({ dot, label }) => (
               <div key={label} className="flex items-center gap-1.5 px-1 py-0.5">
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dot }} />
-                <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>{label}</span>
+                <span className="text-[10px] text-[var(--text-secondary)]">{label}</span>
               </div>
             ))}
           </div>
@@ -1208,7 +1208,7 @@ export default function MapSection({ isAdmin = false }) {
               className="px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold"
               style={{ background: 'rgba(52,211,153,0.18)', border: '1px solid rgba(52,211,153,0.45)', color: '#34D399', backdropFilter: 'blur(12px)' }}
             >
-              <span className="w-2 h-2 rounded-full bg-[#34D399] animate-pulse flex-shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#34D399] flex-shrink-0" />
               {distributionLines.features.length} jalur distribusi SPPG → Sekolah
             </div>
           )}
@@ -1238,9 +1238,9 @@ export default function MapSection({ isAdmin = false }) {
 
       {/* Buruan SAE count badge */}
       {filters.BuruanSae && (
-        <div className="absolute bottom-4 right-4 z-20 px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold"
-          style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#10b981', backdropFilter: 'blur(12px)' }}>
-          🌿 {buruanSaeData.length} Buruan SAE
+        <div className="absolute bottom-4 right-4 z-20 px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-md backdrop-blur-md">
+          <span className="w-2 h-2 rounded-full bg-[#15803D] flex-shrink-0" />
+          {buruanSaeData.length} Buruan SAE
         </div>
       )}
 
