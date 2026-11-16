@@ -26,8 +26,13 @@ const TT = {
 // Util
 function Badge({ children, color }) {
   return (
-    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black"
-      style={{ background: `${color}22`, color, border: `1px solid ${color}44` }}>
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium border"
+      style={{
+        background: 'var(--color-surface-muted)',
+        borderColor: 'var(--color-border-default)',
+        color: color || 'var(--color-text-secondary)',
+      }}>
+      {color && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: color }} />}
       {children}
     </span>
   );
@@ -156,7 +161,7 @@ function BlankSpotTab({ relationsData, sppgData }) {
                   <td className="py-2.5 px-3 font-bold" style={{ color: d.rasio > 5 ? '#F59E0B' : 'var(--text-muted)' }}>{d.rasio.toFixed(1)}×</td>
                   <td className="py-2.5 px-3">
                     {d.jumlahSPPG === 0
-                      ? <Badge color="#EF4444">⚠ Tidak Ada SPPG</Badge>
+                      ? <Badge color="#EF4444">Tidak Ada SPPG</Badge>
                       : d.rasio > 5
                         ? <Badge color="#F59E0B">Berisiko Tinggi</Badge>
                         : <Badge color="#34D399">Normal</Badge>
@@ -218,16 +223,19 @@ function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total SPPG Aktif', val: enrichedSPPG.length, color: 'var(--accent-blue)' },
-          { label: '⚠ Kritis (>threshold)', val: overloaded.length, color: '#EF4444' },
-          { label: '▲ Waspada (>rata-rata)', val: warning.length, color: '#F59E0B' },
-          { label: 'Threshold Beban', val: Math.round(stats.threshold).toLocaleString('id-ID'), color: '#A78BFA' },
-        ].map(({ label, val, color }) => (
-          <div key={label} className="glass-card rounded-2xl p-5">
-            <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--text-muted)' }}>{label}</p>
-            <p className="text-xl font-bold" style={{ color }}>{val}</p>
+          { label: 'Total SPPG Aktif', val: enrichedSPPG.length },
+          { label: 'Kritis (>threshold)', val: overloaded.length, dot: 'var(--color-status-error)' },
+          { label: 'Waspada (>rata-rata)', val: warning.length, dot: 'var(--color-status-warning)' },
+          { label: 'Threshold Beban', val: Math.round(stats.threshold).toLocaleString('id-ID') },
+        ].map(({ label, val, dot }) => (
+          <div key={label} className="glass-card rounded-2xl p-5 border border-[var(--border-subtle)]">
+            <p className="text-[11px] font-medium mb-1.5 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+              {dot && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dot }} />}
+              {label}
+            </p>
+            <p className="text-xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>{val}</p>
           </div>
         ))}
       </div>
@@ -259,19 +267,19 @@ function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
       </SectionCard>
 
       {overloaded.length > 0 && (
-        <SectionCard title="🚨 SPPG Kritis — Tindakan Diperlukan"
+        <SectionCard title="SPPG Prioritas — Tindakan Diperlukan"
           subtitle="SPPG berikut memiliki beban siswa yang melebihi batas aman. Pertimbangkan redistribusi sekolah ke SPPG lain atau pembukaan SPPG baru di kecamatan tersebut.">
           <div className="space-y-3">
             {overloaded.map((s, i) => (
-              <div key={i} className="flex items-center justify-between px-4 py-3 rounded-xl"
-                style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.25)' }}>
+              <div key={i} className="flex items-center justify-between px-4 py-3 rounded-xl border border-[var(--border-subtle)]"
+                style={{ background: 'var(--bg-elevated)' }}>
                 <div>
                   <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{s.nama.replace('SPPG Kota Bandung ', '')}</p>
                   <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{s.kecamatan} · {s.jumlahSekolah} sekolah</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-black" style={{ color: '#EF4444' }}>{s.beban.toLocaleString('id-ID')}</p>
-                  <p className="text-[9px]" style={{ color: 'var(--text-muted)' }}>+{Math.round(s.beban - stats.threshold).toLocaleString('id-ID')} dari threshold</p>
+                  <p className="text-sm font-bold" style={{ color: 'var(--color-status-error)' }}>{s.beban.toLocaleString('id-ID')}</p>
+                  <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>+{Math.round(s.beban - stats.threshold).toLocaleString('id-ID')} dari threshold</p>
                 </div>
               </div>
             ))}
@@ -304,9 +312,9 @@ function OverloadTab({ sppgData, relationsData, sppgBebanMap }) {
                       {diff > 0 ? '+' : ''}{Math.round(diff).toLocaleString('id-ID')}
                     </td>
                     <td className="py-2.5 px-3">
-                      {s.severity === 'critical' ? <Badge color="#EF4444">🚨 Kritis</Badge>
-                        : s.severity === 'warning' ? <Badge color="#F59E0B">⚠ Waspada</Badge>
-                          : <Badge color="#34D399">✓ Normal</Badge>}
+                      {s.severity === 'critical' ? <Badge color="#EF4444">Kritis</Badge>
+                        : s.severity === 'warning' ? <Badge color="#F59E0B">Waspada</Badge>
+                          : <Badge color="#34D399">Normal</Badge>}
                     </td>
                   </tr>
                 );
@@ -433,7 +441,7 @@ function RuteKritisTab({ relationsData, kpis }) {
       <SectionCard title="30 Rute Individual Terjauh (SPPG → Sekolah)">
         <div className="mb-4">
           <input
-            type="text" placeholder="🔍 Cari SPPG, Sekolah, atau Kecamatan..."
+            type="text" placeholder="Cari SPPG, Sekolah, atau Kecamatan..."
             value={search} onChange={e => setSearch(e.target.value)}
             className="px-3 py-2 rounded-xl text-xs w-full md:w-72"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -482,9 +490,9 @@ function RuteKritisTab({ relationsData, kpis }) {
 
 // MAIN COMPONENT
 const TABS = [
-  { id: 'blank', label: '🗺️ Blank Spot', desc: 'Kecamatan kekurangan SPPG' },
-  { id: 'overload', label: '⚡ Overload SPPG', desc: 'Beban di atas batas aman' },
-  { id: 'rute', label: '📍 Rute Kritis', desc: 'Rute pengantaran terjauh' },
+  { id: 'blank', label: 'Blank Spot', desc: 'Kecamatan kekurangan SPPG' },
+  { id: 'overload', label: 'Overload SPPG', desc: 'Beban di atas batas aman' },
+  { id: 'rute', label: 'Rute Kritis', desc: 'Rute pengantaran terjauh' },
 ];
 
 export default function AnalisisPage() {
@@ -508,7 +516,7 @@ export default function AnalisisPage() {
       {/* Header */}
       <div className="glass-card rounded-2xl p-5 flex items-start justify-between">
         <div>
-          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>🔬 Analisis Lanjutan</h2>
+          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>Analisis Lanjutan</h2>
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
             Seluruh analisis dihitung secara otomatis dari data database terkini — akan ikut berubah saat ada input data baru.
           </p>

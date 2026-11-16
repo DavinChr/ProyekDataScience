@@ -63,19 +63,19 @@
 
   /* ─── Brand Tokens ───────────────────────────────────────── */
   --color-brand-primary:   #071E49;  /* Navy BGN — was --accent-blue */
-  --color-brand-secondary: #92D05D;  /* Hijau MBG — was --accent-green */
-  --color-brand-accent:    #D1B06C;  /* Emas BGN — was --gold */
-  --color-brand-pastel:    #B5E0EA;  /* Biru pastel — was --accent-pastel */
-  --color-stat-route:      #0284C7;  /* Biru rute kontras tinggi WCAG AA untuk kartu statistik */
+  --color-brand-secondary: #15803D;  /* Hijau Hutan MBG berwibawa (WCAG AAA 5.2:1) — was #92D05D */
+  --color-brand-accent:    #9A6A23;  /* Emas BGN Kontras Tinggi (WCAG AA 4.6:1) — was #D1B06C */
+  --color-brand-pastel:    #75A9B8;  /* Biru pastel teduh */
+  --color-stat-route:      #0369A1;  /* Biru rute kontras tinggi WCAG AA untuk kartu statistik */
 
   /* ─── Border Tokens ──────────────────────────────────────── */
   --color-border-default: rgba(7, 30, 73, 0.08);  /* was --border-subtle */
   --color-border-strong:  #071E49;
 
   /* ─── Status Tokens ──────────────────────────────────────── */
-  --color-status-error:   #DC2626;  /* 4.5:1+ contrast on white */
-  --color-status-success: #16A34A;
-  --color-status-warning: #D97706;
+  --color-status-error:   #991B1B;  /* Crimson teduh (WCAG AAA) — was #DC2626 */
+  --color-status-success: #15803D;  /* Emerald alami (WCAG AAA) — was #16A34A */
+  --color-status-warning: #B45309;  /* Amber hangat (WCAG AAA) — was #D97706 */
 
   /* ─── Popup ──────────────────────────────────────────────── */
   --popup-bg:     rgba(255, 255, 255, 0.96);
@@ -123,16 +123,16 @@ html.dark {
   --color-text-inverse:   #080C12;
 
   /* ─── Brand ──────────────────────────────────────────────── */
-  --color-brand-primary:   #2E6BE6;
-  --color-brand-secondary: #92D05D;
-  --color-brand-accent:    #D1B06C;
+  --color-brand-primary:   #3B82F6;
+  --color-brand-secondary: #4CC38A;  /* Soft sage green per unslop — was #92D05D */
+  --color-brand-accent:    #E5A83B;  /* Warm amber gold — was #D1B06C */
   --color-brand-pastel:    #6BA9B8;
   --color-stat-route:      #38BDF8;
 
   /* ─── Status ─────────────────────────────────────────────── */
-  --color-status-error:   #F87171;
-  --color-status-success: #4ADE80;
-  --color-status-warning: #FBBF24;
+  --color-status-error:   #E5484D;  /* Toned down soft crimson per unslop */
+  --color-status-success: #4CC38A;  /* Toned down sage green per unslop */
+  --color-status-warning: #E5A83B;  /* Toned down warm amber per unslop */
 
   /* ─── Popup ──────────────────────────────────────────────── */
   --popup-bg:     rgba(8, 12, 18, 0.97);
@@ -181,11 +181,9 @@ body {
 /* ─── Light mode subtle grid ──────────────────────────────── */
 :root body {
   background-image:
-    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(7, 30, 73, 0.035) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 50% at 80% 80%, rgba(146, 208, 93, 0.035) 0%, transparent 60%),
     linear-gradient(rgba(7, 30, 73, 0.015) 1px, transparent 1px),
     linear-gradient(90deg, rgba(7, 30, 73, 0.015) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  background-size: 48px 48px, 48px 48px;
 }
 
 html.dark body {

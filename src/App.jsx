@@ -10,7 +10,7 @@ import { useDataWarehouse } from "./context/DataWarehouse";
 // Lazy loading halaman-halaman sekunder agar bundle awal lebih ringan
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 // Komponen loading fallback sederhana saat halaman lazy sedang diunduh

@@ -462,19 +462,19 @@ export function DataWarehouseProvider({ children }) {
           id_kelurahan: entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan),
         }),
       });
-      addToast(`✅ SPPG "${entry.nama}" berhasil ditambahkan`, 'success');
+      addToast(`SPPG "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_SPPG', name: entry.nama });
       return { success: true };
     } catch (err) {
       if (err.status === 409) {
-        addToast(`⚠️ Duplikat: ${err.message}${err.detail ? ' — ' + err.detail : ''}`, 'warning', 8000);
+        addToast(`Duplikat: ${err.message}${err.detail ? ' — ' + err.detail : ''}`, 'warning', 8000);
         return { success: false, error: err.message, duplicate: true };
       }
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal menambah SPPG: ${err.message}`, 'error');
+      addToast(`Gagal menambah SPPG: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -497,15 +497,15 @@ export function DataWarehouseProvider({ children }) {
           isactive: patch.isactive,
         }),
       });
-      addToast(`✅ SPPG berhasil diperbarui`, 'success');
+      addToast(`SPPG berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_SPPG', name: patch.nama });
       return { success: true };
     } catch (err) {
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal update SPPG: ${err.message}`, 'error');
+      addToast(`Gagal update SPPG: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -514,15 +514,15 @@ export function DataWarehouseProvider({ children }) {
   const deleteSPPG = useCallback(async (id) => {
     try {
       await apiFetch(`/sppg/${id}`, { method: 'DELETE' });
-      addToast(`✅ SPPG berhasil dihapus`, 'success');
+      addToast(`SPPG berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_SPPG' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal menghapus SPPG: ${err.message}`, 'error');
+      addToast(`Gagal menghapus SPPG: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast]);
@@ -552,19 +552,19 @@ export function DataWarehouseProvider({ children }) {
           id_kelurahan: entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan),
         }),
       });
-      addToast(`✅ Sekolah "${entry.nama}" berhasil ditambahkan`, 'success');
+      addToast(`Sekolah "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_SEKOLAH', name: entry.nama });
       return { success: true };
     } catch (err) {
       if (err.status === 409) {
-        addToast(`⚠️ Duplikat: ${err.message}${err.detail ? ' — ' + err.detail : ''}`, 'warning', 8000);
+        addToast(`Duplikat: ${err.message}${err.detail ? ' — ' + err.detail : ''}`, 'warning', 8000);
         return { success: false, error: err.message, duplicate: true };
       }
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal menambah Sekolah: ${err.message}`, 'error');
+      addToast(`Gagal menambah Sekolah: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, rawSPPG, addToast, resolveKelurahanId]);
@@ -593,15 +593,15 @@ export function DataWarehouseProvider({ children }) {
           id_kelurahan: patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan),
         }),
       });
-      addToast(`✅ Sekolah berhasil diperbarui`, 'success');
+      addToast(`Sekolah berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_SEKOLAH', name: patch.nama });
       return { success: true };
     } catch (err) {
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal update Sekolah: ${err.message}`, 'error');
+      addToast(`Gagal update Sekolah: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, rawSPPG, addToast, resolveKelurahanId]);
@@ -610,15 +610,15 @@ export function DataWarehouseProvider({ children }) {
   const deleteSekolah = useCallback(async (id) => {
     try {
       await apiFetch(`/sasaran/${id}`, { method: 'DELETE' });
-      addToast(`✅ Sekolah berhasil dihapus`, 'success');
+      addToast(`Sekolah berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_SEKOLAH' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
         return { success: false, error: err.message, forbidden: true };
       }
-      addToast(`❌ Gagal menghapus Sekolah: ${err.message}`, 'error');
+      addToast(`Gagal menghapus Sekolah: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast]);
@@ -631,13 +631,13 @@ export function DataWarehouseProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }),
       });
-      addToast(`✅ Buruan SAE "${entry.nama}" berhasil ditambahkan`, 'success');
+      addToast(`Buruan SAE "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_BURUAN_SAE' });
       return { success: true };
     } catch (err) {
       if (err.status === 409) return { success: false, error: err.message, duplicate: true };
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menambah Buruan SAE: ${err.message}`, 'error');
+      addToast(`Gagal menambah Buruan SAE: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -650,12 +650,12 @@ export function DataWarehouseProvider({ children }) {
         method: 'PUT',
         body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan })
       });
-      addToast(`✅ Buruan SAE berhasil diperbarui`, 'success');
+      addToast(`Buruan SAE berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_BURUAN_SAE' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal update Buruan SAE: ${err.message}`, 'error');
+      addToast(`Gagal update Buruan SAE: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -663,12 +663,12 @@ export function DataWarehouseProvider({ children }) {
   const deleteBuruanSae = useCallback(async (id) => {
     try {
       await apiFetch(`/buruan-sae/${id}`, { method: 'DELETE' });
-      addToast(`✅ Buruan SAE berhasil dihapus`, 'success');
+      addToast(`Buruan SAE berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_BURUAN_SAE' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menghapus Buruan SAE: ${err.message}`, 'error');
+      addToast(`Gagal menghapus Buruan SAE: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast]);
@@ -678,13 +678,13 @@ export function DataWarehouseProvider({ children }) {
       const id_kelurahan = entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan);
 
       await apiFetch('/pasar', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
-      addToast(`✅ Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
+      addToast(`Pasar "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_PASAR' });
       return { success: true };
     } catch (err) {
       if (err.status === 409) return { success: false, error: err.message, duplicate: true };
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menambah Pasar: ${err.message}`, 'error');
+      addToast(`Gagal menambah Pasar: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -694,12 +694,12 @@ export function DataWarehouseProvider({ children }) {
       const id_kelurahan = patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan);
 
       await apiFetch(`/pasar/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
-      addToast(`✅ Pasar berhasil diperbarui`, 'success');
+      addToast(`Pasar berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_PASAR' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal update Pasar: ${err.message}`, 'error');
+      addToast(`Gagal update Pasar: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -707,12 +707,12 @@ export function DataWarehouseProvider({ children }) {
   const deletePasar = useCallback(async (id) => {
     try {
       await apiFetch(`/pasar/${id}`, { method: 'DELETE' });
-      addToast(`✅ Pasar berhasil dihapus`, 'success');
+      addToast(`Pasar berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_PASAR' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menghapus Pasar: ${err.message}`, 'error');
+      addToast(`Gagal menghapus Pasar: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast]);
@@ -722,13 +722,13 @@ export function DataWarehouseProvider({ children }) {
       const id_kelurahan = entry.id_kelurahan || resolveKelurahanId(entry.kelurahan, entry.kecamatan);
 
       await apiFetch('/koperasi', { method: 'POST', body: JSON.stringify({ ...entry, latitude: toFloat(entry.lat) || null, longitude: toFloat(entry.lng) || null, id_kelurahan }) });
-      addToast(`✅ Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
+      addToast(`Koperasi "${entry.nama}" berhasil ditambahkan`, 'success');
       await fetchAll({ type: 'ADD_KOPERASI' });
       return { success: true };
     } catch (err) {
       if (err.status === 409) return { success: false, error: err.message, duplicate: true };
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menambah Koperasi: ${err.message}`, 'error');
+      addToast(`Gagal menambah Koperasi: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -738,12 +738,12 @@ export function DataWarehouseProvider({ children }) {
       const id_kelurahan = patch.id_kelurahan !== undefined ? patch.id_kelurahan : resolveKelurahanId(patch.kelurahan, patch.kecamatan);
 
       await apiFetch(`/koperasi/${id}`, { method: 'PUT', body: JSON.stringify({ ...patch, latitude: toFloat(patch.lat) || null, longitude: toFloat(patch.lng) || null, id_kelurahan }) });
-      addToast(`✅ Koperasi berhasil diperbarui`, 'success');
+      addToast(`Koperasi berhasil diperbarui`, 'success');
       await fetchAll({ type: 'UPDATE_KOPERASI' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal update Koperasi: ${err.message}`, 'error');
+      addToast(`Gagal update Koperasi: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast, resolveKelurahanId]);
@@ -751,12 +751,12 @@ export function DataWarehouseProvider({ children }) {
   const deleteKoperasi = useCallback(async (id) => {
     try {
       await apiFetch(`/koperasi/${id}`, { method: 'DELETE' });
-      addToast(`✅ Koperasi berhasil dihapus`, 'success');
+      addToast(`Koperasi berhasil dihapus`, 'success');
       await fetchAll({ type: 'DELETE_KOPERASI' });
       return { success: true };
     } catch (err) {
       if (err.status === 403) return { success: false, error: err.message, forbidden: true };
-      addToast(`❌ Gagal menghapus Koperasi: ${err.message}`, 'error');
+      addToast(`Gagal menghapus Koperasi: ${err.message}`, 'error');
       return { success: false, error: err.message };
     }
   }, [fetchAll, addToast]);
@@ -781,14 +781,14 @@ export function DataWarehouseProvider({ children }) {
         (results?.pasar?.updated || 0) +
         (results?.koperasi?.updated || 0)
       );
-      addToast(`✅ Import selesai! ${totalIns} data baru, ${totalUpd} diperbarui.`, 'success');
+      addToast(`Import selesai: ${totalIns} data baru, ${totalUpd} diperbarui.`, 'success');
       await fetchAll({ type: 'IMPORT_EXCEL' });
       return result;
     } catch (err) {
       if (err.status === 403) {
-        addToast(`🔒 Akses ditolak: ${err.message}`, 'error');
+        addToast(`Akses ditolak: ${err.message}`, 'error');
       } else {
-        addToast(`❌ Import gagal: ${err.message}`, 'error');
+        addToast(`Import gagal: ${err.message}`, 'error');
       }
       throw err;
     }
@@ -807,9 +807,9 @@ export function DataWarehouseProvider({ children }) {
       a.download = `MBG_Bandung_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
-      addToast('✅ File Excel berhasil diunduh', 'success');
+      addToast('File Excel berhasil diunduh', 'success');
     } catch (err) {
-      addToast(`❌ Export gagal: ${err.message}`, 'error');
+      addToast(`Export gagal: ${err.message}`, 'error');
     } finally {
       setExporting(false);
     }

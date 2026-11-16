@@ -260,7 +260,7 @@ export default function ApiKeysPage() {
               onClick={() => setNewlyCreatedKey(null)}
               className="text-xs px-2.5 py-1 rounded-lg hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold transition-colors"
             >
-              ✕ Tutup
+              Tutup
             </button>
           </div>
         </div>

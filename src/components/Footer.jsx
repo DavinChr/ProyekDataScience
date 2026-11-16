@@ -97,7 +97,7 @@ export default function Footer({ onEasterEgg }) {
                       boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
                     }}
                   >
-                    🔥 {clickHint}/10
+                    {clickHint}/10
                   </span>
                 )}
               </span>

@@ -92,7 +92,7 @@ export default class ErrorBoundary extends React.Component {
             e.currentTarget.style.color = '#ef4444';
           }}
         >
-          🔄 Coba Lagi
+          Muat Ulang Halaman
         </button>
       </div>
     );

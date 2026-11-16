@@ -4,21 +4,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { getMediaUrl } from '../api/apiClient';
+import { IconFood, IconWarning, IconPlant, IconCamera, IconVideo, IconLightbulb, IconStore, IconBuilding } from './common/Icons';
 
-// Badge colours per category
+// Badge colours per category — quiet neutral pills with subtle indicator dots
 const CAT_COLOR = {
-  SPPG: { bg: 'bg-amber-500/20', text: 'text-amber-400', dot: 'bg-amber-400' },
-  Sekolah: { bg: 'bg-blue-500/20', text: 'text-blue-400', dot: 'bg-blue-400' },
-  BuruanSAE: { bg: 'bg-emerald-500/20', text: 'text-emerald-400', dot: 'bg-emerald-400' },
-  Pasar: { bg: 'bg-orange-500/20', text: 'text-orange-400', dot: 'bg-orange-400' },
-  Koperasi: { bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-400' },
+  SPPG: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-amber-600' },
+  Sekolah: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-blue-600' },
+  BuruanSAE: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-emerald-600' },
+  Pasar: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-orange-600' },
+  Koperasi: { bg: 'bg-[var(--color-surface-muted)] border border-[var(--color-border-default)]', text: 'text-[var(--color-text-primary)]', dot: 'bg-red-600' },
 };
 
 // Status pill
 const StatusPill = ({ active }) => (
-  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${active ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'
-    }`}>
-    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`} />
+  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
+    style={{
+      background: 'var(--color-surface-muted)',
+      borderColor: 'var(--color-border-default)',
+      color: 'var(--color-text-secondary)',
+    }}>
+    <span
+      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+      style={{ background: active ? 'var(--color-status-success)' : 'var(--color-status-error)' }}
+    />
     {active ? 'Aktif' : 'Tidak Aktif'}
   </span>
 );
@@ -126,14 +134,16 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
             <StatusPill active={data.isActive !== false} />
           </div>
           {lineCount > 0 ? (
-            <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
-              style={{ background: 'rgba(52,211,153,0.18)', color: '#34D399', border: '1px solid rgba(52,211,153,0.35)' }}>
+            <div className="mt-2 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-medium border"
+              style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)', color: 'var(--color-text-secondary)' }}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 flex-shrink-0" />
               {lineCount} jalur distribusi aktif
             </div>
           ) : (isAdmin && (type === 'SPPG' || type === 'Sekolah')) ? (
-            <div className="mt-2 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 text-[10px] font-bold"
-              style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
-              ⚠️ Belum ada jalur distribusi
+            <div className="mt-2 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-medium border"
+              style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)', color: 'var(--color-status-error)' }}>
+              <IconWarning className="w-3 h-3 text-[var(--color-status-error)] flex-shrink-0" />
+              Belum ada jalur distribusi
             </div>
           ) : null}
         </div>
@@ -235,8 +245,8 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       borderColor: 'rgba(59, 130, 246, 0.22)',
                     }}>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
-                        🍲 Menu MBG Hari Ini
+                      <span className="text-[10px] font-bold text-blue-400 flex items-center gap-1.5">
+                        <IconFood className="w-3.5 h-3.5" /> Menu MBG Hari Ini
                       </span>
                       {sppgReport.latest_distribution_time && (
                         <span className="text-[10px] font-bold text-blue-300">
@@ -292,7 +302,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                           style={{ display: 'none' }}
                           className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400"
                         >
-                          <span className="text-3xl mb-1.5">🍱</span>
+                          <IconFood className="w-8 h-8 mb-2 text-zinc-400" />
                           <span className="text-xs font-bold text-zinc-200 text-center">{sppgReport.latest_menu_name}</span>
                           <span className="text-[10px] text-zinc-400 mt-0.5">Dokumentasi Menu MBG</span>
                         </div>
@@ -395,9 +405,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                             <div className="flex flex-wrap gap-1.5">
                               {sec.items.map((k, ki) => (
                                 <span key={ki}
-                                  className="px-2 py-0.5 rounded-full text-[10px] font-semibold leading-snug"
-                                  style={{ background: 'rgba(16,185,129,0.13)', color: '#34d399', border: '1px solid rgba(16,185,129,0.3)' }}>
-                                  🌱 {k}
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-medium leading-snug flex items-center gap-1 border"
+                                  style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border-default)' }}>
+                                  <IconPlant className="w-2.5 h-2.5 text-emerald-600 flex-shrink-0" /> {k}
                                 </span>
                               ))}
                             </div>
@@ -409,9 +419,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       <div className="flex flex-wrap gap-1.5">
                         {komoditasList.map((k, ki) => (
                           <span key={ki}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold leading-snug"
-                            style={{ background: 'rgba(16,185,129,0.13)', color: '#34d399', border: '1px solid rgba(16,185,129,0.3)' }}>
-                            🌱 {k}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-medium leading-snug flex items-center gap-1 border"
+                            style={{ background: 'var(--color-surface-muted)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border-default)' }}>
+                            <IconPlant className="w-2.5 h-2.5 text-emerald-600 flex-shrink-0" /> {k}
                           </span>
                         ))}
                       </div>
@@ -419,9 +429,11 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                   </div>
                 )}
 
-                {/* Program info footer */}
-                <div className="mt-3 p-3 rounded-xl" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
-                  <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: '#10b981' }}>🌿 Program Buruan SAE</p>
+                {/* Program info footer — neutral card */}
+                <div className="mt-3 p-3 rounded-xl border" style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)' }}>
+                  <p className="text-[11px] font-semibold mb-0.5 flex items-center gap-1" style={{ color: 'var(--color-text-primary)' }}>
+                    <IconPlant className="w-3.5 h-3.5 text-emerald-600" /> Program Buruan SAE
+                  </p>
                   <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     Kebun pangan perkotaan berbasis komunitas yang menghasilkan produk pertanian langsung dari lingkungan permukiman.
                   </p>
@@ -454,9 +466,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                     : 'Belum diatur'
                 }
               />
-              <div className="mt-2 p-3 rounded-xl" style={{ background: type === 'Pasar' ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${type === 'Pasar' ? 'rgba(249,115,22,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
-                <p className="text-[10px] font-black uppercase tracking-wider mb-0.5" style={{ color: type === 'Pasar' ? '#f97316' : '#ef4444' }}>
-                  {type === 'Pasar' ? '🧺 Pasar' : '🏢 Koperasi Merah Putih'}
+              <div className="mt-2 p-3 rounded-xl border" style={{ background: 'var(--color-surface-muted)', borderColor: 'var(--color-border-default)' }}>
+                <p className="text-[11px] font-semibold mb-0.5 flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
+                  {type === 'Pasar' ? <><IconStore className="w-3.5 h-3.5 text-amber-600" /> Pasar Tradisional</> : <><IconBuilding className="w-3.5 h-3.5 text-blue-600" /> Koperasi Merah Putih</>}
                 </p>
                 <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {type === 'Pasar' ? 'Pusat distribusi bahan pangan lokal.' : 'Mendukung penyediaan bahan baku bergizi bagi SPPG.'}
@@ -518,7 +530,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 text-white">
-              <span className="text-lg">{fullscreenMedia.type === 'video' ? '🎬' : '📸'}</span>
+              <span className="text-sm">{fullscreenMedia.type === 'video' ? <IconVideo className="w-4 h-4 text-white" /> : <IconCamera className="w-4 h-4 text-white" />}</span>
               <span className="text-sm font-bold truncate max-w-md">{fullscreenMedia.title}</span>
             </div>
             <button
@@ -552,7 +564,8 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
           </div>
 
           <p className="text-[11px] text-zinc-400 mt-3 flex items-center gap-1.5 select-none">
-            <span>💡</span> Klik area luar atau tombol silang untuk menutup
+            <IconLightbulb className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Klik area luar atau tombol silang untuk menutup</span>
           </p>
         </div>
       )}
