@@ -171,7 +171,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                   icon={icons.food}
                   label="Total Porsi Dilayani"
                   value={beban.toLocaleString('id-ID') + ' porsi/hari'}
-                  valueClass="text-amber-400 font-bold"
+                  valueClass="text-amber-700 dark:text-amber-400 font-bold"
                 />
                 {metrik && (
                   <InfoRow icon={icons.school} label="Jumlah Sekolah" value={`${metrik.jumlahSekolah} sekolah`} />
@@ -192,21 +192,21 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                         borderColor: isVerified ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.25)',
                       }}>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${isVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${isVerified ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                           <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
                           Kelayakan BGN
                         </span>
                         {isVerified ? (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30 flex items-center gap-1">
                             <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                             </svg>
                             Terverifikasi Satgas
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
                             Belum Diverifikasi
                           </span>
                         )}
@@ -218,7 +218,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                           : '0 / 0 Indikator Terpenuhi'}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className={`text-[11px] font-semibold ${isVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        <span className={`text-[11px] font-semibold ${isVerified ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                           Skor: {totalScore}%
                         </span>
                         <span className="text-[10px] text-zinc-400">•</span>
@@ -245,7 +245,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       borderColor: 'rgba(59, 130, 246, 0.22)',
                     }}>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-bold text-blue-400 flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
                         <IconFood className="w-3.5 h-3.5" /> Menu MBG Hari Ini
                       </span>
                       {sppgReport.latest_distribution_time && (
@@ -321,7 +321,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                     </p>
                     <div className="flex items-center justify-between mt-2 pt-2 border-t border-blue-500/15 text-[11px]">
                       <span style={{ color: 'var(--text-muted)' }}>Porsi Terdistribusi:</span>
-                      <span className="font-extrabold text-blue-400">
+                      <span className="font-extrabold text-blue-700 dark:text-blue-400">
                         {Number(sppgReport.latest_portions || 0).toLocaleString('id-ID')} porsi
                       </span>
                     </div>
@@ -484,7 +484,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                 icon={icons.food}
                 label="Jumlah Penerima"
                 value={(data.jumlahSiswa || relInfo?.jumlahSiswa || 0).toLocaleString('id-ID') + ' siswa'}
-                valueClass="text-blue-400 font-bold"
+                valueClass="text-blue-700 dark:text-blue-400 font-bold"
               />
               {relInfo?.namaSPPG ? (
                 <InfoRow icon={icons.food} label="Disuplai oleh SPPG" value={relInfo.namaSPPG} />

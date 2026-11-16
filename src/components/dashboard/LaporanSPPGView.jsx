@@ -88,15 +88,16 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
         <span className="truncate flex-1">
           {selectedSPPG ? (
             <span>
-              <strong className="text-white">{selectedSPPG.nama}</strong>
-              {selectedSPPG.namaKa ? <span className="text-zinc-400 ml-1.5 font-normal">({selectedSPPG.namaKa})</span> : ''}
+              <strong className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedSPPG.nama}</strong>
+              {selectedSPPG.namaKa ? <span className="ml-1.5 font-normal" style={{ color: 'var(--text-muted)' }}>({selectedSPPG.namaKa})</span> : ''}
             </span>
           ) : (
-            <span className="text-zinc-400">Pilih Unit SPPG...</span>
+            <span style={{ color: 'var(--text-muted)' }}>Pilih Unit SPPG...</span>
           )}
         </span>
         <svg
-          className={`w-4 h-4 text-zinc-400 transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          style={{ color: 'var(--text-muted)' }}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -119,7 +120,7 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
           {/* Kolom Pencarian Teks */}
           <div className="p-2.5 border-b sticky top-0" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
             <div className="relative flex items-center">
-              <svg className="w-3.5 h-3.5 text-zinc-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5 absolute left-3 pointer-events-none" style={{ color: 'var(--text-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -139,7 +140,8 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 text-zinc-400 hover:text-white text-xs font-bold w-4 h-4 rounded-full flex items-center justify-center"
+                  className="absolute right-2.5 text-xs font-bold w-4 h-4 rounded-full flex items-center justify-center transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   ✕
                 </button>
@@ -154,7 +156,7 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
           {/* Daftar Hasil Pencarian */}
           <div className="overflow-y-auto p-1.5 space-y-1">
             {filteredList.length === 0 ? (
-              <div className="py-6 text-center text-xs text-zinc-400">
+              <div className="py-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
                 Tidak ada SPPG yang cocok dengan "{search}"
               </div>
             ) : (
@@ -171,19 +173,24 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
                       setSearch('');
                     }}
                     className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-2 ${
-                      isSelected ? 'bg-blue-600/15 border border-blue-500/30' : 'hover:bg-white/5 border border-transparent'
+                      isSelected ? 'bg-blue-600/10 border border-blue-500/30' : 'hover:bg-black/5 dark:hover:bg-white/5 border border-transparent'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold leading-snug ${isSelected ? 'text-blue-400' : 'text-zinc-100'}`}>
+                        <span
+                          className="text-xs font-semibold leading-snug"
+                          style={{
+                            color: isSelected ? 'var(--color-brand-primary)' : 'var(--text-primary)'
+                          }}
+                        >
                           {s.nama}
                         </span>
                         {isSelected && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'var(--color-brand-primary)' }} />
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] text-zinc-400 mt-0.5 line-clamp-1">
+                      <div className="flex items-center gap-2 text-[10px] mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
                         {s.namaKa && <span>PJ: {s.namaKa}</span>}
                         {s.namaKa && s.alamat && <span>•</span>}
                         {s.alamat && <span className="truncate">{s.alamat}</span>}
@@ -570,15 +577,15 @@ export default function LaporanSPPGView() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-400 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
                   Dapur SPPG Anda (Terkunci)
                 </span>
-                <span className="text-xs font-bold text-white block">
+                <span className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
                   {currentSPPG?.nama || (user?.sppgId ? `SPPG #${user.sppgId}` : 'Belum Ditautkan')}
                 </span>
                 {currentSPPG?.alamat && (
-                  <span className="text-[10px] text-zinc-400 truncate max-w-[280px] flex items-center gap-1">
-                    <IconMapPin className="w-3 h-3 text-zinc-400 flex-shrink-0" /> {currentSPPG.alamat}
+                  <span className="text-[10px] truncate max-w-[280px] flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                    <IconMapPin className="w-3 h-3 flex-shrink-0" style={{ color: 'var(--text-muted)' }} /> {currentSPPG.alamat}
                   </span>
                 )}
               </div>
