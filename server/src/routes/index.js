@@ -18,6 +18,7 @@ const integrationDocsRoutes = require('./integrationDocs.routes');
 const integrationRoutes     = require('./integration.routes');
 const sppgReportRoutes      = require('./sppgReport.routes');
 const mfaRoutes = require('./mfa.routes');
+const logistikRoutes        = require('./logistik.routes');
 
 
 router.use('/auth/mfa', mfaRoutes);
@@ -42,5 +43,6 @@ router.use('/master',         masterDataRoutes);
 router.use('/',               importExportRoutes);
 router.use('/',               auditRoutes);
 router.use('/',               backupRoutes);
+router.use('/',               logistikRoutes);
 
 module.exports = router;

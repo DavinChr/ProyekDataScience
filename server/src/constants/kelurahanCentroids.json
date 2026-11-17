@@ -1,0 +1,757 @@
+{
+  "ledeng": {
+    "lat": -6.855387,
+    "lng": 107.599197,
+    "kecamatan": "Cidadap"
+  },
+  "isola": {
+    "lat": -6.85367,
+    "lng": 107.593033,
+    "kecamatan": "Sukasari"
+  },
+  "cirangrang": {
+    "lat": -6.957113,
+    "lng": 107.586052,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "binong": {
+    "lat": -6.938111,
+    "lng": 107.640672,
+    "kecamatan": "Batununggal"
+  },
+  "gumuruh": {
+    "lat": -6.938005,
+    "lng": 107.637117,
+    "kecamatan": "Batununggal"
+  },
+  "kacapiring": {
+    "lat": -6.917696,
+    "lng": 107.634022,
+    "kecamatan": "Batununggal"
+  },
+  "kebonwaru": {
+    "lat": -6.916331,
+    "lng": 107.64124,
+    "kecamatan": "Batununggal"
+  },
+  "kebongedang": {
+    "lat": -6.926054,
+    "lng": 107.642739,
+    "kecamatan": "Batununggal"
+  },
+  "maleer": {
+    "lat": -6.926853,
+    "lng": 107.639728,
+    "kecamatan": "Batununggal"
+  },
+  "cibangkong": {
+    "lat": -6.923763,
+    "lng": 107.633582,
+    "kecamatan": "Batununggal"
+  },
+  "samoja": {
+    "lat": -6.921543,
+    "lng": 107.627304,
+    "kecamatan": "Batununggal"
+  },
+  "kebonjayanti": {
+    "lat": -6.927453,
+    "lng": 107.646794,
+    "kecamatan": "Kiaracondong"
+  },
+  "kebonkangkung": {
+    "lat": -6.937716,
+    "lng": 107.644019,
+    "kecamatan": "Kiaracondong"
+  },
+  "sukapura": {
+    "lat": -6.934833,
+    "lng": 107.651392,
+    "kecamatan": "Kiaracondong"
+  },
+  "babakansari": {
+    "lat": -6.92316,
+    "lng": 107.650663,
+    "kecamatan": "Kiaracondong"
+  },
+  "babakan surabaya": {
+    "lat": -6.914148,
+    "lng": 107.647789,
+    "kecamatan": "Kiaracondong"
+  },
+  "cicaheum": {
+    "lat": -6.907006,
+    "lng": 107.653026,
+    "kecamatan": "Kiaracondong"
+  },
+  "antapani wetan": {
+    "lat": -6.909125,
+    "lng": 107.664602,
+    "kecamatan": "Antapani"
+  },
+  "antapani kulon": {
+    "lat": -6.910049,
+    "lng": 107.657288,
+    "kecamatan": "Antapani"
+  },
+  "antapani tengah": {
+    "lat": -6.919026,
+    "lng": 107.662458,
+    "kecamatan": "Antapani"
+  },
+  "antapani kidul": {
+    "lat": -6.923239,
+    "lng": 107.659855,
+    "kecamatan": "Antapani"
+  },
+  "sukamiskin": {
+    "lat": -6.912635,
+    "lng": 107.672949,
+    "kecamatan": "Arcamanik"
+  },
+  "cisaranten endah": {
+    "lat": -6.92959,
+    "lng": 107.67209,
+    "kecamatan": "Arcamanik"
+  },
+  "cisaranten kulon": {
+    "lat": -6.924705,
+    "lng": 107.680495,
+    "kecamatan": "Arcamanik"
+  },
+  "cisaranten bina harapan": {
+    "lat": -6.910886,
+    "lng": 107.685045,
+    "kecamatan": "Arcamanik"
+  },
+  "sukamulya": {
+    "lat": -6.920333,
+    "lng": 107.698869,
+    "kecamatan": "Cinambo"
+  },
+  "pakemitan": {
+    "lat": -6.9209,
+    "lng": 107.693465,
+    "kecamatan": "Cinambo"
+  },
+  "cisaranten wetan": {
+    "lat": -6.923905,
+    "lng": 107.687595,
+    "kecamatan": "Cinambo"
+  },
+  "babakan penghulu": {
+    "lat": -6.936089,
+    "lng": 107.689738,
+    "kecamatan": "Cinambo"
+  },
+  "braga": {
+    "lat": -6.918124,
+    "lng": 107.608536,
+    "kecamatan": "Sumur Bandung"
+  },
+  "kebon pisang": {
+    "lat": -6.919301,
+    "lng": 107.617085,
+    "kecamatan": "Sumur Bandung"
+  },
+  "merdeka": {
+    "lat": -6.913518,
+    "lng": 107.621153,
+    "kecamatan": "Sumur Bandung"
+  },
+  "babakan ciamis": {
+    "lat": -6.911468,
+    "lng": 107.608576,
+    "kecamatan": "Sumur Bandung"
+  },
+  "tamansari": {
+    "lat": -6.901488,
+    "lng": 107.607262,
+    "kecamatan": "Bandung Wetan"
+  },
+  "citarum": {
+    "lat": -6.904418,
+    "lng": 107.616348,
+    "kecamatan": "Bandung Wetan"
+  },
+  "cihapit": {
+    "lat": -6.908269,
+    "lng": 107.62698,
+    "kecamatan": "Bandung Wetan"
+  },
+  "sukamaju": {
+    "lat": -6.908543,
+    "lng": 107.634056,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "cicadas": {
+    "lat": -6.906107,
+    "lng": 107.637245,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "cikutra": {
+    "lat": -6.902799,
+    "lng": 107.639992,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "padasuka": {
+    "lat": -6.903757,
+    "lng": 107.647638,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "cihaurgeulis": {
+    "lat": -6.901342,
+    "lng": 107.62854,
+    "kecamatan": "Cibeunying Kaler"
+  },
+  "cigadung": {
+    "lat": -6.880115,
+    "lng": 107.627725,
+    "kecamatan": "Cibeunying Kaler"
+  },
+  "sukaluyu": {
+    "lat": -6.895958,
+    "lng": 107.630015,
+    "kecamatan": "Cibeunying Kaler"
+  },
+  "neglasari": {
+    "lat": -6.895242,
+    "lng": 107.639168,
+    "kecamatan": "Cibeunying Kaler"
+  },
+  "sukapada": {
+    "lat": -6.895899,
+    "lng": 107.646865,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "pasirlayung": {
+    "lat": -6.895069,
+    "lng": 107.656445,
+    "kecamatan": "Cibeunying Kidul"
+  },
+  "jatihandap": {
+    "lat": -6.895648,
+    "lng": 107.664141,
+    "kecamatan": "Mandalajati"
+  },
+  "karangpamulang": {
+    "lat": -6.899008,
+    "lng": 107.672612,
+    "kecamatan": "Mandalajati"
+  },
+  "pasir impun": {
+    "lat": -6.897095,
+    "lng": 107.67949,
+    "kecamatan": "Mandalajati"
+  },
+  "sindangjaya": {
+    "lat": -6.901036,
+    "lng": 107.683841,
+    "kecamatan": "Mandalajati"
+  },
+  "pasirendah": {
+    "lat": -6.9044,
+    "lng": 107.690055,
+    "kecamatan": "Ujungberung"
+  },
+  "cigending": {
+    "lat": -6.910636,
+    "lng": 107.69814,
+    "kecamatan": "Ujungberung"
+  },
+  "pasirwangi": {
+    "lat": -6.898779,
+    "lng": 107.707325,
+    "kecamatan": "Ujungberung"
+  },
+  "pasanggrahan": {
+    "lat": -6.910132,
+    "lng": 107.71433,
+    "kecamatan": "Ujungberung"
+  },
+  "pasirjati": {
+    "lat": -6.904165,
+    "lng": 107.710411,
+    "kecamatan": "Ujungberung"
+  },
+  "rancabolang": {
+    "lat": -6.965667,
+    "lng": 107.694057,
+    "kecamatan": "Gedebage"
+  },
+  "cisaranten kidul": {
+    "lat": -6.951512,
+    "lng": 107.692873,
+    "kecamatan": "Gedebage"
+  },
+  "cipamokolan": {
+    "lat": -6.946605,
+    "lng": 107.675638,
+    "kecamatan": "Rancasari"
+  },
+  "mekarjaya": {
+    "lat": -6.962906,
+    "lng": 107.669244,
+    "kecamatan": "Rancasari"
+  },
+  "derwati": {
+    "lat": -6.961207,
+    "lng": 107.681688,
+    "kecamatan": "Rancasari"
+  },
+  "manjahlega": {
+    "lat": -6.947282,
+    "lng": 107.666861,
+    "kecamatan": "Rancasari"
+  },
+  "rancanumpang": {
+    "lat": -6.96031,
+    "lng": 107.709967,
+    "kecamatan": "Gedebage"
+  },
+  "cimincrang": {
+    "lat": -6.945601,
+    "lng": 107.704851,
+    "kecamatan": "Gedebage"
+  },
+  "cisurupan": {
+    "lat": -6.905772,
+    "lng": 107.723529,
+    "kecamatan": "Cibiru"
+  },
+  "palasari": {
+    "lat": -6.914094,
+    "lng": 107.722839,
+    "kecamatan": "Cibiru"
+  },
+  "cipadung": {
+    "lat": -6.924032,
+    "lng": 107.719281,
+    "kecamatan": "Cibiru"
+  },
+  "pasirbiru": {
+    "lat": -6.920585,
+    "lng": 107.725981,
+    "kecamatan": "Cibiru"
+  },
+  "cipadung kulon": {
+    "lat": -6.921725,
+    "lng": 107.704537,
+    "kecamatan": "Panyileukan"
+  },
+  "mekarmulya": {
+    "lat": -6.931051,
+    "lng": 107.699937,
+    "kecamatan": "Panyileukan"
+  },
+  "cipadung kidul": {
+    "lat": -6.941007,
+    "lng": 107.712318,
+    "kecamatan": "Panyileukan"
+  },
+  "cipadung wetan": {
+    "lat": -6.931678,
+    "lng": 107.709921,
+    "kecamatan": "Panyileukan"
+  },
+  "cijaura": {
+    "lat": -6.958774,
+    "lng": 107.65075,
+    "kecamatan": "Buahbatu"
+  },
+  "jatisari": {
+    "lat": -6.936139,
+    "lng": 107.66166,
+    "kecamatan": "Buahbatu"
+  },
+  "sekejati": {
+    "lat": -6.946007,
+    "lng": 107.655307,
+    "kecamatan": "Buahbatu"
+  },
+  "margasari": {
+    "lat": -6.954667,
+    "lng": 107.656916,
+    "kecamatan": "Buahbatu"
+  },
+  "batununggal": {
+    "lat": -6.952553,
+    "lng": 107.631983,
+    "kecamatan": "Bandung Kidul"
+  },
+  "kujangsari": {
+    "lat": -6.961642,
+    "lng": 107.642688,
+    "kecamatan": "Bandung Kidul"
+  },
+  "mengger": {
+    "lat": -6.96022,
+    "lng": 107.628741,
+    "kecamatan": "Bandung Kidul"
+  },
+  "wates": {
+    "lat": -6.958649,
+    "lng": 107.615514,
+    "kecamatan": "Bandung Kidul"
+  },
+  "karanganyar": {
+    "lat": -6.923517,
+    "lng": 107.601361,
+    "kecamatan": "Astanaanyar"
+  },
+  "cibadak": {
+    "lat": -6.92313,
+    "lng": 107.595907,
+    "kecamatan": "Astanaanyar"
+  },
+  "panjunan": {
+    "lat": -6.929697,
+    "lng": 107.598039,
+    "kecamatan": "Astanaanyar"
+  },
+  "nyengseret": {
+    "lat": -6.930777,
+    "lng": 107.601608,
+    "kecamatan": "Astanaanyar"
+  },
+  "cijagra": {
+    "lat": -6.944179,
+    "lng": 107.625337,
+    "kecamatan": "Lengkong"
+  },
+  "turangga": {
+    "lat": -6.938587,
+    "lng": 107.629272,
+    "kecamatan": "Lengkong"
+  },
+  "lingkar selatan": {
+    "lat": -6.929296,
+    "lng": 107.629472,
+    "kecamatan": "Lengkong"
+  },
+  "malabar": {
+    "lat": -6.926106,
+    "lng": 107.62154,
+    "kecamatan": "Lengkong"
+  },
+  "burangrang": {
+    "lat": -6.92966,
+    "lng": 107.618211,
+    "kecamatan": "Lengkong"
+  },
+  "paledang": {
+    "lat": -6.924805,
+    "lng": 107.614719,
+    "kecamatan": "Lengkong"
+  },
+  "cikawao": {
+    "lat": -6.926531,
+    "lng": 107.61217,
+    "kecamatan": "Lengkong"
+  },
+  "balonggede": {
+    "lat": -6.925682,
+    "lng": 107.607826,
+    "kecamatan": "Regol"
+  },
+  "pungkur": {
+    "lat": -6.929952,
+    "lng": 107.607345,
+    "kecamatan": "Regol"
+  },
+  "ciateul": {
+    "lat": -6.934457,
+    "lng": 107.607911,
+    "kecamatan": "Regol"
+  },
+  "ancol": {
+    "lat": -6.941173,
+    "lng": 107.616229,
+    "kecamatan": "Regol"
+  },
+  "pasirluyu": {
+    "lat": -6.947625,
+    "lng": 107.61888,
+    "kecamatan": "Regol"
+  },
+  "ciseureuh": {
+    "lat": -6.950419,
+    "lng": 107.612682,
+    "kecamatan": "Regol"
+  },
+  "karasak": {
+    "lat": -6.950336,
+    "lng": 107.608299,
+    "kecamatan": "Astanaanyar"
+  },
+  "cigereleng": {
+    "lat": -6.940787,
+    "lng": 107.610673,
+    "kecamatan": "Regol"
+  },
+  "pelindung hewan": {
+    "lat": -6.940896,
+    "lng": 107.603719,
+    "kecamatan": "Astanaanyar"
+  },
+  "dago": {
+    "lat": -6.874535,
+    "lng": 107.615807,
+    "kecamatan": "Coblong"
+  },
+  "sadang serang": {
+    "lat": -6.89412,
+    "lng": 107.624028,
+    "kecamatan": "Coblong"
+  },
+  "sekeloa": {
+    "lat": -6.886471,
+    "lng": 107.620631,
+    "kecamatan": "Coblong"
+  },
+  "lebak gede": {
+    "lat": -6.892718,
+    "lng": 107.616185,
+    "kecamatan": "Coblong"
+  },
+  "lebak siliwangi": {
+    "lat": -6.890988,
+    "lng": 107.609842,
+    "kecamatan": "Coblong"
+  },
+  "cipaganti": {
+    "lat": -6.890466,
+    "lng": 107.604022,
+    "kecamatan": "Coblong"
+  },
+  "hegarmanah": {
+    "lat": -6.874651,
+    "lng": 107.600796,
+    "kecamatan": "Cidadap"
+  },
+  "ciumbuleuit": {
+    "lat": -6.861688,
+    "lng": 107.611325,
+    "kecamatan": "Cidadap"
+  },
+  "gegerkalong": {
+    "lat": -6.868973,
+    "lng": 107.588555,
+    "kecamatan": "Sukasari"
+  },
+  "pasteur": {
+    "lat": -6.890456,
+    "lng": 107.599415,
+    "kecamatan": "Sukajadi"
+  },
+  "sukabungah": {
+    "lat": -6.895556,
+    "lng": 107.593522,
+    "kecamatan": "Sukajadi"
+  },
+  "cipedes": {
+    "lat": -6.885867,
+    "lng": 107.593628,
+    "kecamatan": "Sukajadi"
+  },
+  "sukagalih": {
+    "lat": -6.886296,
+    "lng": 107.586275,
+    "kecamatan": "Sukajadi"
+  },
+  "sukarasa": {
+    "lat": -6.874208,
+    "lng": 107.585438,
+    "kecamatan": "Sukasari"
+  },
+  "sarijadi": {
+    "lat": -6.875838,
+    "lng": 107.577181,
+    "kecamatan": "Sukasari"
+  },
+  "sukawarna": {
+    "lat": -6.886284,
+    "lng": 107.577656,
+    "kecamatan": "Sukajadi"
+  },
+  "sukaraja": {
+    "lat": -6.892404,
+    "lng": 107.5669,
+    "kecamatan": "Cicendo"
+  },
+  "husen sastranegara": {
+    "lat": -6.902438,
+    "lng": 107.580646,
+    "kecamatan": "Cicendo"
+  },
+  "pajajaran": {
+    "lat": -6.899157,
+    "lng": 107.587079,
+    "kecamatan": "Cicendo"
+  },
+  "pamoyanan": {
+    "lat": -6.902811,
+    "lng": 107.593782,
+    "kecamatan": "Cicendo"
+  },
+  "arjuna": {
+    "lat": -6.910405,
+    "lng": 107.593453,
+    "kecamatan": "Cicendo"
+  },
+  "pasirkaliki": {
+    "lat": -6.907636,
+    "lng": 107.600825,
+    "kecamatan": "Cicendo"
+  },
+  "kebon jeruk": {
+    "lat": -6.917614,
+    "lng": 107.599565,
+    "kecamatan": "Andir"
+  },
+  "ciroyom": {
+    "lat": -6.915772,
+    "lng": 107.589573,
+    "kecamatan": "Andir"
+  },
+  "dunguscariang": {
+    "lat": -6.914244,
+    "lng": 107.580718,
+    "kecamatan": "Andir"
+  },
+  "garuda": {
+    "lat": -6.911886,
+    "lng": 107.575903,
+    "kecamatan": "Andir"
+  },
+  "maleber": {
+    "lat": -6.909132,
+    "lng": 107.572255,
+    "kecamatan": "Andir"
+  },
+  "campaka": {
+    "lat": -6.899866,
+    "lng": 107.567393,
+    "kecamatan": "Andir"
+  },
+  "cibaduyut kidul": {
+    "lat": -6.959591,
+    "lng": 107.591151,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "cibaduyut wetan": {
+    "lat": -6.958929,
+    "lng": 107.597259,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "mekarwangi": {
+    "lat": -6.955567,
+    "lng": 107.604481,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "cibaduyut": {
+    "lat": -6.953199,
+    "lng": 107.594708,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "kebonlega": {
+    "lat": -6.947075,
+    "lng": 107.597562,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "situ saeur": {
+    "lat": -6.940207,
+    "lng": 107.595364,
+    "kecamatan": "Bojongloa Kidul"
+  },
+  "babakan asih": {
+    "lat": -6.931386,
+    "lng": 107.594163,
+    "kecamatan": "Bojongloa Kaler"
+  },
+  "jamika": {
+    "lat": -6.922786,
+    "lng": 107.58889,
+    "kecamatan": "Bojongloa Kaler"
+  },
+  "babakan tarogong": {
+    "lat": -6.927175,
+    "lng": 107.591121,
+    "kecamatan": "Bojongloa Kaler"
+  },
+  "sukaasih": {
+    "lat": -6.933687,
+    "lng": 107.588971,
+    "kecamatan": "Bojongloa Kaler"
+  },
+  "kopo": {
+    "lat": -6.941285,
+    "lng": 107.587487,
+    "kecamatan": "Bojongloa Kaler"
+  },
+  "margasuka": {
+    "lat": -6.95433,
+    "lng": 107.575421,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "margahayu utara": {
+    "lat": -6.946941,
+    "lng": 107.573688,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "babakan ciparay": {
+    "lat": -6.9428,
+    "lng": 107.58043,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "sukahaji": {
+    "lat": -6.926804,
+    "lng": 107.582992,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "babakan": {
+    "lat": -6.93335,
+    "lng": 107.575892,
+    "kecamatan": "Babakan Ciparay"
+  },
+  "cibuntu": {
+    "lat": -6.921366,
+    "lng": 107.571745,
+    "kecamatan": "Bandung Kulon"
+  },
+  "warungmuncang": {
+    "lat": -6.923957,
+    "lng": 107.57705,
+    "kecamatan": "Bandung Kulon"
+  },
+  "cijerah": {
+    "lat": -6.918899,
+    "lng": 107.567198,
+    "kecamatan": "Bandung Kulon"
+  },
+  "caringin": {
+    "lat": -6.930565,
+    "lng": 107.570503,
+    "kecamatan": "Bandung Kulon"
+  },
+  "cigondewah rahayu": {
+    "lat": -6.947526,
+    "lng": 107.564542,
+    "kecamatan": "Bandung Kulon"
+  },
+  "cigondewah kidul": {
+    "lat": -6.942212,
+    "lng": 107.562,
+    "kecamatan": "Bandung Kulon"
+  },
+  "cigondewah kaler": {
+    "lat": -6.935495,
+    "lng": 107.562112,
+    "kecamatan": "Bandung Kulon"
+  },
+  "gempolsari": {
+    "lat": -6.931224,
+    "lng": 107.553187,
+    "kecamatan": "Bandung Kulon"
+  }
+}

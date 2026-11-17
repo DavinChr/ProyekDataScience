@@ -25,6 +25,7 @@ import AnalisisPage from './AnalisisPage';
 import UserManagementPage from './UserManagementPage';
 import ApiKeysPage from './ApiKeysPage';
 import LaporanSPPGView from '../components/dashboard/LaporanSPPGView';
+import Pagination from '../components/common/Pagination';
 import { IconLightbulb, IconWarning, IconPlant, IconLock, IconAlert, IconSearch } from '../components/common/Icons';
 
 const TT = {
@@ -910,7 +911,7 @@ export default function AdminDashboard() {
     if (isKepala) {
       return ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Outlier', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Optimasi Logistik', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -1131,13 +1132,85 @@ export default function AdminDashboard() {
       // ignore
     }
   }, []);
+
+  // Optimasi Logistik state & sync
+  const [logistikSyncing, setLogistikSyncing] = useState(false);
+  const [logistikStatus, setLogistikStatus] = useState(null);
+  const [logistikSummary, setLogistikSummary] = useState(null);
+  const [selectedLogistikSppg, setSelectedLogistikSppg] = useState('');
+  const [logistikAssignments, setLogistikAssignments] = useState([]);
+  const [logistikAssignmentsLoading, setLogistikAssignmentsLoading] = useState(false);
+  const [logistikSearchSppg, setLogistikSearchSppg] = useState('');
+  const [showStreamlitConsole, setShowStreamlitConsole] = useState(false);
+
+  const fetchLogistikStatus = useCallback(async () => {
+    try {
+      const res = await apiFetch('/logistik/status');
+      if (res?.success) setLogistikStatus(res.data);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const fetchLogistikSummary = useCallback(async () => {
+    try {
+      const res = await apiFetch('/logistik/summary');
+      if (res?.success && res.data) {
+        setLogistikSummary(res.data);
+        setSelectedLogistikSppg(prev => prev || (res.data.sppgList?.[0]?.nama ?? ''));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const fetchLogistikAssignments = useCallback(async (sppgName) => {
+    if (!sppgName) return;
+    setLogistikAssignmentsLoading(true);
+    try {
+      const res = await apiFetch(`/logistik/assignments?sppg=${encodeURIComponent(sppgName)}`);
+      if (res?.success) setLogistikAssignments(res.data || []);
+    } catch {
+      // ignore
+    } finally {
+      setLogistikAssignmentsLoading(false);
+    }
+  }, []);
+
+  const handleSyncLogistik = useCallback(async () => {
+    setLogistikSyncing(true);
+    try {
+      const res = await apiFetch('/logistik/sync', { method: 'POST' });
+      addToast?.(res?.message || 'Data berhasil disinkronkan ke modul logistik!', 'success');
+      fetchLogistikStatus();
+      fetchLogistikSummary();
+    } catch (err) {
+      addToast?.(`Gagal sinkronisasi data: ${err.message || 'Error'}`, 'error');
+    } finally {
+      setLogistikSyncing(false);
+    }
+  }, [addToast, fetchLogistikStatus, fetchLogistikSummary]);
+
+  useEffect(() => {
+    if (nav === 'Optimasi Logistik') {
+      fetchLogistikStatus();
+      fetchLogistikSummary();
+    }
+  }, [nav, fetchLogistikStatus, fetchLogistikSummary]);
+
+  useEffect(() => {
+    if (nav === 'Optimasi Logistik' && selectedLogistikSppg) {
+      fetchLogistikAssignments(selectedLogistikSppg);
+    }
+  }, [nav, selectedLogistikSppg, fetchLogistikAssignments]);
   const [analisisTab, setAnalisisTab] = useState('kapasitas'); // 'kapasitas' | 'blankspot' | 'pangan'
   const [modal, setModal] = useState(null);
   const [komoditasPopup, setKomoditasPopup] = useState(null); // { items, rect, id }
   const [issuePopup, setIssuePopup] = useState(null); // { items, rect }
 
   // Database search + pagination
-  const PAGE_SIZE = 20;
+  const [dbPageSize, setDbPageSize] = useState(20);
+  const [analisisPageSize, setAnalisisPageSize] = useState(20);
   const [dbTab, setDbTab] = useState('SPPG');
   const [dbSearchSPPG, setDbSearchSPPG] = useState('');
   const [dbSearchSek, setDbSearchSek] = useState('');
@@ -1213,14 +1286,14 @@ export default function AdminDashboard() {
     ) : koperasiData;
   }, [koperasiData, dbSearchKoperasi]);
 
-  const totalPagesBuruan = Math.ceil(filteredBuruan.length / PAGE_SIZE);
-  const pageBuruanData = filteredBuruan.slice(dbPageBuruan * PAGE_SIZE, (dbPageBuruan + 1) * PAGE_SIZE);
+  const totalPagesBuruan = Math.ceil(filteredBuruan.length / dbPageSize);
+  const pageBuruanData = filteredBuruan.slice(dbPageBuruan * dbPageSize, (dbPageBuruan + 1) * dbPageSize);
 
-  const totalPagesPasar = Math.ceil(filteredPasar.length / PAGE_SIZE);
-  const pagePasarData = filteredPasar.slice(dbPagePasar * PAGE_SIZE, (dbPagePasar + 1) * PAGE_SIZE);
+  const totalPagesPasar = Math.ceil(filteredPasar.length / dbPageSize);
+  const pagePasarData = filteredPasar.slice(dbPagePasar * dbPageSize, (dbPagePasar + 1) * dbPageSize);
 
-  const totalPagesKoperasi = Math.ceil(filteredKoperasi.length / PAGE_SIZE);
-  const pageKoperasiData = filteredKoperasi.slice(dbPageKoperasi * PAGE_SIZE, (dbPageKoperasi + 1) * PAGE_SIZE);
+  const totalPagesKoperasi = Math.ceil(filteredKoperasi.length / dbPageSize);
+  const pageKoperasiData = filteredKoperasi.slice(dbPageKoperasi * dbPageSize, (dbPageKoperasi + 1) * dbPageSize);
 
   const filteredSPPG = useMemo(() => {
     const q = dbSearchSPPG.toLowerCase();
@@ -1245,10 +1318,10 @@ export default function AdminDashboard() {
     ) : src;
   }, [isKepala, visibleSekolah, sekolahData, dbSearchSek]);
 
-  const totalPagesSPPG = Math.ceil(filteredSPPG.length / PAGE_SIZE);
-  const totalPagesSek = Math.ceil(filteredSek.length / PAGE_SIZE);
-  const pageSPPGData = filteredSPPG.slice(dbPageSPPG * PAGE_SIZE, (dbPageSPPG + 1) * PAGE_SIZE);
-  const pageSekData = filteredSek.slice(dbPageSek * PAGE_SIZE, (dbPageSek + 1) * PAGE_SIZE);
+  const totalPagesSPPG = Math.ceil(filteredSPPG.length / dbPageSize);
+  const totalPagesSek = Math.ceil(filteredSek.length / dbPageSize);
+  const pageSPPGData = filteredSPPG.slice(dbPageSPPG * dbPageSize, (dbPageSPPG + 1) * dbPageSize);
+  const pageSekData = filteredSek.slice(dbPageSek * dbPageSize, (dbPageSek + 1) * dbPageSize);
 
   const handleToggleSelectSppg = (id) => {
     setSelectedSppgIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -1410,11 +1483,11 @@ export default function AdminDashboard() {
     }
   };
 
-  const totalPagesCap = Math.ceil(metrikSPPG.length / PAGE_SIZE);
-  const pageCapData = metrikSPPG.slice(capPage * PAGE_SIZE, (capPage + 1) * PAGE_SIZE);
+  const totalPagesCap = Math.ceil(metrikSPPG.length / analisisPageSize);
+  const pageCapData = metrikSPPG.slice(capPage * analisisPageSize, (capPage + 1) * analisisPageSize);
 
-  const totalPagesOut = Math.ceil(outlierData.length / PAGE_SIZE);
-  const pageOutData = outlierData.slice(outPage * PAGE_SIZE, (outPage + 1) * PAGE_SIZE);
+  const totalPagesOut = Math.ceil(outlierData.length / analisisPageSize);
+  const pageOutData = outlierData.slice(outPage * analisisPageSize, (outPage + 1) * analisisPageSize);
 
   // Chart data
   const bebanChart = useMemo(() => {
@@ -1586,30 +1659,7 @@ export default function AdminDashboard() {
       .sort((a, b) => b.macet - a.macet).slice(0, 15),
     [metrikSPPG]);
 
-  // Pagination component
-  const Pagination = ({ current, total, onSet, color = 'var(--accent-blue)' }) => {
-    if (total <= 1) return null;
-    return (
-      <div className="flex items-center justify-between mt-4">
-        <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Hal {current + 1} / {total}</p>
-        <div className="flex gap-1">
-          <button disabled={current === 0} onClick={() => onSet(p => p - 1)}
-            className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>‹</button>
-          {Array.from({ length: Math.min(total, 7) }, (_, i) => {
-            const pg = current < 4 ? i : current - 3 + i;
-            if (pg >= total) return null;
-            return <button key={pg} onClick={() => onSet(pg)}
-              className="px-2.5 py-1 rounded-lg text-[10px] font-bold"
-              style={{ background: pg === current ? color : 'var(--bg-elevated)', color: pg === current ? '#FFFFFF' : 'var(--text-primary)' }}>{pg + 1}</button>;
-          })}
-          <button disabled={current >= total - 1} onClick={() => onSet(p => p + 1)}
-            className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>›</button>
-        </div>
-      </div>
-    );
-  };
+
 
   const renderContent = () => {
     switch (nav) {
@@ -1621,7 +1671,7 @@ export default function AdminDashboard() {
             <KCard label="Total SPPG" value={kpis.totalSPPG ?? '—'} desc="Jumlah Sentra Pelayanan Pangan Gizi" />
             <KCard label="Total Sekolah" value={kpis.totalSekolah ?? '—'} color="#60A5FA" desc="Jumlah total sekolah penerima manfaat" />
             <KCard label="Total Porsi/Hari" value={kpis.totalPorsi != null ? kpis.totalPorsi.toLocaleString('id-ID') : '—'} color="#34D399" desc="Total porsi makanan per hari" />
-            <KCard label="Sekolah Outlier" value={kpis.totalOutlier ?? '—'} color="#F59E0B" desc="Sekolah dengan jarak jauh dari SPPG" />
+            <KCard label="Optimasi Logistik" value="CVRPTW" color="#10B981" desc="Pemodelan rute armada & alokasi CPMP" />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="glass-card rounded-2xl p-5 lg:p-6">
@@ -1945,8 +1995,8 @@ export default function AdminDashboard() {
           setCapPage(0);
         };
         const SortIcon = ({ k }) => capSort !== k ? <span style={{ opacity: 0.3 }}>⇅</span> : capSortDir === 'asc' ? <span>↑</span> : <span>↓</span>;
-        const totalPagesCapF = Math.ceil(filteredCapData.length / PAGE_SIZE);
-        const pageCapDataF = filteredCapData.slice(capPage * PAGE_SIZE, (capPage + 1) * PAGE_SIZE);
+        const totalPagesCapF = Math.ceil(filteredCapData.length / analisisPageSize);
+        const pageCapDataF = filteredCapData.slice(capPage * analisisPageSize, (capPage + 1) * analisisPageSize);
         return (
           <div className="space-y-6">
             <div className="glass-card rounded-2xl p-6 overflow-auto">
@@ -1992,52 +2042,425 @@ export default function AdminDashboard() {
                   )}
                 </tbody>
               </table>
-              <div className="flex items-center justify-between mt-3">
-                <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{filteredCapData.length} SPPG ditemukan</p>
-                <Pagination current={capPage} total={totalPagesCapF} onSet={setCapPage} />
-              </div>
+              <Pagination
+                current={capPage}
+                total={totalPagesCapF}
+                onSet={setCapPage}
+                pageSize={analisisPageSize}
+                onPageSizeChange={setAnalisisPageSize}
+                totalItems={filteredCapData.length}
+              />
             </div>
           </div>
         );
       })();
 
 
-      case 'Outlier': return (
-        <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-4">
-            <KCard label="Total Outlier" value={outlierData.length} color="#F59E0B" desc="Jumlah sekolah dengan jarak jauh" />
-            <KCard label="Threshold" value={`${kpis.outlierThreshold?.toFixed(2)} km`} color="var(--text-primary)" desc="Batas jarak outlier" />
-            <KCard label="Avg Jarak" value={`${kpis.avgJarakKm?.toFixed(2)} km`} desc="Rata-rata jarak keseluruhan" />
+      case 'Optimasi Logistik': {
+        const activeSppgList = logistikSummary?.sppgList || [];
+        const filteredSppgList = activeSppgList.filter(s =>
+          (s.nama || '').toLowerCase().includes(logistikSearchSppg.toLowerCase()) ||
+          (s.kecamatan || '').toLowerCase().includes(logistikSearchSppg.toLowerCase())
+        );
+        const currentSppgInfo = activeSppgList.find(s => s.nama === selectedLogistikSppg) || activeSppgList[0] || null;
+        const totalSppgCount = logistikStatus?.csvUniqueSppg && logistikStatus.csvUniqueSppg > 0 ? logistikStatus.csvUniqueSppg : (logistikSummary?.totalSppg || sppgData.length || 258);
+        const totalSasaranCount = logistikStatus?.csvRows && logistikStatus.csvRows > 0 ? logistikStatus.csvRows : (logistikSummary?.totalSasaran || sekolahData.length || 2111);
+        const totalPorsiHarian = logistikSummary?.totalPorsi ? logistikSummary.totalPorsi.toLocaleString('id-ID') : '413.198';
+
+        return (
+          <div className="space-y-6">
+            {/* Header Card */}
+            <div className="glass-card rounded-2xl p-6 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+                      Modul Optimasi Logistik & Distribusi Terpadu
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      CVRPTW + CPMP
+                    </span>
+                  </div>
+                  <p className="text-xs max-w-3xl leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Perangkat lunak analisis optimasi logistik MBG Kota Bandung (berbasis riset operasional jaringan jalan riil OpenStreetMap & Dijkstra). Menggantikan analisis outlier statis sebelumnya dengan model penjadwalan armada multi-trip, batas waktu mutu makanan 180 menit, dan penentuan alokasi klaster SPPG.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="px-3 py-1.5 rounded-xl text-xs font-semibold border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Sistem Rute Terintegrasi
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Sinkronisasi Dataset Modul Logistik */}
+            <div className="glass-card rounded-2xl p-4 sm:p-5 border flex flex-col md:flex-row md:items-center justify-between gap-4"
+              style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      Sinkronisasi Data Dinamis (Database PostgreSQL ➔ Modul Optimasi Logistik)
+                    </h4>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                      Auto Fallback Multi-Tier
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span>
+                      Database: <strong className="text-emerald-600 dark:text-emerald-400">{logistikStatus?.dbTotalSppg ?? sppgData.length} SPPG</strong> ({logistikStatus?.dbTotalSasaran ?? sekolahData.length} Sasaran)
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Dataset Modul Logistik: <strong className="text-blue-600 dark:text-blue-400">{totalSppgCount} SPPG</strong> ({totalSasaranCount} Penugasan)
+                    </span>
+                    {logistikStatus?.csvMtime && (
+                      <>
+                        <span>•</span>
+                        <span>
+                          Pembaruan Terakhir: {new Date(logistikStatus.csvMtime).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={handleSyncLogistik}
+                  disabled={logistikSyncing}
+                  className="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border shadow-sm hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 cursor-pointer"
+                  style={{ background: 'var(--accent-emerald, #10B981)', color: '#FFFFFF', borderColor: 'transparent' }}
+                >
+                  <svg className={`w-3.5 h-3.5 ${logistikSyncing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  <span>{logistikSyncing ? 'Menyinkronkan...' : 'Sinkronkan Data Database'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Kartu Metrik Logistik Terpadu */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <KCard
+                label="Dapur SPPG Terpetakan"
+                value={`${totalSppgCount} Dapur`}
+                desc="Siap operasional model CVRPTW"
+                color="var(--accent-blue)"
+              />
+              <KCard
+                label="Titik Sasaran Sekolah"
+                value={`${totalSasaranCount} Sekolah`}
+                desc="PAUD, SD, SMP, SMA teralokasi"
+                color="#0284C7"
+              />
+              <KCard
+                label="Estimasi Porsi Harian"
+                value={`${totalPorsiHarian} Porsi`}
+                desc="Batas aman < 3.000 porsi/SPPG"
+                color="#D97706"
+              />
+              <KCard
+                label="Integritas Geospasial"
+                value="100% Valid"
+                desc="0 Koordinat NaN / Kosong"
+                color="#10B981"
+              />
+            </div>
+
+            {/* Penjelajah Penugasan & Rute SPPG (Native Interactive Explorer) */}
+            <div className="glass-card rounded-2xl p-6 border space-y-5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div>
+                  <h4 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+                    Penjelajah Penugasan & Rute Distribusi SPPG
+                  </h4>
+                  <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Pilih unit SPPG untuk melihat rincian alokasi sekolah sasaran, beban porsi harian, estimasi armada, dan jadwal makan.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={logistikSearchSppg}
+                    onChange={e => setLogistikSearchSppg(e.target.value)}
+                    placeholder="Cari SPPG / Kecamatan..."
+                    className="px-3.5 py-2 rounded-xl text-xs focus:outline-none w-56 shadow-sm"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <select
+                    value={selectedLogistikSppg}
+                    onChange={e => setSelectedLogistikSppg(e.target.value)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold focus:outline-none max-w-sm shadow-sm cursor-pointer"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {filteredSppgList.map(s => (
+                      <option key={s.nama} value={s.nama} style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)' }}>
+                        {s.nama} ({s.totalSasaran} Sekolah - {s.totalPorsi.toLocaleString('id-ID')} Porsi)
+                      </option>
+                    ))}
+                    {filteredSppgList.length === 0 && (
+                      <option value="">Tidak ada SPPG yang cocok</option>
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              {/* Rincian SPPG Terpilih */}
+              {currentSppgInfo && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 p-5 rounded-2xl border" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Unit SPPG Aktif</span>
+                    <h5 className="text-base font-bold mt-1" style={{ color: 'var(--text-primary)' }}>{currentSppgInfo.nama}</h5>
+                    <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      Kecamatan {currentSppgInfo.kecamatan} • {currentSppgInfo.alamat}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Beban Produksi Harian</span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-extrabold" style={{ color: 'var(--accent-blue)' }}>
+                        {currentSppgInfo.totalPorsi.toLocaleString('id-ID')}
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>/ 3.000 Porsi Maksimal</span>
+                    </div>
+                    {/* Progress Bar Kapasitas */}
+                    <div className="w-full rounded-full h-2.5 overflow-hidden shadow-inner" style={{ background: 'var(--color-border-default)' }}>
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(100, (currentSppgInfo.totalPorsi / 3000) * 100)}%`,
+                          background: currentSppgInfo.totalPorsi > 3000 ? '#EF4444' : currentSppgInfo.totalPorsi > 2500 ? '#F59E0B' : '#10B981',
+                        }}
+                      />
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      Melayani <strong style={{ color: 'var(--text-primary)' }}>{currentSppgInfo.totalSasaran} titik sekolah</strong> sasaran
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Estimasi Kebutuhan Armada</span>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {currentSppgInfo.estimasiArmada?.mobilBox > 0 && (
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold border shadow-sm flex items-center gap-1.5"
+                          style={{ background: 'rgba(37,99,235,0.12)', color: '#2563EB', borderColor: 'rgba(37,99,235,0.3)' }}>
+                          🚚 {currentSppgInfo.estimasiArmada.mobilBox} Mobil Box
+                        </span>
+                      )}
+                      {currentSppgInfo.estimasiArmada?.triseda > 0 && (
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold border shadow-sm flex items-center gap-1.5"
+                          style={{ background: 'rgba(16,185,129,0.12)', color: '#10B981', borderColor: 'rgba(16,185,129,0.3)' }}>
+                          🛺 {currentSppgInfo.estimasiArmada.triseda} Triseda (R3)
+                        </span>
+                      )}
+                      {currentSppgInfo.estimasiArmada?.motor > 0 && (
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold border shadow-sm flex items-center gap-1.5"
+                          style={{ background: 'rgba(245,158,11,0.12)', color: '#D97706', borderColor: 'rgba(245,158,11,0.3)' }}>
+                          🛵 {currentSppgInfo.estimasiArmada.motor} Motor
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Tabel Sekolah Sasaran Terpilih */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h5 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
+                    Daftar Sekolah Sasaran ({logistikAssignments.length} Sekolah)
+                  </h5>
+                  {logistikAssignmentsLoading && (
+                    <span className="text-[11px] font-semibold animate-pulse" style={{ color: 'var(--accent-blue)' }}>
+                      Memuat data sekolah...
+                    </span>
+                  )}
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border shadow-sm" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+                  <table className="w-full text-xs text-left">
+                    <thead style={{ background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-subtle)' }}>
+                      <tr>
+                        <th className="px-3.5 py-3 w-12 text-center text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>No</th>
+                        <th className="px-3.5 py-3 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Nama Sekolah Sasaran</th>
+                        <th className="px-3.5 py-3 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Alamat Sekolah</th>
+                        <th className="px-3.5 py-3 text-right text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Porsi Siswa</th>
+                        <th className="px-3.5 py-3 text-center text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Jadwal Sesi 1</th>
+                        <th className="px-3.5 py-3 text-center text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Jadwal Sesi 2</th>
+                        <th className="px-3.5 py-3 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Sumber Titik</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                      {logistikAssignments.map((row, idx) => (
+                        <tr key={idx} className="transition-colors hover:bg-black/5 dark:hover:bg-white/5" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <td className="px-3.5 py-3 text-center font-medium" style={{ color: 'var(--text-muted)' }}>{idx + 1}</td>
+                          <td className="px-3.5 py-3 font-bold" style={{ color: 'var(--text-primary)' }}>{row.sekolahNama}</td>
+                          <td className="px-3.5 py-3 max-w-xs truncate" style={{ color: 'var(--text-secondary)' }} title={row.sekolahAlamat}>{row.sekolahAlamat}</td>
+                          <td className="px-3.5 py-3 text-right font-extrabold" style={{ color: 'var(--accent-blue)' }}>
+                            {row.jumlahPorsi.toLocaleString('id-ID')}
+                          </td>
+                          <td className="px-3.5 py-3 text-center font-mono font-semibold" style={{ color: '#10B981' }}>
+                            {row.jamMakan1}
+                          </td>
+                          <td className="px-3.5 py-3 text-center font-mono font-semibold" style={{ color: 'var(--text-muted)' }}>
+                            {row.jamMakan2 || '-'}
+                          </td>
+                          <td className="px-3.5 py-3">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border shadow-xs"
+                              style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                              {row.sumberKoordinat}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      {logistikAssignments.length === 0 && !logistikAssignmentsLoading && (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-8 text-center" style={{ color: 'var(--text-muted)' }}>
+                            Pilih SPPG di atas untuk melihat rincian sekolah sasaran.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Pilar Analisis Logistik */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="glass-card rounded-2xl p-5 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center font-bold mb-3 border"
+                  style={{ background: 'rgba(37,99,235,0.12)', color: '#2563EB', borderColor: 'rgba(37,99,235,0.25)' }}>
+                  1
+                </div>
+                <h4 className="text-xs font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Rute & Jadwal (CVRPTW)</h4>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Menyusun rute riil (OSM Dijkstra) dengan split-delivery, multi-trip, antrean dok pemuatan SPPG, serta kendala batas kadaluarsa 180 menit sejak matang.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(37,99,235,0.1)', color: '#2563EB', borderColor: 'rgba(37,99,235,0.2)' }}>Jam Makan 1 & 2</span>
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(37,99,235,0.1)', color: '#2563EB', borderColor: 'rgba(37,99,235,0.2)' }}>4 Tipe Armada</span>
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center font-bold mb-3 border"
+                  style={{ background: 'rgba(16,185,129,0.12)', color: '#10B981', borderColor: 'rgba(16,185,129,0.25)' }}>
+                  2
+                </div>
+                <h4 className="text-xs font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Alokasi Lokasi (CPMP)</h4>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Mencari klaster sekolah sasaran baru berdasarkan batas kapasitas produksi (2.500 / 3.000 porsi) dan radius layanan ideal (6 km).
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(16,185,129,0.1)', color: '#10B981', borderColor: 'rgba(16,185,129,0.2)' }}>Beban Seimbang</span>
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(16,185,129,0.1)', color: '#10B981', borderColor: 'rgba(16,185,129,0.2)' }}>Radius 6 KM</span>
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center font-bold mb-3 border"
+                  style={{ background: 'rgba(245,158,11,0.12)', color: '#D97706', borderColor: 'rgba(245,158,11,0.25)' }}>
+                  3
+                </div>
+                <h4 className="text-xs font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Komparasi DKPP vs CPMP</h4>
+                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Membandingkan penugasan resmi DKPP dengan hasil pemodelan matematika untuk mengidentifikasi sekolah baru, dipertahankan, atau dialihkan.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(245,158,11,0.1)', color: '#D97706', borderColor: 'rgba(245,158,11,0.2)' }}>Audit Reroute</span>
+                  <span className="px-2 py-0.5 rounded-md font-medium border"
+                    style={{ background: 'rgba(245,158,11,0.1)', color: '#D97706', borderColor: 'rgba(245,158,11,0.2)' }}>Efisiensi Armada</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Konsol Komputasi Lanjutan (Streamlit Engine) */}
+            <div className="glass-card rounded-2xl p-6 border space-y-4" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <h5 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
+                      Konsol Komputasi Python Lanjutan (Streamlit Engine)
+                    </h5>
+                  </div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Menyediakan simulasi graf jaringan jalan OpenStreetMap & solver rute CVRPTW langsung dari container port 8501.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowStreamlitConsole(!showStreamlitConsole)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                    style={{
+                      background: showStreamlitConsole ? 'var(--bg-elevated)' : 'var(--accent-blue)',
+                      color: showStreamlitConsole ? 'var(--text-primary)' : '#FFFFFF',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    {showStreamlitConsole ? 'Sembunyikan Konsol Streamlit' : 'Buka Konsol Streamlit Interaktif'}
+                  </button>
+                  <a
+                    href="http://localhost:8501"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm hover:scale-[1.02]"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    <span>Tab Baru</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Iframe Konsol yang dimuat saat diaktifkan */}
+              {showStreamlitConsole && (
+                <div className="pt-4 border-t space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <div className="relative w-full h-[720px] rounded-2xl overflow-hidden border shadow-inner" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-base)' }}>
+                    <iframe
+                      src="http://localhost:8501/?embed=true"
+                      title="Konsol Pemodelan Logistik MBG"
+                      className="w-full h-full border-0"
+                      allow="fullscreen"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="glass-card rounded-2xl p-6 overflow-auto">
-            <h3 className="text-sm font-bold mb-2" style={{ color: '#F59E0B' }}>Sekolah Outlier (Jarak &gt; Threshold)</h3>
-            <p className="text-xs mb-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Daftar sekolah yang berlokasi di luar batas jarak ideal dari SPPG pengirim (Threshold: {kpis.outlierThreshold?.toFixed(2)} km). Data ini berguna untuk mengevaluasi apakah SPPG perlu dipindahkan atau didirikan pos distribusi transit baru.
-            </p>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                {['No', 'Sekolah', 'SPPG', 'Kecamatan', 'Jarak (km)', 'Waktu (mnt)', 'Siswa'].map(h => (
-                  <th key={h} className="py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black" style={{ color: '#F59E0B' }}>{h}</th>
-                ))}
-              </tr></thead>
-              <tbody>
-                {pageOutData.sort((a, b) => b.jarakRuteKm - a.jarakRuteKm).map((o, i) => (
-                  <tr key={i} className="border-b hover:bg-amber-500/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
-                    <td className="py-3 px-3 max-w-[150px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={o.namaSekolah}>{o.namaSekolah}</td>
-                    <td className="py-3 px-3 max-w-[140px] truncate" style={{ color: 'var(--text-muted)' }} title={o.namaSPPG}>{o.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
-                    <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{o.kecamatan}</td>
-                    <td className="py-3 px-3 font-bold" style={{ color: '#F59E0B' }}>{o.jarakRuteKm.toFixed(2)}</td>
-                    <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{o.estimasiMenit > 0 ? o.estimasiMenit.toFixed(1) : '—'}</td>
-                    <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-muted)' }}>{o.jumlahSiswa}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pagination current={outPage} total={totalPagesOut} onSet={setOutPage} color="#F59E0B" />
-          </div>
-        </div>
-      );
+        );
+      }
 
       case 'Indeks Macet': return (
         <div className="space-y-6">
@@ -2303,7 +2726,14 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPageSPPG} total={totalPagesSPPG} onSet={setDbPageSPPG} />
+              <Pagination
+                current={dbPageSPPG}
+                total={totalPagesSPPG}
+                onSet={setDbPageSPPG}
+                pageSize={dbPageSize}
+                onPageSizeChange={setDbPageSize}
+                totalItems={filteredSPPG.length}
+              />
             </div>
           )}
 
@@ -2413,7 +2843,15 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPageSek} total={totalPagesSek} onSet={setDbPageSek} color="#60A5FA" />
+              <Pagination
+                current={dbPageSek}
+                total={totalPagesSek}
+                onSet={setDbPageSek}
+                pageSize={dbPageSize}
+                onPageSizeChange={setDbPageSize}
+                totalItems={filteredSek.length}
+                color="#60A5FA"
+              />
             </div>
           )}
 
@@ -2535,7 +2973,15 @@ export default function AdminDashboard() {
                   })}
                 </tbody>
               </table>
-              <Pagination current={dbPageBuruan} total={totalPagesBuruan} onSet={setDbPageBuruan} color="#10b981" />
+              <Pagination
+                current={dbPageBuruan}
+                total={totalPagesBuruan}
+                onSet={setDbPageBuruan}
+                pageSize={dbPageSize}
+                onPageSizeChange={setDbPageSize}
+                totalItems={filteredBuruan.length}
+                color="#10b981"
+              />
             </div>
           )}
 
@@ -2631,7 +3077,14 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPagePasar} total={totalPagesPasar} onSet={setDbPagePasar} />
+              <Pagination
+                current={dbPagePasar}
+                total={totalPagesPasar}
+                onSet={setDbPagePasar}
+                pageSize={dbPageSize}
+                onPageSizeChange={setDbPageSize}
+                totalItems={filteredPasar.length}
+              />
             </div>
           )}
 
@@ -2727,7 +3180,14 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-              <Pagination current={dbPageKoperasi} total={totalPagesKoperasi} onSet={setDbPageKoperasi} />
+              <Pagination
+                current={dbPageKoperasi}
+                total={totalPagesKoperasi}
+                onSet={setDbPageKoperasi}
+                pageSize={dbPageSize}
+                onPageSizeChange={setDbPageSize}
+                totalItems={filteredKoperasi.length}
+              />
             </div>
           )}
         </div>

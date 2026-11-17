@@ -163,6 +163,7 @@ async function runMfaFlowTest() {
 
   console.log(`\nHasil: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
+  process.exit(0);
 }
 
 runMfaFlowTest().catch(err => {
