@@ -80,7 +80,7 @@ async function testCoordinateIntegrityAndCrashPrevention() {
   const lines = fs.readFileSync(targetCsvPath, 'utf8').split('\n').filter(l => l.trim().length > 0);
   assert(lines.length > 1, 'Dataset tidak boleh kosong');
 
-  const header = lines[0].split(',');
+  const header = lines[0].trim().split(',').map(c => c.trim());
   const expectedCols = [
     'No', 'Nama SPPG', 'Kecamatan_SPPG', 'Alamat_SPPG',
     'Lat_SPPG', 'Long_SPPG', 'ID_Sekolah', 'Nama_Sekolah',

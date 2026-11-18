@@ -6,11 +6,11 @@
 Modul yang tersedia:
     1. Optimasi Rute (CVRPTW)
        Menyusun rute dan jadwal kendaraan logistik dari SPPG ke sekolah sasaran
-       yang ditugaskan oleh DKPP (data versi 11 September 2026).
+       penerima MBG pada kondisi saat ini (data DKPP versi 11 September 2026).
     2. Optimasi Lokasi-Alokasi (CPMP)
        Mencari klaster sekolah sasaran baru untuk sebuah SPPG berdasarkan
        kapasitas produksi (2.500 / 3.000 porsi) dan radius layanan (6 km),
-       lalu membandingkannya dengan penugasan resmi DKPP.
+       lalu membandingkannya dengan kondisi saat ini.
 
 Cara menjalankan (dari folder yang sama dengan file ini):
     streamlit run dashboard_ta.py
@@ -28,7 +28,7 @@ Struktur kode:
     BAGIAN 4  : Penyusunan matriks jarak berbasis jaringan jalan (OSMnx + Dijkstra)
     BAGIAN 4B : Batas wilayah Kelurahan Kota Bandung (OpenStreetMap)
     BAGIAN 5  : Algoritma CVRPTW (optimasi rute)
-    BAGIAN 6  : Algoritma CPMP (optimasi lokasi-alokasi) + perbandingan dengan DKPP
+    BAGIAN 6  : Algoritma CPMP (optimasi lokasi-alokasi) + perbandingan dengan kondisi saat ini
     BAGIAN 7  : Komponen sidebar (input parameter dan kontrol kendaraan)
     BAGIAN 8  : Visualisasi peta (Folium)
     BAGIAN 9  : Tabel hasil
@@ -102,14 +102,14 @@ def go_to_cpmp():
 # BAGIAN 1 : KONSTANTA DAN PARAMETER DEFAULT
 # =====================================================================================
 
-# --- Kapasitas produksi SPPG (Bab 2: Batas Kapasitas Produksi SPPG) -------------------
+# --- Kapasitas produksi SPPG dan radius layanan ----------------------------------------
 PILIHAN_KAPASITAS_SPPG = {
     2500: "2.500 porsi — kapasitas standar SPPG",
     3000: "3.000 porsi — kapasitas maksimal (juru masak bersertifikat BNSP)",
 }
 MAKS_RADIUS_METER = 6000  # Radius layanan maksimal SPPG
 
-# --- Jenis kendaraan logistik (Bab 2: Jenis Kendaraan Logistik pada Distribusi MBG) ---
+# --- Jenis kendaraan logistik ----------------------------------------------------------
 # min/max  = rentang kapasitas muatan (porsi / food tray) yang dapat dipilih (0 s.d. kapasitas maksimal)
 # default  = nilai awal slider
 JENIS_KENDARAAN = {
@@ -141,12 +141,12 @@ WARNA_KENDARAAN = [
 # Nilai hex di sini menyamakan warna legenda dengan palet ikon folium.Icon.
 WARNA_IKON_HEX = {"blue": "#38AADD", "green": "#72B026", "purple": "#D252B9", "gray": "#575757"}
 KATEGORI_CPMP = {
-    "Sama":        {"ikon": "green",  "label": "Ditugaskan DKPP & terpilih CPMP"},
+    "Sama":        {"ikon": "green",  "label": "Penerima saat ini & terpilih CPMP"},
     "Hanya CPMP":  {"ikon": "purple", "label": "Hanya hasil CPMP (rekomendasi baru)"},
-    "Hanya DKPP":  {"ikon": "gray",   "label": "Hanya penugasan DKPP (tidak terpilih CPMP)"},
+    "Hanya DKPP":  {"ikon": "gray",   "label": "Hanya kondisi saat ini (tidak terpilih CPMP)"},
 }
 
-# --- Parameter operasional default (Bab 4: Tabel Parameter Operasional Distribusi) ---
+# --- Parameter operasional default (dapat diubah di sidebar 'Parameter Operasional') ---
 PARAMETER_DEFAULT = {
     "jam_mulai": "07:30",          # Waktu mulai pemuatan pertama
     "kecepatan_kmj": 20,           # Kecepatan rata-rata kendaraan di dalam kota
@@ -157,11 +157,11 @@ PARAMETER_DEFAULT = {
     "batas_kritis_menit": 180,     # Batas kualitas makanan (termasuk pendinginan)
     "maks_singgah": 4,             # Maksimal sekolah per trip
     "jam_makan_default": "09:30",  # Asumsi bila sekolah tidak memiliki jam makan
-    # Sesi Jam Makan 2 (Bab 2: Sesi Jam Makan dan Split Delivery pada MBG)
+    # Sesi Jam Makan 2 (sesi siang)
     "proporsi_sesi_2": 0.5,        # Asumsi porsi sesi siang (mis. SD kelas 4-6) = 50% dari total siswa
     "jam_mulai_sesi_2": "11:00",   # Asumsi waktu mulai pemuatan Sesi 2 (sesi siang)
 }
-# Bobot heuristik multi-objektif (Bab 4: metode pembobotan prioritas rute)
+# Bobot heuristik multi-objektif untuk menentukan prioritas sekolah berikutnya pada rute
 BOBOT_WAKTU, BOBOT_DEADLINE, BOBOT_KUALITAS = 0.3, 0.4, 0.3
 
 BUFFER_BBOX_DERAJAT = 0.015  # Penyangga batas area unduhan jaringan jalan (~1,5 km)
@@ -264,10 +264,10 @@ PEMETAAN_KOLOM = {
 
 
 @st.cache_data(show_spinner="Memuat dataset DKPP...")
-def muat_dataset(mtime=None):
+def muat_dataset():
     """
     Memuat Data_Logistik_MBG_Final.csv dan menyeragamkan nama kolom.
-    Setiap baris = satu penugasan SPPG -> sekolah sasaran (data DKPP versi 11 September 2026).
+    Setiap baris = satu pasangan SPPG -> sekolah penerima MBG (data DKPP versi 11 September 2026).
     """
     df = pd.read_csv(FOLDER_APLIKASI / NAMA_FILE_DATASET).rename(columns=PEMETAAN_KOLOM)
 
@@ -290,7 +290,7 @@ def muat_dataset(mtime=None):
         df["sekolah"].str.lower() + "|" + df["lat_sekolah"].round(6).astype(str) + "|" + df["lon_sekolah"].round(6).astype(str)
     )
 
-    # 4) Jarak GARIS LURUS (Haversine) sekolah ke SPPG yang ditugaskan DKPP.
+    # 4) Jarak GARIS LURUS (Haversine) sekolah ke SPPG yang melayaninya saat ini.
     #    Dipakai untuk kriteria radius layanan 6 km & pengurutan CPMP. Jarak tempuh jalan riil
     #    dihitung terpisah dari jaringan jalan OSM (lihat tambah_jarak_jalan()).
     df["jarak_m"] = haversine_vektor(df["lat_sppg"], df["lon_sppg"], df["lat_sekolah"], df["lon_sekolah"])
@@ -302,6 +302,12 @@ def muat_dataset(mtime=None):
         normal = lambda x: " ".join(str(x).split()).casefold()
         peta_yayasan = {normal(a): b for a, b in pd.read_csv(file_yayasan).itertuples(index=False)}
         df["yayasan"] = df["nama_sppg"].map(lambda n: peta_yayasan.get(normal(n), "-"))
+
+    # 6) Ganti tanda backtick (`) dengan apostrof (') pada seluruh kolom teks, mis. "Qur`an" -> "Qur'an".
+    #    Folium menulis tooltip & popup peta ke dalam string JavaScript yang diapit backtick, sehingga
+    #    backtick di tengah nama sekolah/yayasan membuat skrip peta error dan peta tidak tampil.
+    for kolom in df.select_dtypes(include="object").columns:
+        df[kolom] = df[kolom].str.replace("`", "'", regex=False)
     return df
 
 
@@ -718,8 +724,8 @@ def jalankan_cvrptw(id_sppg, pesanan, jarak, kendaraan_logistik_cfg, p):
     kendaraan_logistik_cfg : list dict {'id', 'jenis', 'kapasitas', 'warna', 'emoji'}
     p          : dict parameter operasional (lihat PARAMETER_DEFAULT)
 
-    Sesi jam makan (Bab 2: Sesi Jam Makan dan Split Delivery pada MBG)
-    ------------------------------------------------------------------
+    Sesi jam makan
+    --------------
     Sekolah yang memiliki Jam Makan 2 (lebih siang dari Jam Makan 1) dipecah menjadi DUA titik
     permintaan: Sesi 1 (deadline Jam Makan 1) dan Sesi 2 (deadline Jam Makan 2). Porsi Sesi 2
     = 'proporsi_sesi_2' x total siswa (asumsi, misalnya SD kelas 4-6), sisanya untuk Sesi 1.
@@ -984,7 +990,7 @@ def ringkasan_per_sekolah(kendaraan_logistik):
 
 
 # =====================================================================================
-# BAGIAN 6 : ALGORITMA CPMP (OPTIMASI LOKASI-ALOKASI) + PERBANDINGAN DENGAN DKPP
+# BAGIAN 6 : ALGORITMA CPMP (OPTIMASI LOKASI-ALOKASI) + PERBANDINGAN DENGAN KONDISI SAAT INI
 # =====================================================================================
 @st.cache_data(show_spinner=False)
 def jalankan_cpmp(df, nama_sppg, kapasitas, radius):
@@ -1048,12 +1054,12 @@ def jalankan_cpmp(df, nama_sppg, kapasitas, radius):
 
 def bandingkan_dkpp_cpmp(df, nama_sppg, kandidat):
     """
-    Membandingkan penugasan resmi DKPP dengan hasil CPMP untuk SPPG yang sama.
+    Membandingkan kondisi saat ini dengan hasil CPMP untuk SPPG yang sama.
 
     Kategori:
-        'Sama'       : sekolah ditugaskan DKPP dan juga terpilih CPMP
-        'Hanya CPMP' : sekolah baru hasil CPMP (di DKPP dilayani SPPG lain)
-        'Hanya DKPP' : sekolah penugasan DKPP yang tidak terpilih CPMP (beserta alasannya)
+        'Sama'       : sekolah penerima saat ini dan juga terpilih CPMP
+        'Hanya CPMP' : sekolah baru hasil CPMP (saat ini dilayani SPPG lain)
+        'Hanya DKPP' : sekolah pada kondisi saat ini yang tidak terpilih CPMP (beserta alasannya)
     """
     dkpp = df[df["nama_sppg"] == nama_sppg].copy()
     cpmp = kandidat[kandidat["terpilih"]].copy()
@@ -1062,7 +1068,7 @@ def bandingkan_dkpp_cpmp(df, nama_sppg, kandidat):
     # --- Sama ---
     sama = cpmp[cpmp["kunci_sekolah"].isin(kunci_dkpp)].copy()
 
-    # --- Hanya CPMP: siapa yang melayani sekolah ini menurut DKPP? ---
+    # --- Hanya CPMP: siapa yang melayani sekolah ini saat ini? ---
     baru = cpmp[~cpmp["kunci_sekolah"].isin(kunci_dkpp)].copy()
     jarak_asal = df.groupby("kunci_sekolah")["jarak_m"].min()
     baru["sppg_dkpp_saat_ini"] = baru["sppg_dkpp"].apply(lambda s: ", ".join(singkat(x) for x in s))
@@ -1087,21 +1093,21 @@ def bandingkan_dkpp_cpmp(df, nama_sppg, kandidat):
 
 
 def narasi_analisis(perbandingan, ringkasan, kapasitas, radius):
-    """Menyusun paragraf analisis otomatis perbedaan penugasan DKPP vs hasil CPMP."""
+    """Menyusun paragraf analisis otomatis perbedaan kondisi saat ini vs hasil CPMP."""
     dkpp, cpmp = perbandingan["dkpp"], perbandingan["cpmp"]
     sama, baru, lepas = perbandingan["sama"], perbandingan["baru"], perbandingan["lepas"]
     porsi_dkpp, porsi_cpmp = int(dkpp["porsi"].sum()), int(cpmp["porsi"].sum())
     n_dkpp, n_cpmp = len(dkpp), len(cpmp)
     teks = []
 
-    # 1. Beban penugasan DKPP terhadap kapasitas
+    # 1. Beban kondisi saat ini terhadap kapasitas
     if porsi_dkpp > kapasitas:
         status = f"**melebihi kapasitas** produksi {format_angka(kapasitas)} porsi sebesar **{format_angka(porsi_dkpp - kapasitas)} porsi** (*overcapacity*)"
     else:
         status = f"masih **di bawah kapasitas** {format_angka(kapasitas)} porsi (utilisasi {porsi_dkpp / kapasitas:.0%})"
     luar = int((dkpp["jarak_m"] > radius).sum())
     teks.append(
-        f"**Penugasan DKPP** memuat **{n_dkpp} sekolah** dengan total **{format_angka(porsi_dkpp)} porsi**, yang {status}. "
+        f"**Kondisi saat ini** memuat **{n_dkpp} sekolah** dengan total **{format_angka(porsi_dkpp)} porsi**, yang {status}. "
         f"Sekolah terjauh berjarak **{format_km(dkpp['jarak_m'].max())}**"
         + (f", dan **{luar} sekolah berada di luar radius layanan {radius / 1000:.0f} km**." if luar else ", seluruhnya masih di dalam radius layanan.")
     )
@@ -1124,20 +1130,20 @@ def narasi_analisis(perbandingan, ringkasan, kapasitas, radius):
         teks.append("**Hasil CPMP** tidak menemukan sekolah yang memenuhi batas radius dan kapasitas.")
 
     # 3. Irisan dan perbedaan
-    persen = f" ({len(sama) / n_dkpp:.0%} dari penugasan DKPP)" if n_dkpp else ""
+    persen = f" ({len(sama) / n_dkpp:.0%} dari kondisi saat ini)" if n_dkpp else ""
     teks.append(f"**Sekolah yang sama** pada kedua skenario: **{len(sama)} sekolah**{persen}.")
     if len(baru):
         lebih_dekat = int((baru["jarak_m"] < baru["jarak_ke_sppg_dkpp_m"]).sum())
         teks.append(
             f"**Sekolah baru (hanya CPMP): {len(baru)} sekolah** ({format_angka(baru['porsi'].sum())} porsi). "
-            f"Sekolah-sekolah ini pada data DKPP dilayani oleh SPPG lain; **{lebih_dekat} di antaranya lebih dekat** "
-            f"ke SPPG ini dibandingkan ke SPPG yang ditugaskan DKPP."
+            f"Sekolah-sekolah ini saat ini dilayani oleh SPPG lain; **{lebih_dekat} di antaranya lebih dekat** "
+            f"ke SPPG ini dibandingkan ke SPPG yang melayaninya saat ini."
         )
     if len(lepas):
         n_radius = int(lepas["alasan"].str.contains("radius").sum())
         n_kapasitas = len(lepas) - n_radius
         teks.append(
-            f"**Sekolah yang dilepas (hanya DKPP): {len(lepas)} sekolah** ({format_angka(lepas['porsi'].sum())} porsi) — "
+            f"**Sekolah yang dilepas (hanya kondisi saat ini): {len(lepas)} sekolah** ({format_angka(lepas['porsi'].sum())} porsi) — "
             + " dan ".join(x for x in [f"{n_radius} karena berada di luar radius layanan" if n_radius else "",
                                         f"{n_kapasitas} karena kuota kapasitas klaster sudah penuh" if n_kapasitas else ""] if x)
             + ". "
@@ -1148,7 +1154,7 @@ def narasi_analisis(perbandingan, ringkasan, kapasitas, radius):
         r_dkpp, r_cpmp = dkpp["jarak_m"].mean(), cpmp["jarak_m"].mean()
         arah = "lebih pendek" if r_cpmp < r_dkpp else "lebih panjang"
         teks.append(
-            f"**Rata-rata jarak garis lurus** sekolah ke SPPG: DKPP **{format_km(r_dkpp)}** vs CPMP **{format_km(r_cpmp)}** "
+            f"**Rata-rata jarak garis lurus** sekolah ke SPPG: kondisi saat ini **{format_km(r_dkpp)}** vs CPMP **{format_km(r_cpmp)}** "
             f"({arah} {format_km(abs(r_dkpp - r_cpmp))}). CPMP memprioritaskan kedekatan, sehingga klaster menjadi lebih padat."
         )
     return teks
@@ -1618,7 +1624,7 @@ def render_home_page(df):
 
     k = st.columns(4)
     k[0].metric("Jumlah SPPG", format_angka(df["nama_sppg"].nunique()))
-    k[1].metric("Baris penugasan sekolah", format_angka(len(df)))
+    k[1].metric("Baris data sekolah penerima", format_angka(len(df)))
     k[2].metric("Total porsi harian", format_angka(df["porsi"].sum()))
     k[3].metric("Kecamatan", format_angka(df["kecamatan_sppg"].nunique()))
     st.caption("Sumber data: DKPP Kota Bandung versi 11 September 2026 (hasil prapemrosesan `Data_Logistik_MBG_Final.csv`).")
@@ -1629,7 +1635,7 @@ def render_home_page(df):
         st.success("### 🚚 Optimasi Rute (CVRPTW)")
         st.write(
             "Modul ini menyusun rute dan jadwal distribusi harian kendaraan logistik dari SPPG ke sekolah sasaran "
-            "yang **ditugaskan oleh DKPP**. Pengguna memilih **jenis dan kapasitas kendaraan** terlebih dahulu. "
+            "penerima MBG pada **kondisi saat ini**. Pengguna memilih **jenis dan kapasitas kendaraan** terlebih dahulu. "
             "Algoritma memperhatikan waktu tempuh jalan riil, jam makan siswa (*time windows*), kualitas makanan "
             "matang (maks. 180 menit), sesi jam makan (Jam Makan 1 & Jam Makan 2), *split-delivery*, serta *multi-trip*."
         )
@@ -1638,8 +1644,8 @@ def render_home_page(df):
         st.info("### 📍 Optimasi Lokasi-Alokasi (CPMP)")
         st.write(
             "Modul ini mencari klaster sekolah sasaran baru untuk sebuah SPPG berdasarkan **kapasitas produksi "
-            "(2.500 atau 3.000 porsi)** dan radius layanan (maks. 6 km). Hasilnya **dibandingkan dengan penugasan "
-            "DKPP** (sekolah yang sama, baru, dan dilepas), lalu divalidasi melalui simulasi rute kendaraan."
+            "(2.500 atau 3.000 porsi)** dan radius layanan (maks. 6 km). Hasilnya **dibandingkan dengan kondisi "
+            "saat ini** (sekolah yang sama, baru, dan dilepas), lalu divalidasi melalui simulasi rute kendaraan."
         )
         st.button("Jalankan Modul Lokasi-Alokasi", on_click=go_to_cpmp, width="stretch", type="primary")
 
@@ -1647,7 +1653,7 @@ def render_home_page(df):
 def render_cvrptw_page(df):
     st.button("⬅️ Kembali ke Menu Utama", on_click=go_to_home)
     st.title("🚚 Dashboard Optimasi Rute dengan Algoritma CVRPTW")
-    st.caption("Sekolah sasaran mengikuti penugasan resmi DKPP Kota Bandung versi 11 September 2026.")
+    st.caption("Sekolah sasaran mengikuti kondisi saat ini (data DKPP Kota Bandung versi 11 September 2026).")
 
     # ---------------- Sidebar: input ----------------
     nama_sppg = panel_pilih_sppg(df, "cvrptw")
@@ -1685,10 +1691,10 @@ def render_cvrptw_page(df):
     st.subheader(f"Area Layanan: {sppg['nama']}")
     st.caption(f"🏛️ {sppg['yayasan']} · 📍 {sppg['alamat']} · Kecamatan {sppg['kecamatan']}")
     total_porsi = int(df_sekolah["porsi"].sum())
-    metrik_jarak(df_sekolah, "Sekolah sasaran (DKPP)")
+    metrik_jarak(df_sekolah, "Sekolah sasaran (kondisi saat ini)")
     metrik_rute(hasil, total_porsi)
     if total_porsi > 2500:
-        st.warning(f"Beban produksi penugasan DKPP ({format_angka(total_porsi)} porsi) melebihi kapasitas standar SPPG 2.500 porsi.")
+        st.warning(f"Beban produksi kondisi saat ini ({format_angka(total_porsi)} porsi) melebihi kapasitas standar SPPG 2.500 porsi.")
 
     tampilkan_legenda([(WARNA_IKON_HEX["blue"], "SPPG", "penanda"), (WARNA_IKON_HEX["green"], "Sekolah sasaran", "penanda")]
                       + legenda_rute(hasil["kendaraan_logistik"]))
@@ -1732,7 +1738,7 @@ def render_cvrptw_page(df):
 def render_cpmp_page(df):
     st.button("⬅️ Kembali ke Menu Utama", on_click=go_to_home)
     st.title("📍 Dashboard Optimasi Lokasi-Alokasi dengan Algoritma CPMP")
-    st.caption("Klaster sekolah sasaran hasil CPMP dibandingkan dengan penugasan DKPP Kota Bandung versi 11 September 2026.")
+    st.caption("Klaster sekolah sasaran hasil CPMP dibandingkan dengan kondisi saat ini (data DKPP Kota Bandung versi 11 September 2026).")
 
     # ---------------- Sidebar: input ----------------
     nama_sppg = panel_pilih_sppg(df, "cpmp")
@@ -1782,10 +1788,10 @@ def render_cpmp_page(df):
     st.caption(f"🏛️ {sppg['yayasan']} · 📍 {sppg['alamat']} · Kecamatan {sppg['kecamatan']}")
     porsi_dkpp, porsi_cpmp = int(banding["dkpp"]["porsi"].sum()), int(df_cpmp["porsi"].sum())
     k = st.columns(4)
-    k[0].metric("Sekolah hasil CPMP", len(df_cpmp), delta=f"{len(df_cpmp) - len(banding['dkpp']):+d} vs DKPP", delta_color="off")
-    k[1].metric("Porsi hasil CPMP", format_angka(porsi_cpmp), delta=f"Utilisasi {porsi_cpmp / cfg['kapasitas']:.0%}", delta_color="off")
-    k[2].metric("Sekolah penugasan DKPP", len(banding["dkpp"]))
-    k[3].metric("Porsi penugasan DKPP", format_angka(porsi_dkpp),
+    k[0].metric("Sekolah penerima MBG (Rekomendasi CPMP)", len(df_cpmp), delta=f"{len(df_cpmp) - len(banding['dkpp']):+d} vs saat ini", delta_color="off")
+    k[1].metric("Porsi penyaluran MBG (Rekomendasi CPMP)", format_angka(porsi_cpmp), delta=f"Utilisasi {porsi_cpmp / cfg['kapasitas']:.0%}", delta_color="off")
+    k[2].metric("Sekolah penerima MBG (Kondisi Saat Ini)", len(banding["dkpp"]))
+    k[3].metric("Porsi penyaluran MBG (Kondisi Saat Ini)", format_angka(porsi_dkpp),
                 delta=f"Utilisasi {porsi_dkpp / cfg['kapasitas']:.0%}", delta_color="inverse" if porsi_dkpp > cfg["kapasitas"] else "off")
     metrik_jarak(df_cpmp, "Sekolah klaster CPMP")
     metrik_rute(hasil, porsi_cpmp)
@@ -1805,7 +1811,7 @@ def render_cpmp_page(df):
     for r in df_cpmp.itertuples():
         rk = ringkasan.get(r.id, {})
         info = {"Kategori": KATEGORI_CPMP[r.status_dkpp]["label"], "Alamat": r.alamat_sekolah, "Jumlah porsi": r.porsi,
-                "Jarak ke SPPG": format_km(r.jarak_jalan_m), "SPPG menurut DKPP": r.sppg_dkpp_teks,
+                "Jarak ke SPPG": format_km(r.jarak_jalan_m), "SPPG saat ini": r.sppg_dkpp_teks,
                 "Jam makan 1 / 2": f"{r.jam_makan_1} / {r.jam_makan_2 if jam_makan_2_valid(r.jam_makan_1, r.jam_makan_2) else '-'}",
                 "Porsi sesi 1 / 2": f"{rk.get('Porsi Sesi 1', 0)} / {rk.get('Porsi Sesi 2', 0)}",
                 "Kendaraan": rk.get("Kendaraan", "-"),
@@ -1832,37 +1838,37 @@ def render_cpmp_page(df):
     tambah_rute(peta, hasil, terpilih, kendaraan_tampil, opsi)
     tampilkan_peta(peta, batas, kunci=f"peta_cpmp_{hash_konfigurasi(cfg)}")
 
-    # ---------------- Analisis perbandingan DKPP vs CPMP ----------------
+    # ---------------- Analisis perbandingan kondisi saat ini vs CPMP ----------------
     st.markdown("---")
-    st.header("Analisis Perbandingan: Penugasan DKPP vs Hasil CPMP")
+    st.header("Analisis Perbandingan: Kondisi Saat Ini vs Hasil CPMP")
     k = st.columns(3)
-    k[0].metric("🟢 Sama (DKPP & CPMP)", f"{len(banding['sama'])} sekolah", f"{format_angka(banding['sama']['porsi'].sum())} porsi", delta_color="off")
+    k[0].metric("🟢 Sama (saat ini & CPMP)", f"{len(banding['sama'])} sekolah", f"{format_angka(banding['sama']['porsi'].sum())} porsi", delta_color="off")
     k[1].metric("🟣 Baru (hanya CPMP)", f"{len(banding['baru'])} sekolah", f"{format_angka(banding['baru']['porsi'].sum())} porsi", delta_color="off")
-    k[2].metric("⚫ Dilepas (hanya DKPP)", f"{len(banding['lepas'])} sekolah", f"{format_angka(banding['lepas']['porsi'].sum())} porsi", delta_color="off")
+    k[2].metric("⚫ Dilepas (hanya saat ini)", f"{len(banding['lepas'])} sekolah", f"{format_angka(banding['lepas']['porsi'].sum())} porsi", delta_color="off")
     for kalimat in narasi_analisis(banding, rk_cpmp, cfg["kapasitas"], MAKS_RADIUS_METER):
         st.markdown(f"- {kalimat}")
 
     t1, t2, t3 = st.tabs([f"🟢 Sama ({len(banding['sama'])})", f"🟣 Baru — hanya CPMP ({len(banding['baru'])})",
-                          f"⚫ Dilepas — hanya DKPP ({len(banding['lepas'])})"])
+                          f"⚫ Dilepas — hanya saat ini ({len(banding['lepas'])})"])
     with t1:
-        st.caption("Sekolah yang ditugaskan DKPP ke SPPG ini dan juga terpilih oleh algoritma CPMP.")
+        st.caption("Sekolah yang saat ini dilayani SPPG ini dan juga terpilih oleh algoritma CPMP.")
         st.dataframe(pd.DataFrame({
             "Nama Sekolah": banding["sama"]["sekolah"], "Alamat": banding["sama"]["alamat_sekolah"],
             "Jumlah Porsi": banding["sama"]["porsi"], "Jarak Garis Lurus ke SPPG (km)": (banding["sama"]["jarak_m"] / 1000).round(2),
         }), hide_index=True, width="stretch")
     with t2:
-        st.caption("Sekolah yang direkomendasikan CPMP, tetapi pada data DKPP dilayani oleh SPPG lain.")
+        st.caption("Sekolah yang direkomendasikan CPMP, tetapi saat ini dilayani oleh SPPG lain.")
         b = banding["baru"]
         st.dataframe(pd.DataFrame({
             "Nama Sekolah": b["sekolah"], "Alamat": b["alamat_sekolah"], "Jumlah Porsi": b["porsi"],
             "Jarak Garis Lurus ke SPPG ini (km)": (b["jarak_m"] / 1000).round(2),
-            "SPPG menurut DKPP": b["sppg_dkpp_saat_ini"],
-            "Jarak Garis Lurus ke SPPG DKPP (km)": (b["jarak_ke_sppg_dkpp_m"] / 1000).round(2),
+            "SPPG saat ini": b["sppg_dkpp_saat_ini"],
+            "Jarak Garis Lurus ke SPPG saat ini (km)": (b["jarak_ke_sppg_dkpp_m"] / 1000).round(2),
             "Selisih (km)": ((b["jarak_m"] - b["jarak_ke_sppg_dkpp_m"]) / 1000).round(2),
         }), hide_index=True, width="stretch")
-        st.caption("Selisih negatif = sekolah lebih dekat ke SPPG ini dibandingkan ke SPPG yang ditugaskan DKPP.")
+        st.caption("Selisih negatif = sekolah lebih dekat ke SPPG ini dibandingkan ke SPPG yang melayaninya saat ini.")
     with t3:
-        st.caption("Sekolah penugasan DKPP yang tidak terpilih CPMP, beserta alasan dan rekomendasi SPPG alternatif terdekat.")
+        st.caption("Sekolah pada kondisi saat ini yang tidak terpilih CPMP, beserta alasan dan rekomendasi SPPG alternatif terdekat.")
         lp = banding["lepas"]
         st.dataframe(pd.DataFrame({
             "Nama Sekolah": lp["sekolah"], "Alamat": lp["alamat_sekolah"], "Jumlah Porsi": lp["porsi"],
@@ -1878,8 +1884,8 @@ def render_cpmp_page(df):
     tab1, tab2, tab3, tab4 = st.tabs(["📋 Daftar Sekolah Sasaran (CPMP)", "🧮 Proses Seleksi CPMP",
                                       "🚚 Log Perjalanan Kendaraan", "⏱️ Matriks Waktu Tempuh (Menit)"])
     with tab1:
-        df_cpmp["kategori_teks"] = df_cpmp["status_dkpp"].map({"Sama": "🟢 Sama dengan DKPP", "Hanya CPMP": "🟣 Baru (hanya CPMP)"})
-        tabel_daftar_sekolah(df_cpmp, ringkasan, kolom_ekstra=[("Kategori", "kategori_teks"), ("SPPG menurut DKPP", "sppg_dkpp_teks")])
+        df_cpmp["kategori_teks"] = df_cpmp["status_dkpp"].map({"Sama": "🟢 Sama dengan kondisi saat ini", "Hanya CPMP": "🟣 Baru (hanya CPMP)"})
+        tabel_daftar_sekolah(df_cpmp, ringkasan, kolom_ekstra=[("Kategori", "kategori_teks"), ("SPPG saat ini", "sppg_dkpp_teks")])
     with tab2:
         st.caption("Sekolah diurutkan dari yang terdekat ke SPPG, lalu dipilih hingga kapasitas penuh "
                    "(klaster dikunci / *break*). Ditampilkan hingga 10 sekolah setelah titik break.")
@@ -1899,9 +1905,7 @@ def render_cpmp_page(df):
 # BAGIAN 11 : ROUTER APLIKASI
 # =====================================================================================
 try:
-    _csv_file = FOLDER_APLIKASI / NAMA_FILE_DATASET
-    _mtime = _csv_file.stat().st_mtime if _csv_file.exists() else 0
-    df_final = muat_dataset(_mtime)
+    df_final = muat_dataset()
 except FileNotFoundError:
     st.error(f"File {NAMA_FILE_DATASET} tidak ditemukan di folder {FOLDER_APLIKASI}.")
     st.stop()
