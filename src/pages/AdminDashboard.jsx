@@ -1968,6 +1968,7 @@ export default function AdminDashboard() {
 
 
       case 'Optimasi Logistik': {
+        const streamlitBaseUrl = (import.meta.env.VITE_LOGISTIK_URL || '').replace(/\/$/, '') || 'http://localhost:8501';
         const activeSppgList = logistikSummary?.sppgList || [];
         const filteredSppgList = activeSppgList.filter(s =>
           (s.nama || '').toLowerCase().includes(logistikSearchSppg.toLowerCase()) ||
@@ -2337,7 +2338,7 @@ export default function AdminDashboard() {
                     {showStreamlitConsole ? 'Sembunyikan Konsol Streamlit' : 'Buka Konsol Streamlit Interaktif'}
                   </button>
                   <a
-                    href="http://localhost:8501"
+                    href={streamlitBaseUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm hover:scale-[1.02]"
@@ -2360,7 +2361,7 @@ export default function AdminDashboard() {
                 <div className="pt-4 border-t space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
                   <div className="relative w-full h-[720px] rounded-2xl overflow-hidden border shadow-inner" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-base)' }}>
                     <iframe
-                      src="http://localhost:8501/?embed=true"
+                      src={`${streamlitBaseUrl}/?embed=true`}
                       title="Konsol Pemodelan Logistik MBG"
                       className="w-full h-full border-0"
                       allow="fullscreen"
