@@ -911,7 +911,7 @@ export default function AdminDashboard() {
     if (isKepala) {
       return ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Database', 'Profil'];
     }
-    const base = ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Kapasitas SPPG', 'Optimasi Logistik', 'Analisis Lanjutan'];
+    const base = ['Dashboard', 'Laporan SPPG', 'Peta Admin', 'Buruan SAE', 'Optimasi Logistik', 'Analisis Lanjutan'];
     if (can('create') || can('update') || can('delete')) {
       base.push('Database');
     }
@@ -1118,7 +1118,9 @@ export default function AdminDashboard() {
 
   const [nav, setNavState] = useState(() => {
     try {
-      return sessionStorage.getItem('admin_active_nav') || 'Dashboard';
+      const saved = sessionStorage.getItem('admin_active_nav');
+      if (saved === 'Kapasitas SPPG') return 'Optimasi Logistik';
+      return saved || 'Dashboard';
     } catch {
       return 'Dashboard';
     }
@@ -1231,28 +1233,7 @@ export default function AdminDashboard() {
   const [selectedKopIds, setSelectedKopIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const canBulkDelete = isAdmin || user?.role === 'Super Admin' || can('delete');
-  const [capPage, setCapPage] = useState(0);
   const [outPage, setOutPage] = useState(0);
-  const [capSearch, setCapSearch] = useState('');
-  const [capSort, setCapSort] = useState('beban'); // 'nama'|'beban'|'jarak'|'efisiensi'|'macet'
-  const [capSortDir, setCapSortDir] = useState('desc');
-
-  const filteredCapData = useMemo(() => {
-    const q = capSearch.toLowerCase();
-    let data = metrikSPPG.map(m => ({ ...m, beban: sppgBebanMap[m.namaSPPG] || 0 }));
-    if (q) data = data.filter(m => m.namaSPPG.toLowerCase().includes(q));
-    data.sort((a, b) => {
-      let va, vb;
-      if (capSort === 'nama') { va = a.namaSPPG; vb = b.namaSPPG; return capSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va); }
-      if (capSort === 'beban') { va = a.beban; vb = b.beban; }
-      else if (capSort === 'jarak') { va = a.jarakOptimalKm; vb = b.jarakOptimalKm; }
-      else if (capSort === 'efisiensi') { va = a.efisiensiDistribusi; vb = b.efisiensiDistribusi; }
-      else if (capSort === 'macet') { va = a.indeksMacet; vb = b.indeksMacet; }
-      else { va = 0; vb = 0; }
-      return capSortDir === 'asc' ? va - vb : vb - va;
-    });
-    return data;
-  }, [metrikSPPG, sppgBebanMap, capSearch, capSort, capSortDir]);
 
 
   const filteredBuruan = useMemo(() => {
@@ -1482,9 +1463,6 @@ export default function AdminDashboard() {
       setBulkDeleting(false);
     }
   };
-
-  const totalPagesCap = Math.ceil(metrikSPPG.length / analisisPageSize);
-  const pageCapData = metrikSPPG.slice(capPage * analisisPageSize, (capPage + 1) * analisisPageSize);
 
   const totalPagesOut = Math.ceil(outlierData.length / analisisPageSize);
   const pageOutData = outlierData.slice(outPage * analisisPageSize, (outPage + 1) * analisisPageSize);
@@ -1987,73 +1965,6 @@ export default function AdminDashboard() {
       );
 
       case 'Buruan SAE': return <BuruanSaePage />;
-
-      case 'Kapasitas SPPG': return (() => {
-        const toggleSort = (key) => {
-          if (capSort === key) setCapSortDir(d => d === 'asc' ? 'desc' : 'asc');
-          else { setCapSort(key); setCapSortDir('desc'); }
-          setCapPage(0);
-        };
-        const SortIcon = ({ k }) => capSort !== k ? <span style={{ opacity: 0.3 }}>⇅</span> : capSortDir === 'asc' ? <span>↑</span> : <span>↓</span>;
-        const totalPagesCapF = Math.ceil(filteredCapData.length / analisisPageSize);
-        const pageCapDataF = filteredCapData.slice(capPage * analisisPageSize, (capPage + 1) * analisisPageSize);
-        return (
-          <div className="space-y-6">
-            <div className="glass-card rounded-2xl p-6 overflow-auto">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                <div>
-                  <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Beban & Kapasitas per SPPG</h3>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    Klik header kolom untuk mengurutkan. <strong>Jarak Opt.</strong> = jarak rata-rata pengantaran. <strong>Skor Distribusi</strong> = kelancaran logistik.
-                  </p>
-                </div>
-                <input
-                  type="text" placeholder="Cari SPPG..." value={capSearch}
-                  onChange={e => { setCapSearch(e.target.value); setCapPage(0); }}
-                  className="px-3 py-2 rounded-xl text-xs w-full md:w-56 flex-shrink-0"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-              </div>
-              <table className="w-full text-sm">
-                <thead><tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {[['SPPG', 'nama'], ['Kecamatan', null], ['Beban Siswa', 'beban'], ['Jarak Opt. (km)', 'jarak'], ['Skor Distribusi', 'efisiensi']].map(([h, k]) => (
-                    <th key={h} onClick={k ? () => toggleSort(k) : undefined}
-                      className={`py-3 px-3 text-left text-[11px] uppercase tracking-wider font-black select-none ${k ? 'cursor-pointer hover:opacity-80' : ''}`}
-                      style={{ color: 'var(--accent-blue)' }}>
-                      {h} {k && <SortIcon k={k} />}
-                    </th>
-                  ))}
-                </tr></thead>
-                <tbody>
-                  {pageCapDataF.map((m, i) => (
-                    <tr key={i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <td className="py-3 px-3 max-w-[180px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={m.namaSPPG}>{m.namaSPPG.replace('SPPG Kota Bandung ', '')}</td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.namaSPPG.split(' ')[3] || ''}</td>
-                      <td className="py-3 px-3 font-bold" style={{ color: m.beban > 3000 ? '#F59E0B' : 'var(--accent-blue)' }}>
-                        {m.beban.toLocaleString('id-ID')}
-                        {m.beban > 3000 && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>Tinggi</span>}
-                      </td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.jarakOptimalKm.toFixed(2)}</td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{m.efisiensiDistribusi.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                  {pageCapDataF.length === 0 && (
-                    <tr><td colSpan={5} className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Tidak ada data yang cocok dengan pencarian "{capSearch}"</td></tr>
-                  )}
-                </tbody>
-              </table>
-              <Pagination
-                current={capPage}
-                total={totalPagesCapF}
-                onSet={setCapPage}
-                pageSize={analisisPageSize}
-                onPageSizeChange={setAnalisisPageSize}
-                totalItems={filteredCapData.length}
-              />
-            </div>
-          </div>
-        );
-      })();
 
 
       case 'Optimasi Logistik': {
