@@ -16,6 +16,7 @@ import {
   uploadChecklistMedia,
 } from '../../api/sppgReport.api';
 import { getMediaUrl } from '../../api/apiClient';
+import { compressImageClient } from '../../utils/imageCompressor';
 import { IconFood, IconClipboard, IconCamera, IconVideo, IconPublish, IconRefresh, IconCalendar, IconSave, IconMapPin, IconWarning } from '../common/Icons';
 
 // 14 Indikator Bobot Resmi BGN
@@ -528,12 +529,15 @@ export default function LaporanSPPGView() {
     }
   };
 
-  // Upload file media bukti checklist
+  // Upload file media bukti checklist (dengan kompresi foto otomatis)
   const handleUploadMedia = async (key, file) => {
     if (!file) return;
     try {
-      addToast(`Mengunggah berkas ${file.name}...`, 'info');
-      const res = await uploadChecklistMedia(file);
+      const processedFile = file.type?.startsWith('image/')
+        ? await compressImageClient(file)
+        : file;
+      addToast(`Mengunggah berkas ${processedFile.name}...`, 'info');
+      const res = await uploadChecklistMedia(processedFile);
       setChecklist((prev) => ({
         ...prev,
         [key]: res.file_url,
@@ -771,7 +775,15 @@ export default function LaporanSPPGView() {
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => setPhotoFile(e.target.files[0] || null)}
+                    onChange={async (e) => {
+                      const file = e.target.files[0] || null;
+                      if (!file) {
+                        setPhotoFile(null);
+                        return;
+                      }
+                      const compressed = await compressImageClient(file);
+                      setPhotoFile(compressed);
+                    }}
                     className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
                   />
                   {photoPreview && (
@@ -865,11 +877,16 @@ export default function LaporanSPPGView() {
             >
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                    Riwayat Menu Terpublikasi ({reports.length})
-                  </h4>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                      Riwayat Menu Terpublikasi ({reports.length})
+                    </h4>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-400">
+                      5 Hari Terakhir
+                    </span>
+                  </div>
                   <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Daftar laporan distribusi menu harian untuk {currentSPPG?.nama || 'SPPG terpilih'}.
+                    Daftar laporan distribusi menu 5 hari aktif terakhir untuk {currentSPPG?.nama || 'SPPG terpilih'}.
                   </p>
                 </div>
                 <button

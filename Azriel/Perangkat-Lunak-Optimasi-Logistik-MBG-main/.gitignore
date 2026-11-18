@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Cache OpenStreetMap (dibuat otomatis saat aplikasi dijalankan, ukurannya bisa ratusan MB).
+# Batas wilayah Kelurahan tetap disertakan agar peta langsung dapat menampilkannya.
+cache/*
+!cache/batas_kelurahan_kota_bandung.geojson
+
+# Sistem operasi / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

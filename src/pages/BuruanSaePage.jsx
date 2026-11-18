@@ -3,6 +3,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
+import Pagination from '../components/common/Pagination';
 import { KATEGORI_KOMODITAS } from '../utils/komoditasKategori';
 import { IconPlant, IconMapPin, IconCheck, IconMap, IconSearch, IconRefresh } from '../components/common/Icons';
 
@@ -20,10 +21,9 @@ function getStatusBadge(keterangan) {
   }
 }
 
-const PAGE_SIZE = 20;
-
 export default function BuruanSaePage() {
   const { buruanSaeData: buruanData } = useDataWarehouse();
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState('');
   // Kategori/subkategori filter state
   const [expandedKategori, setExpandedKategori] = useState(null); // nama kategori yg terbuka
@@ -130,8 +130,8 @@ export default function BuruanSaePage() {
     });
   }, [filtered, sortKey, sortDir]);
 
-  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalPages = Math.ceil(sorted.length / pageSize);
+  const pageData = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -398,7 +398,7 @@ export default function BuruanSaePage() {
                     className="border-b hover:bg-green-500/5 transition-colors"
                     style={{ borderColor: 'var(--border-subtle)', background: rowBg }}>
                     <td className="py-3 px-3 text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                      {d.no && d.no !== '-' ? d.no : (page * PAGE_SIZE + i + 1)}
+                      {d.no && d.no !== '-' ? d.no : (page * pageSize + i + 1)}
                     </td>
                     <td className="py-3 px-3 font-semibold max-w-[200px]" style={{ color: 'var(--text-primary)' }}>
                       <span className="block truncate" title={d.namaKelom}>{d.namaKelom}</span>
@@ -479,42 +479,18 @@ export default function BuruanSaePage() {
           </table>
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Hal {page + 1} / {totalPages} &nbsp;·&nbsp; {sorted.length} kelompok
-            </p>
-            <div className="flex gap-1">
-              <button disabled={page === 0} onClick={() => setPage(0)}
-                className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-                style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>«</button>
-              <button disabled={page === 0} onClick={() => setPage(p => p - 1)}
-                className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-                style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>‹</button>
-              {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-                const pg = page < 4 ? i : page - 3 + i;
-                if (pg >= totalPages) return null;
-                return (
-                  <button key={pg} onClick={() => setPage(pg)}
-                    className="px-2.5 py-1 rounded-lg text-[10px] font-bold"
-                    style={{
-                      background: pg === page ? '#22c55e' : 'var(--bg-elevated)',
-                      color: pg === page ? '#FFFFFF' : 'var(--text-primary)',
-                    }}>
-                    {pg + 1}
-                  </button>
-                );
-              })}
-              <button disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}
-                className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-                style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>›</button>
-              <button disabled={page >= totalPages - 1} onClick={() => setPage(totalPages - 1)}
-                className="px-2.5 py-1 rounded-lg text-[10px] font-bold disabled:opacity-30"
-                style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>»</button>
-            </div>
-          </div>
-        )}
+        {/* Pagination dengan Jump & Pengaturan Baris */}
+        <div className="px-4 pb-4">
+          <Pagination
+            current={page}
+            total={totalPages}
+            onSet={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+            totalItems={sorted.length}
+            color="#22c55e"
+          />
+        </div>
       </div>
     </div>
   );

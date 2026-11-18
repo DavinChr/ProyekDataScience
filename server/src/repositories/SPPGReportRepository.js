@@ -53,9 +53,9 @@ class SPPGReportRepository {
   }
 
   /**
-   * Mengambil riwayat laporan menu harian SPPG
+   * Mengambil riwayat laporan menu harian SPPG (default dibatasi 5 hari terakhir)
    */
-  static async getDailyReportsBySPPG(sppg_id, limit = 30) {
+  static async getDailyReportsBySPPG(sppg_id, limit = 5) {
     const query = `
       SELECT r.*, s.nama AS sppg_nama
       FROM sppg_daily_reports r

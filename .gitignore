@@ -74,7 +74,12 @@ visual_polish_audit.md
 analisis/
 archify/
 content/
+screenshots/
+__pycache__/
+*.pyc
 
 *.txt
+!requirements.txt
+!**/requirements.txt
 .archify/
 *.zip

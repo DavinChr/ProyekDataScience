@@ -12,6 +12,7 @@
     "server": "cd server && node server.js",
     "start": "cd server && node server.js",
     "postinstall": "cd server && npm install",
+    "sync:logistik": "node scripts/sync-logistik.cjs",
     "dev:full": "concurrently \"npm run dev\" \"npm run server\""
   },
   "dependencies": {
