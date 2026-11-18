@@ -92,6 +92,18 @@ const importConcurrencyGuard = (req, res, next) => {
   next();
 };
 
+// Rate limiter khusus untuk proses sinkronisasi dataset berat (maks 10 permintaan / 10 menit per IP)
+const syncLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  message: {
+    success: false,
+    error: 'Batas frekuensi sinkronisasi dataset tercapai. Harap tunggu beberapa menit sebelum menyinkronkan kembali.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   generalLimiter,
   authLimiter,
@@ -100,4 +112,5 @@ module.exports = {
   docsLimiter,
   importLimiter,
   importConcurrencyGuard,
+  syncLimiter,
 };

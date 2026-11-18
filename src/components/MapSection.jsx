@@ -1236,13 +1236,6 @@ export default function MapSection({ isAdmin = false }) {
         </div>
       )}
 
-      {/* Buruan SAE count badge */}
-      {filters.BuruanSae && (
-        <div className="absolute bottom-4 right-4 z-20 px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-md backdrop-blur-md">
-          <span className="w-2 h-2 rounded-full bg-[#15803D] flex-shrink-0" />
-          {buruanSaeData.length} Buruan SAE
-        </div>
-      )}
 
       {/* Floating info panel */}
 
