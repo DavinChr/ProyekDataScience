@@ -10,11 +10,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements dan install
-COPY Perangkat-Lunak-Optimasi-Logistik-MBG-main/requirements.txt ./
+COPY Azriel/Perangkat-Lunak-Optimasi-Logistik-MBG-main/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source code dan data
-COPY Perangkat-Lunak-Optimasi-Logistik-MBG-main/ ./
+COPY Azriel/Perangkat-Lunak-Optimasi-Logistik-MBG-main/ ./
 
 # Expose port default Streamlit
 EXPOSE 8501

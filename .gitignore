@@ -79,5 +79,7 @@ __pycache__/
 *.pyc
 
 *.txt
+!requirements.txt
+!**/requirements.txt
 .archify/
 *.zip

@@ -206,8 +206,8 @@ services:
   logistik_engine:
     image: davinchr/proyekdatascience-logistik:latest
     build:
-      context: ./Azriel
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: Azriel/Dockerfile
     container_name: mbg_logistik_engine
     restart: unless-stopped
     security_opt:
