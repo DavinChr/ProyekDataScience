@@ -1132,7 +1132,7 @@ export default function MapSection({ isAdmin = false }) {
                             Tanpa Rute
                           </span>
                           {sek.jumlahSiswa > 0 && (
-                            <span className="text-[10px] font-bold text-slate-300">
+                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
                               {sek.jumlahSiswa.toLocaleString('id-ID')} siswa
                             </span>
                           )}

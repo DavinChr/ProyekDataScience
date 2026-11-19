@@ -221,7 +221,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                         <span className={`text-[11px] font-semibold ${isVerified ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                           Skor: {totalScore}%
                         </span>
-                        <span className="text-[10px] text-zinc-400">•</span>
+                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>•</span>
                         <span className="text-[10px] font-medium" style={{ color: 'var(--text-secondary)' }}>
                           {isVerified
                             ? (sppgReport?.recommendation || 'Layak Dilanjutkan')
@@ -249,7 +249,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                         <IconFood className="w-3.5 h-3.5" /> Menu MBG Hari Ini
                       </span>
                       {sppgReport.latest_distribution_time && (
-                        <span className="text-[10px] font-bold text-blue-300">
+                        <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300">
                           {sppgReport.latest_distribution_time.slice(0, 5)} WIB
                         </span>
                       )}

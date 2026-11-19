@@ -576,7 +576,7 @@ function EntityModal({ type, sppgList, initial, onClose, onSave, kelurahanList, 
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-white/10 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
             aria-label="Tutup modal"
           >
             ✕
@@ -2531,7 +2531,7 @@ export default function AdminDashboard() {
           <div className="flex border-b mb-2 overflow-x-auto hide-scrollbar" style={{ borderColor: 'var(--border-subtle)' }}>
             {['SPPG', 'Sekolah', 'Buruan SAE', 'Pasar Tradisional', 'Koperasi Merah Putih'].map(t => (
               <button key={t} onClick={() => setDbTab(t)}
-                className={`px-5 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${dbTab === t ? 'border-blue-500 text-blue-500' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
+                className={`px-5 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${dbTab === t ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}>
                 {t}
               </button>
             ))}
@@ -3463,7 +3463,7 @@ export default function AdminDashboard() {
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/50 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
             <button
               onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               ✕
             </button>
@@ -3475,11 +3475,11 @@ export default function AdminDashboard() {
               <h3 className="text-sm font-bold text-red-500">
                 Konfirmasi Restore Database Kritis
               </h3>
-              <p className="text-xs text-gray-300 leading-relaxed">
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                 Anda akan mengembalikan seluruh data ke snapshot: <br />
-                <strong className="text-purple-400 font-mono text-xs">{typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.filename || restoreTarget?.snapshotId)}</strong>
+                <strong className="text-purple-600 dark:text-purple-400 font-mono text-xs">{typeof restoreTarget === 'string' ? restoreTarget : (restoreTarget?.filename || restoreTarget?.snapshotId)}</strong>
               </p>
-              <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/10 text-[11px] text-red-400 leading-relaxed text-left flex items-start gap-2">
+              <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/10 text-[11px] text-red-600 dark:text-red-400 leading-relaxed text-left flex items-start gap-2">
                 <IconWarning className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>Seluruh data aktif saat ini (SPPG, Sekolah, Koperasi, Pasar, Buruan SAE) akan ditimpa dengan data snapshot yang dipilih.</span>
               </div>
@@ -3487,13 +3487,13 @@ export default function AdminDashboard() {
 
             <div className="space-y-3 pt-1">
               <div>
-                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black text-red-400">
+                <label className="block text-[10px] uppercase tracking-widest mb-1.5 font-black text-red-600 dark:text-red-400">
                   Ketik tepat kalimat berikut untuk konfirmasi:
                 </label>
                 <div
                   onClick={() => setRestoreConfirmText('KONFIRMASI RESTORE')}
                   title="Klik untuk mengisi otomatis"
-                  className="p-2 rounded-lg bg-black/40 text-center font-mono font-bold text-amber-400 text-xs select-all mb-2 border border-amber-500/30 cursor-pointer hover:bg-black/60 transition-colors">
+                  className="p-2 rounded-lg bg-amber-500/10 text-center font-mono font-bold text-amber-600 dark:text-amber-400 text-xs select-all mb-2 border border-amber-500/30 cursor-pointer hover:bg-amber-500/20 transition-colors">
                   KONFIRMASI RESTORE
                 </div>
                 <input
@@ -3502,7 +3502,12 @@ export default function AdminDashboard() {
                   value={restoreConfirmText}
                   onChange={e => setRestoreConfirmText(e.target.value)}
                   placeholder="Ketik persis teks di atas..."
-                  className="w-full px-3 py-2.5 rounded-xl text-xs bg-black/30 border border-gray-600 focus:border-red-500 focus:outline-none text-white text-center font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl text-xs focus:border-red-500 focus:outline-none text-center font-mono"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
                   autoFocus
                 />
               </div>
@@ -3511,7 +3516,12 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => { setRestoreTarget(null); setRestoreConfirmText(''); }}
-                  className="w-1/2 py-2.5 rounded-xl text-xs font-semibold bg-gray-700/50 hover:bg-gray-700 text-gray-300 transition-colors">
+                  className="w-1/2 py-2.5 rounded-xl text-xs font-semibold border transition-colors"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}>
                   Batal
                 </button>
                 <button

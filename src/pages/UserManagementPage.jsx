@@ -854,7 +854,7 @@ export default function UserManagementPage() {
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 border shadow-2xl overflow-hidden" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setSelectedLogDetail(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               ✕
             </button>
@@ -886,7 +886,7 @@ export default function UserManagementPage() {
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border border-red-500/50 shadow-2xl" style={{ background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setRestoreModalSnapshot(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 text-lg font-bold w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               ✕
             </button>
@@ -898,8 +898,8 @@ export default function UserManagementPage() {
               <h3 className="text-sm font-bold text-red-500">
                 Peringatan Restore Database Kritis
               </h3>
-              <p className="text-xs text-gray-300 leading-relaxed">
-                Anda akan mengembalikan seluruh data ke snapshot <strong className="text-purple-400">{restoreModalSnapshot.filename}</strong>. Seluruh data aktif saat ini akan ditimpa.
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Anda akan mengembalikan seluruh data ke snapshot <strong className="text-purple-600 dark:text-purple-400 font-mono text-xs">{restoreModalSnapshot.filename}</strong>. Seluruh data aktif saat ini akan ditimpa.
               </p>
             </div>
 
@@ -953,7 +953,7 @@ export default function UserManagementPage() {
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setDeleteModalUser(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -1010,7 +1010,7 @@ export default function UserManagementPage() {
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setResetModalUser(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -1083,7 +1083,7 @@ export default function UserManagementPage() {
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setCreateModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -1218,7 +1218,7 @@ export default function UserManagementPage() {
           <div className="glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setCreatedAccountModal(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -1378,7 +1378,7 @@ export default function UserManagementPage() {
           <div className="modal-enter glass-card rounded-2xl p-6 max-w-md w-full relative space-y-4 border shadow-2xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <button
               onClick={() => setAssignModalUser(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
               style={{ background: 'var(--bg-elevated)' }}>
               <CloseIcon className="w-4 h-4" />
             </button>
