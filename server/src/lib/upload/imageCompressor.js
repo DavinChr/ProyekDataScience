@@ -2,7 +2,7 @@
  * @file imageCompressor.js
  * @description Modul kompresi dan optimasi gambar menggunakan Sharp (padanan Node.js untuk Python Pillow).
  * Mengoptimalkan foto menu dan dokumen bukti inspeksi agar hemat memori & kapasitas penyimpanan HDD VPS.
- * Dilengkapi dengan fungsi pembersihan berkas lama (retensi 5 hari).
+ * Foto disimpan secara permanen dengan rasio kompresi tinggi (WebP / MozJPEG 1280px ~60-120KB per foto).
  */
 
 const sharp = require('sharp');
@@ -12,17 +12,18 @@ const path = require('path');
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tiff', '.bmp']);
 
 /**
- * Mengompresi file gambar di tempat (in-place) dengan batas resolusi dan optimasi WebP / JPEG
+ * Mengompresi file gambar di tempat (in-place) dengan batas resolusi dan optimasi WebP / JPEG.
+ * Menghasilkan ukuran file minimal (~60-120 KB) dengan kualitas visual tajam untuk arsip permanen.
  *
  * @param {string} filePath - Path absolut atau relatif ke file gambar
  * @param {object} [options]
- * @param {number} [options.maxWidth=1600] - Lebar maksimal dalam pixel
- * @param {number} [options.maxHeight=1600] - Tinggi maksimal dalam pixel
- * @param {number} [options.quality=80] - Kualitas kompresi (1-100)
+ * @param {number} [options.maxWidth=1280] - Lebar maksimal dalam pixel
+ * @param {number} [options.maxHeight=1280] - Tinggi maksimal dalam pixel
+ * @param {number} [options.quality=75] - Kualitas kompresi (1-100)
  * @returns {Promise<{success: boolean, originalSize: number, compressedSize: number, savings: string}>}
  */
 async function compressImage(filePath, options = {}) {
-  const { maxWidth = 1600, maxHeight = 1600, quality = 80 } = options;
+  const { maxWidth = 1280, maxHeight = 1280, quality = 75 } = options;
 
   if (!fs.existsSync(filePath)) {
     return { success: false, reason: 'File tidak ditemukan' };
@@ -42,7 +43,7 @@ async function compressImage(filePath, options = {}) {
   try {
     let pipeline = sharp(filePath).rotate(); // Otomatis atur rotasi berdasarkan sensor EXIF HP
 
-    // Resize hanya jika gambar melebihi maxWidth atau maxHeight
+    // Resize efisien (1280px) untuk memangkas jutaan pixel kamera smartphone menjadi sangat ringkas
     pipeline = pipeline.resize({
       width: maxWidth,
       height: maxHeight,
@@ -51,11 +52,11 @@ async function compressImage(filePath, options = {}) {
     });
 
     if (ext === '.png') {
-      pipeline = pipeline.png({ quality, compressionLevel: 8, palette: true });
+      pipeline = pipeline.png({ quality, compressionLevel: 9, palette: true });
     } else if (ext === '.webp') {
-      pipeline = pipeline.webp({ quality, effort: 4 });
+      pipeline = pipeline.webp({ quality, effort: 5 });
     } else {
-      pipeline = pipeline.jpeg({ quality, mozjpeg: true });
+      pipeline = pipeline.jpeg({ quality, mozjpeg: true, progressive: true });
     }
 
     await pipeline.toFile(tempPath);
@@ -88,14 +89,19 @@ async function compressImage(filePath, options = {}) {
 }
 
 /**
- * Membersihkan berkas media lama di direktori upload jika umurnya melebihi batas retensi
+ * Utilitas pembersihan berkas lama (opsional / manual).
+ * CATATAN KEBIJAKAN TERBARU: Sesuai instruksi, foto disimpan permanen (tidak lagi dihapus otomatis per 5 hari).
+ * Fungsi ini dipertahankan hanya jika pembersihan manual khusus storage kuota kritis dibutuhkan di masa depan.
  *
  * @param {string} dirPath - Folder upload yang akan diperiksa
- * @param {number} [maxAgeDays=5] - Batas usia berkas dalam hari (default 5 hari)
+ * @param {number} [maxAgeDays=0] - Batas usia berkas dalam hari. Jika 0 atau <= 0, tidak ada berkas yang dihapus.
  * @returns {{deletedCount: number, freedBytes: number}}
  */
-function cleanupOldUploads(dirPath, maxAgeDays = 5) {
-  if (!fs.existsSync(dirPath)) return { deletedCount: 0, freedBytes: 0 };
+function cleanupOldUploads(dirPath, maxAgeDays = 0) {
+  // Jika maxAgeDays <= 0, fitur retensi otomatis dinonaktifkan (simpan permanen)
+  if (!maxAgeDays || maxAgeDays <= 0 || !fs.existsSync(dirPath)) {
+    return { deletedCount: 0, freedBytes: 0 };
+  }
 
   const maxAgeMs = maxAgeDays * 24 * 60 * 60 * 1000;
   const now = Date.now();

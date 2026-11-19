@@ -49,9 +49,9 @@ class SPPGReportService {
   }
 
   /**
-   * Ambil riwayat laporan SPPG (default dibatasi 5 hari kerja terakhir)
+   * Ambil riwayat laporan SPPG (default 30 riwayat arsip terakhir)
    */
-  static async getDailyReports(sppg_id, limit = 5) {
+  static async getDailyReports(sppg_id, limit = 30) {
     return await SPPGReportRepository.getDailyReportsBySPPG(sppg_id, limit);
   }
 

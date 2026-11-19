@@ -881,12 +881,12 @@ export default function LaporanSPPGView() {
                     <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                       Riwayat Menu Terpublikasi ({reports.length})
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-400">
-                      5 Hari Terakhir
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400">
+                      Tersimpan Permanen
                     </span>
                   </div>
                   <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Daftar laporan distribusi menu 5 hari aktif terakhir untuk {currentSPPG?.nama || 'SPPG terpilih'}.
+                    Daftar seluruh riwayat laporan distribusi menu aktif untuk {currentSPPG?.nama || 'SPPG terpilih'}.
                   </p>
                 </div>
                 <button

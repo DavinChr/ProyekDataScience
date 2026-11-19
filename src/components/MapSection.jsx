@@ -125,6 +125,60 @@ const MAP_STYLES = {
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
 };
 
+// Fallback basemap inline styles (tidak membutuhkan fetch style.json eksternal, anti-blokir adblocker/network error)
+const FALLBACK_STYLES = {
+  dark: {
+    version: 8,
+    name: 'Carto Dark Raster Fallback',
+    sources: {
+      'carto-dark-tiles': {
+        type: 'raster',
+        tiles: [
+          'https://a.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+          'https://b.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+          'https://c.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+        ],
+        tileSize: 256,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CARTO',
+      },
+    },
+    layers: [
+      {
+        id: 'carto-dark-layer',
+        type: 'raster',
+        source: 'carto-dark-tiles',
+        minzoom: 0,
+        maxzoom: 19,
+      },
+    ],
+  },
+  light: {
+    version: 8,
+    name: 'OpenStreetMap Light Raster Fallback',
+    sources: {
+      'osm-tiles': {
+        type: 'raster',
+        tiles: [
+          'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        ],
+        tileSize: 256,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    },
+    layers: [
+      {
+        id: 'osm-layer',
+        type: 'raster',
+        source: 'osm-tiles',
+        minzoom: 0,
+        maxzoom: 19,
+      },
+    ],
+  },
+};
+
 // Custom SVG Icons as Data URIs
 // Basket/toko icon untuk Pasar (encoded in base64)
 const PASAR_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#f97316" stroke="#7c2d12" stroke-width="1.5">
@@ -661,7 +715,28 @@ export default function MapSection({ isAdmin = false }) {
     setHoverInfo({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: f.properties });
   }, []);
 
-  const mapStyle = MAP_STYLES[theme] || MAP_STYLES.dark;
+  const [useFallbackStyle, setUseFallbackStyle] = useState(false);
+
+  const handleMapError = useCallback((e) => {
+    const err = e?.error || e;
+    const msg = err?.message || String(err || '');
+    // Tangani jika style.json Carto gagal dimuat (misal terblokir ekstensi adblock / network error)
+    if (
+      !useFallbackStyle &&
+      (msg.includes('cartocdn') ||
+       msg.includes('style.json') ||
+       msg.includes('NetworkError') ||
+       msg.includes('AJAXError') ||
+       msg.includes('Failed to fetch'))
+    ) {
+      console.warn('[MapSection] Style basemap Carto terblokir/gagal dimuat. Mengalihkan ke basemap raster fallback:', msg);
+      setUseFallbackStyle(true);
+    }
+  }, [useFallbackStyle]);
+
+  const mapStyle = useFallbackStyle
+    ? (FALLBACK_STYLES[theme] || FALLBACK_STYLES.dark)
+    : (MAP_STYLES[theme] || MAP_STYLES.dark);
 
   // Layer toggle items
   const LAYER_ITEMS = [
@@ -684,6 +759,7 @@ export default function MapSection({ isAdmin = false }) {
         initialViewState={{ longitude: 107.6191, latitude: -6.9175, zoom: 11.5, pitch: 25 }}
         mapStyle={mapStyle}
         style={{ width: '100%', height: '100%' }}
+        onError={handleMapError}
         interactiveLayerIds={[
           'sppg-layer', 'sekolah-clusters-layer', 'sekolah-unclustered-layer',
           'pts-dimmed-layer', 'pts-related-layer', 'pts-selected-layer',

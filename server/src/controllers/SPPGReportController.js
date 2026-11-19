@@ -1,13 +1,13 @@
 /**
  * @file SPPGReportController.js
  * @description Controller untuk endpoint pelaporan menu harian SPPG dan checklist kelayakan operasional BGN.
- * Dilengkapi kompresi gambar otomatis (Sharp / Pillow equivalent) dan retensi 5 hari untuk efisiensi penyimpanan HDD VPS.
+ * Dilengkapi kompresi gambar otomatis tingkat tinggi (Sharp / MozJPEG / WebP) dan penyimpanan permanen arsip.
  */
 
 const path = require('path');
 const { handle } = require('../middleware/errorHandler');
 const SPPGReportService = require('../services/SPPGReportService');
-const { compressImage, cleanupOldUploads } = require('../lib/upload/imageCompressor');
+const { compressImage } = require('../lib/upload/imageCompressor');
 
 const SPPG_UPLOAD_DIR = path.resolve(__dirname, '../../../uploads/sppg');
 
@@ -22,8 +22,8 @@ const submitDailyReport = handle(async (req, res) => {
   if (req.files) {
     if (req.files.photo && req.files.photo[0]) {
       const photoFile = req.files.photo[0];
-      // Kompresi foto menu secara otomatis menggunakan Sharp (hemat kapasitas HDD VPS)
-      await compressImage(photoFile.path, { maxWidth: 1600, maxHeight: 1600, quality: 80 });
+      // Kompresi foto menu secara otomatis menggunakan Sharp (1280px, quality 75, hemat kapasitas penyimpanan)
+      await compressImage(photoFile.path, { maxWidth: 1280, maxHeight: 1280, quality: 75 });
       photo_url = `/uploads/sppg/${photoFile.filename}`;
     }
     if (req.files.video && req.files.video[0]) {
@@ -43,12 +43,7 @@ const submitDailyReport = handle(async (req, res) => {
     video_url,
   });
 
-  // Pembersihan berkas lama (> 5 hari) di latar belakang agar tidak boros storage
-  setImmediate(() => {
-    try {
-      cleanupOldUploads(SPPG_UPLOAD_DIR, 5);
-    } catch (_) {}
-  });
+  // Foto dan media laporan disimpan permanen tanpa penghapusan retensi otomatis
 
   res.status(201).json({
     success: true,
@@ -57,16 +52,16 @@ const submitDailyReport = handle(async (req, res) => {
   });
 });
 
-// Mengambil riwayat laporan menu harian SPPG (Dibatasi 5 hari terakhir secara default)
+// Mengambil riwayat laporan menu harian SPPG (Default menampilkan 30 laporan terakhir, dapat dikustomisasi)
 const getDailyReports = handle(async (req, res) => {
   const sppgId = parseInt(req.params.sppg_id, 10);
   if (isNaN(sppgId)) {
     return res.status(400).json({ error: 'ID SPPG tidak valid.' });
   }
 
-  const limit = parseInt(req.query.limit, 10) || 5;
+  const limit = parseInt(req.query.limit, 10) || 30;
   const reports = await SPPGReportService.getDailyReports(sppgId, limit);
-  res.json({ success: true, data: reports, retention_days: limit });
+  res.json({ success: true, data: reports, retention_days: null });
 });
 
 // Upload media bukti checklist (foto atau video alur) dengan kompresi gambar otomatis
@@ -75,17 +70,12 @@ const uploadChecklistMedia = handle(async (req, res) => {
     return res.status(400).json({ error: 'Tidak ada file media yang diunggah.' });
   }
 
-  // Jika berupa gambar, lakukan kompresi langsung
+  // Jika berupa gambar, lakukan kompresi langsung (1280px, quality 75)
   if (req.file.mimetype && req.file.mimetype.startsWith('image/')) {
-    await compressImage(req.file.path, { maxWidth: 1600, maxHeight: 1600, quality: 80 });
+    await compressImage(req.file.path, { maxWidth: 1280, maxHeight: 1280, quality: 75 });
   }
 
-  // Pembersihan berkas lama di latar belakang
-  setImmediate(() => {
-    try {
-      cleanupOldUploads(SPPG_UPLOAD_DIR, 5);
-    } catch (_) {}
-  });
+  // Foto bukti inspeksi disimpan permanen tanpa penghapusan berkala
 
   const fileUrl = `/uploads/sppg/${req.file.filename}`;
   res.json({

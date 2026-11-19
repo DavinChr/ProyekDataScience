@@ -8,6 +8,7 @@ import Header from '../components/Header';
 import Hero from '../components/Hero';
 import Statistics from '../components/Statistics';
 import MapSection from '../components/MapSection';
+import ErrorBoundary from '../components/ErrorBoundary';
 import SasaranLayananSection from '../components/SasaranLayananSection';
 import Footer from '../components/Footer';
 import BatikBackground from '../components/BatikBackground';
@@ -62,7 +63,9 @@ export default function Home() {
               overflow: 'hidden',
             }}
           >
-            <MapSection />
+            <ErrorBoundary label="Peta Interaktif">
+              <MapSection />
+            </ErrorBoundary>
           </div>
         </section>
 

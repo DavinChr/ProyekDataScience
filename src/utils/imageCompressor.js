@@ -1,19 +1,19 @@
 /**
  * @file imageCompressor.js
  * @description Utilitas kompresi gambar berbasis HTML5 Canvas di sisi browser pengguna.
- * Mereduksi foto kamera ponsel beresolusi tinggi (5MB - 12MB) menjadi ~150KB - 300KB WebP
- * sebelum proses upload dimulai, menghemat kuota internet dan mempercepat pengiriman.
+ * Mereduksi foto kamera ponsel beresolusi tinggi (5MB - 12MB) menjadi ~60KB - 150KB WebP
+ * sebelum proses upload dimulai, menghemat kuota internet dan mengoptimalkan penyimpanan permanen.
  */
 
 export async function compressImageClient(file, options = {}) {
-  const { maxWidth = 1600, maxHeight = 1600, quality = 0.8 } = options;
+  const { maxWidth = 1280, maxHeight = 1280, quality = 0.75 } = options;
 
   if (!file || !file.type || !file.type.startsWith('image/')) {
     return file;
   }
 
-  // Jika ukuran sudah cukup kecil (<= 300 KB), lewati kompresi
-  if (file.size <= 300 * 1024) {
+  // Jika ukuran sudah sangat kecil (<= 150 KB), lewati kompresi
+  if (file.size <= 150 * 1024) {
     return file;
   }
 
