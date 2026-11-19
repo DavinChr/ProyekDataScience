@@ -162,6 +162,7 @@ class SPPGReportRepository {
         c.verified_by,
         c.verified_at,
         r.date AS latest_menu_date,
+        r.updated_at AS latest_menu_updated_at,
         r.menu_name AS latest_menu_name,
         r.portions_sent AS latest_portions,
         r.photo_url AS latest_photo_url,
@@ -170,10 +171,10 @@ class SPPGReportRepository {
       FROM sppg s
       LEFT JOIN sppg_operational_checklist c ON s.id_sppg = c.sppg_id
       LEFT JOIN LATERAL (
-        SELECT date, menu_name, portions_sent, photo_url, video_url, distribution_time
+        SELECT date, menu_name, portions_sent, photo_url, video_url, distribution_time, updated_at
         FROM sppg_daily_reports
         WHERE sppg_id = s.id_sppg
-        ORDER BY date DESC
+        ORDER BY date DESC, updated_at DESC
         LIMIT 1
       ) r ON true
       WHERE s.isactive = TRUE;

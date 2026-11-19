@@ -9,7 +9,7 @@ const { handle } = require('../middleware/errorHandler');
 const SPPGReportService = require('../services/SPPGReportService');
 const { compressImage } = require('../lib/upload/imageCompressor');
 
-const SPPG_UPLOAD_DIR = path.resolve(__dirname, '../../../uploads/sppg');
+const SPPG_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/sppg');
 
 // Submit Laporan Menu Harian (Mendukung upload foto dan video masakan dengan kompresi otomatis)
 const submitDailyReport = handle(async (req, res) => {

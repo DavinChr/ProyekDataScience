@@ -11,6 +11,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 maplibregl.setWorkerUrl(workerUrl);
 import { useDataWarehouse } from '../context/DataWarehouse';
 import FloatingInfoPanel from './FloatingInfoPanel';
+import { formatIndoDate } from '../utils/dateFormatter';
 import Papa from 'papaparse';
 
 // No longer importing CSV, data comes from API via DataWarehouse
@@ -192,7 +193,7 @@ export default function MapSection({ isAdmin = false }) {
     sppgData, sekolahData, relationsData, fsvaData,
     pasarData, koperasiData, buruanSaeData,
     setSelectedEntity, clearSelected, theme,
-    dataVersion, lastMutationEvent,
+    dataVersion, lastMutationEvent, sppgSummaryMap,
   } = useDataWarehouse();
 
   const mapRef = useRef(null);
@@ -890,10 +891,29 @@ export default function MapSection({ isAdmin = false }) {
                 }}>
                 {hoverInfo.props.category}
               </p>
-              <p className="max-w-[200px] leading-snug font-medium">{hoverInfo.props.name}</p>
+              <p className="max-w-[220px] leading-snug font-medium">{hoverInfo.props.name}</p>
               {hoverInfo.props.category === 'Buruan SAE' && hoverInfo.props.kecamatan && (
                 <p className="text-[10px] mt-0.5 text-[var(--text-muted)]">{hoverInfo.props.kecamatan}</p>
               )}
+              {hoverInfo.props.category === 'SPPG' && (() => {
+                const rep = sppgSummaryMap
+                  ? (sppgSummaryMap[hoverInfo.props.id] || sppgSummaryMap[hoverInfo.props.name])
+                  : null;
+                if (!rep?.latest_menu_name) return null;
+                const updateDate = rep.latest_menu_date || rep.latest_menu_updated_at || rep.date;
+                return (
+                  <div className="mt-1.5 pt-1.5 border-t border-[var(--border-subtle)] text-[10px]">
+                    <p className="font-semibold text-blue-700 dark:text-blue-400 truncate max-w-[220px]">
+                      🍴 {rep.latest_menu_name}
+                    </p>
+                    {updateDate && (
+                      <p className="text-[9px] text-[var(--text-muted)] mt-0.5">
+                        Terakhir diperbarui: {formatIndoDate(updateDate)}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </Popup>
         )}

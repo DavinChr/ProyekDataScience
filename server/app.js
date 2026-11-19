@@ -51,7 +51,18 @@ app.use('/uploads', (req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
   next();
-}, express.static(path.join(__dirname, 'uploads')));
+}, express.static(path.join(__dirname, 'uploads'), {
+  maxAge: '7d',
+  fallthrough: true,
+}));
+
+// Fallback jika berkas media pada /uploads/ tidak ditemukan di server / telah kedaluwarsa
+app.use('/uploads', (req, res) => {
+  res.status(404).json({
+    error: 'Media Not Found',
+    message: `Berkas media '${path.basename(req.path)}' tidak ditemukan pada server atau telah kedaluwarsa.`
+  });
+});
 
 /**
  * Middleware untuk mencatat waktu eksekusi dan metadata setiap HTTP request.

@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { getMediaUrl } from '../api/apiClient';
+import { formatIndoDate } from '../utils/dateFormatter';
 import { IconFood, IconWarning, IconPlant, IconCamera, IconVideo, IconLightbulb, IconStore, IconBuilding } from './common/Icons';
 
 // Badge colours per category — quiet neutral pills with subtle indicator dots
@@ -244,7 +245,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       background: 'rgba(59, 130, 246, 0.05)',
                       borderColor: 'rgba(59, 130, 246, 0.22)',
                     }}>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-1">
                       <span className="text-[10px] font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
                         <IconFood className="w-3.5 h-3.5" /> Menu MBG Hari Ini
                       </span>
@@ -254,6 +255,16 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                         </span>
                       )}
                     </div>
+
+                    {/* Waktu Pembaruan Menu (Indonesian Date) */}
+                    {(sppgReport.latest_menu_date || sppgReport.latest_menu_updated_at || sppgReport.date) && (
+                      <div className="flex items-center gap-1.5 text-[10px] font-medium mb-2.5" style={{ color: 'var(--text-muted)' }}>
+                        <svg className="w-3 h-3 flex-shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Terakhir diperbarui: {formatIndoDate(sppgReport.latest_menu_date || sppgReport.latest_menu_updated_at || sppgReport.date)}</span>
+                      </div>
+                    )}
 
                     {/* Video or Photo Preview */}
                     {sppgReport.latest_video_url ? (
@@ -296,15 +307,19 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                             e.currentTarget.style.display = 'none';
                             const fallback = e.currentTarget.nextElementSibling;
                             if (fallback) fallback.style.display = 'flex';
+                            if (e.currentTarget.parentElement) {
+                              e.currentTarget.parentElement.style.cursor = 'default';
+                              e.currentTarget.parentElement.onclick = (evt) => evt.stopPropagation();
+                            }
                           }}
                         />
                         <div
                           style={{ display: 'none' }}
-                          className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400"
+                          className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400 text-center"
                         >
                           <IconFood className="w-8 h-8 mb-2 text-zinc-400" />
-                          <span className="text-xs font-bold text-zinc-200 text-center">{sppgReport.latest_menu_name}</span>
-                          <span className="text-[10px] text-zinc-400 mt-0.5">Dokumentasi Menu MBG</span>
+                          <span className="text-xs font-bold text-zinc-200">{sppgReport.latest_menu_name}</span>
+                          <span className="text-[10px] text-zinc-400 mt-1">Dokumentasi foto sedang diproses / telah diarsipkan</span>
                         </div>
                         {/* Hover Overlay Hint */}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
@@ -326,7 +341,19 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       </span>
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  <div className="mt-3 p-3 rounded-2xl border text-xs"
+                    style={{
+                      background: 'var(--color-surface-muted)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-muted)'
+                    }}>
+                    <div className="flex items-center gap-2">
+                      <IconFood className="w-4 h-4 opacity-50 text-[var(--text-muted)]" />
+                      <span className="text-[11px]">Belum ada pelaporan menu harian dari SPPG ini.</span>
+                    </div>
+                  </div>
+                )}
               </>
             );
           })()}
