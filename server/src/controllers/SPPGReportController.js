@@ -8,6 +8,7 @@ const path = require('path');
 const { handle } = require('../middleware/errorHandler');
 const SPPGReportService = require('../services/SPPGReportService');
 const { compressImage } = require('../lib/upload/imageCompressor');
+const AuditLog = require('../repositories/AuditLogRepository');
 
 const SPPG_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/sppg');
 
@@ -44,6 +45,17 @@ const submitDailyReport = handle(async (req, res) => {
   });
 
   // Foto dan media laporan disimpan permanen tanpa penghapusan retensi otomatis
+
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'CREATE',
+    entity_type: 'sppg_daily_report',
+    entity_id: parseInt(sppg_id, 10),
+    entity_name: menu_name,
+    ip_address: req.ip || null,
+    note: `Laporan menu harian SPPG #${sppg_id} (${date}): ${menu_name} - ${portions_sent || 0} porsi`,
+    new_values: { sppg_id, date, menu_name, portions_sent, distribution_time },
+  });
 
   res.status(201).json({
     success: true,
@@ -100,6 +112,17 @@ const submitChecklist = handle(async (req, res) => {
     req.userId,
     req.userRole
   );
+
+  await AuditLog.createLog({
+    id_user: req.userId || null,
+    action: 'UPDATE',
+    entity_type: 'sppg_checklist',
+    entity_id: sppgId,
+    entity_name: `Checklist SPPG #${sppgId}`,
+    ip_address: req.ip || null,
+    note: `Pembaruan checklist kelayakan operasional BGN (Skor: ${result?.total_score || 0}%, Rekomendasi: ${result?.recommendation || 'Belum Dinilai'})`,
+    new_values: { sppg_id: sppgId, total_score: result?.total_score, is_verified: result?.is_verified },
+  });
 
   res.status(200).json({
     success: true,

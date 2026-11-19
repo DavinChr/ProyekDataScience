@@ -7,6 +7,7 @@ const KoperasiProcessor = require('./processors/KoperasiProcessor');
 const BuruanSaeProcessor = require('./processors/BuruanSaeProcessor');
 const { upsertPasar } = require('../../repositories/LocationRepository');
 const kelurahanHelper = require('../../utils/kelurahanHelper');
+const AuditLog = require('../../repositories/AuditLogRepository');
 
 // Mencatat ringkasan eksekusi impor ke tabel import_logs
 async function logImport(client, id_user, payload, status, resultData, errorMsg = null) {
@@ -76,10 +77,34 @@ exports.processImport = async (payload, adminId) => {
     await client.query('COMMIT');
     await logImport(client, adminId, payload, 'success', result);
 
+    // Catat mutasi impor massal ke Audit Log terpadu
+    const totalIns = (result.distribusi?.sppg?.inserted || 0) + (result.distribusi?.sasaran?.inserted || 0) +
+      (result.buruanSae?.inserted || 0) + (result.pasar?.inserted || 0) + (result.koperasi?.inserted || 0);
+    const totalUpd = (result.distribusi?.sppg?.updated || 0) + (result.distribusi?.sasaran?.updated || 0) +
+      (result.buruanSae?.updated || 0) + (result.pasar?.updated || 0) + (result.koperasi?.updated || 0);
+
+    await AuditLog.createLog({
+      id_user: adminId || null,
+      action: 'IMPORT',
+      entity_type: 'import_massal',
+      entity_name: payload?.filename || 'import_v2.json',
+      note: `Impor massal berhasil: ${totalIns} ditambah, ${totalUpd} diperbarui across entitas.`,
+      new_values: result,
+    });
+
     return { success: true, message: 'Import berhasil', results: result };
   } catch (error) {
     await client.query('ROLLBACK');
     await logImport(client, adminId, payload, 'failed', null, error.message);
+
+    await AuditLog.createLog({
+      id_user: adminId || null,
+      action: 'IMPORT',
+      entity_type: 'import_massal',
+      entity_name: payload?.filename || 'import_v2.json',
+      note: `Impor massal gagal: ${error.message}`,
+    });
+
     throw error;
   } finally {
     client.release();

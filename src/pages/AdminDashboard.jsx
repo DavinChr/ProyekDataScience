@@ -952,6 +952,43 @@ export default function AdminDashboard() {
     fetchImportLogs();
   }, [fetchImportLogs]);
 
+  // Log Edit / Riwayat Perubahan Data (Audit Log) state
+  const [showAuditModal, setShowAuditModal] = useState(false);
+  const [auditModalLogs, setAuditModalLogs] = useState([]);
+  const [auditModalLoading, setAuditModalLoading] = useState(false);
+  const [auditModalError, setAuditModalError] = useState(null);
+  const [auditModalAction, setAuditModalAction] = useState('UPDATE');
+  const [auditModalEntity, setAuditModalEntity] = useState('');
+  const [selectedAuditDetail, setSelectedAuditDetail] = useState(null);
+
+  const fetchAuditModalLogs = useCallback(async () => {
+    setAuditModalLoading(true);
+    setAuditModalError(null);
+    try {
+      let url = '/audit/logs?limit=100';
+      if (auditModalAction) url += `&action=${auditModalAction}`;
+      if (auditModalEntity) url += `&entity_type=${auditModalEntity}`;
+      const data = await apiFetch(url);
+      setAuditModalLogs(Array.isArray(data?.logs) ? data.logs : []);
+    } catch (err) {
+      setAuditModalError(err.message || 'Gagal memuat log edit/perubahan data');
+      setAuditModalLogs([]);
+    } finally {
+      setAuditModalLoading(false);
+    }
+  }, [auditModalAction, auditModalEntity]);
+
+  const handleOpenAuditModal = useCallback(() => {
+    setShowAuditModal(true);
+    fetchAuditModalLogs();
+  }, [fetchAuditModalLogs]);
+
+  useEffect(() => {
+    if (showAuditModal) {
+      fetchAuditModalLogs();
+    }
+  }, [showAuditModal, auditModalAction, auditModalEntity, fetchAuditModalLogs]);
+
   // Backup & Restore state
   const [showBackup, setShowBackup] = useState(false);
   const [snapshots, setSnapshots] = useState([]);
@@ -2513,6 +2550,19 @@ export default function AdminDashboard() {
                 </button>
               )}
 
+              {/* Tombol Log Edit / Riwayat Perubahan — Admin & Super Admin */}
+              {(isAdmin || user?.role === 'Super Admin') && (
+                <button id="btn-edit-log" onClick={handleOpenAuditModal}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:border-blue-500/40"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
+                  title="Lihat riwayat pengeditan dan audit mutasi data">
+                  <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Log Edit
+                </button>
+              )}
+
               {/* Tombol Backup & Restore — Admin & Super Admin */}
               {(isAdmin || user?.role === 'Super Admin') && (
                 <button id="btn-backup-restore" onClick={handleOpenBackup}
@@ -3306,15 +3356,15 @@ export default function AdminDashboard() {
         />
       )}
 
-      {/* Modal Log Riwayat Impor */}
+      {/* Modal Log Riwayat Impor (Lengkap Seluruh Entitas) */}
       {showImportLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           {/* #2: modal-enter — fade-in + scale entrance */}
-          <div className="modal-enter rounded-2xl w-full max-w-3xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '80vh' }}>
+          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
             <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Log Riwayat Impor Data</h3>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>50 impor terbaru yang tercatat sistem</p>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Merekam mutasi data masuk dari seluruh entitas (SPPG, Sekolah, Pasar, Buruan SAE, Koperasi)</p>
               </div>
               <div className="flex gap-2">
                 <button onClick={fetchImportLogs} disabled={importLogsLoading}
@@ -3327,7 +3377,7 @@ export default function AdminDashboard() {
                   style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Tutup</button>
               </div>
             </div>
-            <div className="overflow-y-auto p-6">
+            <div className="overflow-auto p-6">
               {importLogsError && (
                 <div className="px-4 py-3 rounded-xl text-sm mb-4" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
                   {importLogsError}
@@ -3340,61 +3390,285 @@ export default function AdminDashboard() {
                 <p className="text-center text-sm py-8" style={{ color: 'var(--text-muted)' }}>Belum ada riwayat impor</p>
               )}
               {!importLogsLoading && importLogs.length > 0 && (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                      {['Waktu', 'File', 'Status', 'SPPG', 'Sekolah', 'Oleh'].map(h => (
-                        <th key={h} className="py-2 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: '#60A5FA' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {importLogs.map((log, i) => {
-                      const isSuccess = String(log.status || '').toLowerCase() === 'success';
-                      let sppgCount = log.sppg_inserted;
-                      let sekolahCount = log.sekolah_inserted;
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                        {['Waktu', 'File', 'Status', 'SPPG', 'Sekolah', 'Pasar', 'Buruan SAE', 'Koperasi', 'Total', 'Oleh'].map((h, idx) => (
+                          <th key={h} className={`py-2.5 px-3 text-[10px] uppercase tracking-wider font-black ${idx >= 3 && idx <= 8 ? 'text-center' : 'text-left'}`} style={{ color: '#60A5FA' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {importLogs.map((log, i) => {
+                        const isSuccess = String(log.status || '').toLowerCase() === 'success';
+                        let sppgCount = log.sppg_inserted || 0;
+                        let sekolahCount = log.sekolah_inserted || 0;
+                        let pasarCount = 0;
+                        let buruanCount = 0;
+                        let koperasiCount = 0;
 
-                      // Jika log dari Pipeline V2, statistik tersimpan dalam error_detail sebagai JSON
-                      if (log.error_detail && typeof log.error_detail === 'string' && log.error_detail.startsWith('{')) {
-                        try {
-                          const parsed = JSON.parse(log.error_detail);
-                          if (parsed.distribusi) {
-                            const sIns = parsed.distribusi.sppg?.inserted || 0;
-                            const sUpd = parsed.distribusi.sppg?.updated || 0;
-                            sppgCount = sIns + sUpd;
+                        // Ekstrak rincian per-entitas dari error_detail jika JSON (Pipeline V2)
+                        if (log.error_detail && typeof log.error_detail === 'string' && log.error_detail.startsWith('{')) {
+                          try {
+                            const parsed = JSON.parse(log.error_detail);
+                            if (parsed.distribusi) {
+                              const sIns = parsed.distribusi.sppg?.inserted || 0;
+                              const sUpd = parsed.distribusi.sppg?.updated || 0;
+                              sppgCount = sIns + sUpd;
 
-                            const kIns = parsed.distribusi.sasaran?.inserted || 0;
-                            const kUpd = parsed.distribusi.sasaran?.updated || 0;
-                            sekolahCount = kIns + kUpd;
-                          }
-                        } catch (_) {}
-                      }
+                              const kIns = parsed.distribusi.sasaran?.inserted || 0;
+                              const kUpd = parsed.distribusi.sasaran?.updated || 0;
+                              sekolahCount = kIns + kUpd;
+                            }
+                            if (parsed.buruanSae) {
+                              buruanCount = (parsed.buruanSae.inserted || 0) + (parsed.buruanSae.updated || 0);
+                            }
+                            if (parsed.pasar) {
+                              pasarCount = (parsed.pasar.inserted || 0) + (parsed.pasar.updated || 0);
+                            }
+                            if (parsed.koperasi) {
+                              koperasiCount = (parsed.koperasi.inserted || 0) + (parsed.koperasi.updated || 0);
+                            }
+                          } catch (_) {}
+                        } else if (log.entity_type) {
+                          const total = (log.rows_inserted || 0) + (log.rows_updated || 0);
+                          const et = String(log.entity_type).toLowerCase();
+                          if (et.includes('sppg')) sppgCount = total;
+                          else if (et.includes('sekolah') || et.includes('sasaran')) sekolahCount = total;
+                          else if (et.includes('pasar')) pasarCount = total;
+                          else if (et.includes('buruan')) buruanCount = total;
+                          else if (et.includes('koperasi')) koperasiCount = total;
+                        }
 
-                      return (
-                        <tr key={log.id_log || i} className="border-b hover:bg-white/5" style={{ borderColor: 'var(--border-subtle)' }}>
-                          <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
-                            {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
-                          </td>
-                          <td className="py-2 px-3 max-w-[160px] truncate" style={{ color: 'var(--text-secondary)' }} title={log.filename || ''}>{log.filename || '—'}</td>
-                          <td className="py-2 px-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold cursor-help"
-                              title={log.error_detail || ''}
-                              style={{ background: isSuccess ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)', color: isSuccess ? '#34d399' : '#ef4444' }}>
-                              {isSuccess ? 'Berhasil' : 'Gagal'}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-blue)' }}>{sppgCount ?? '—'}</td>
-                          <td className="py-2 px-3 font-bold" style={{ color: 'var(--accent-green)' }}>{sekolahCount ?? '—'}</td>
-                          <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{log.uploaded_by || log.username || 'Sistem'}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                        const totalAll = (sppgCount + sekolahCount + pasarCount + buruanCount + koperasiCount) || ((log.rows_inserted || 0) + (log.rows_updated || 0));
+
+                        return (
+                          <tr key={log.id_log || i} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                              {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                            </td>
+                            <td className="py-2.5 px-3 max-w-[160px] truncate font-medium" style={{ color: 'var(--text-secondary)' }} title={log.filename || ''}>{log.filename || '—'}</td>
+                            <td className="py-2.5 px-3">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold cursor-help"
+                                title={log.error_detail || ''}
+                                style={{ background: isSuccess ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)', color: isSuccess ? '#34d399' : '#ef4444' }}>
+                                {isSuccess ? 'Berhasil' : 'Gagal'}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold" style={{ color: sppgCount > 0 ? '#60A5FA' : 'var(--text-muted)' }}>
+                              {sppgCount > 0 ? sppgCount : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold" style={{ color: sekolahCount > 0 ? '#34D399' : 'var(--text-muted)' }}>
+                              {sekolahCount > 0 ? sekolahCount : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold" style={{ color: pasarCount > 0 ? '#FB923C' : 'var(--text-muted)' }}>
+                              {pasarCount > 0 ? pasarCount : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold" style={{ color: buruanCount > 0 ? '#4ADE80' : 'var(--text-muted)' }}>
+                              {buruanCount > 0 ? buruanCount : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold" style={{ color: koperasiCount > 0 ? '#C084FC' : 'var(--text-muted)' }}>
+                              {koperasiCount > 0 ? koperasiCount : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-black" style={{ color: 'var(--text-primary)' }}>
+                              {totalAll > 0 ? totalAll : <span className="opacity-30 font-normal">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{log.uploaded_by || log.username || 'Sistem'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal Log Edit & Riwayat Perubahan Data (Audit Log) */}
+      {showAuditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
+            <div className="flex flex-col md:flex-row md:items-center justify-between px-6 py-4 border-b flex-shrink-0 gap-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                  <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Log Edit & Riwayat Perubahan Data (Audit Log)
+                </h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Menelusuri siapa yang mengubah data, kapan diubah, dan rincian nilai sebelum vs sesudah
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  value={auditModalAction}
+                  onChange={e => setAuditModalAction(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                  <option value="">Semua Aksi</option>
+                  <option value="UPDATE">UPDATE (Edit Data)</option>
+                  <option value="CREATE">CREATE (Tambah Data)</option>
+                  <option value="DELETE">DELETE (Hapus Data)</option>
+                  <option value="BULK_DELETE">BULK_DELETE (Hapus Massal)</option>
+                  <option value="IMPORT">IMPORT (Impor Massal)</option>
+                </select>
+
+                <select
+                  value={auditModalEntity}
+                  onChange={e => setAuditModalEntity(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
+                  <option value="">Semua Entitas</option>
+                  <option value="sppg">SPPG</option>
+                  <option value="sasaran">Sekolah (Sasaran)</option>
+                  <option value="pasar">Pasar</option>
+                  <option value="buruan_sae">Buruan SAE</option>
+                  <option value="koperasi">Koperasi</option>
+                  <option value="sppg_daily_report">Menu SPPG</option>
+                  <option value="sppg_checklist">Checklist BGN</option>
+                  <option value="user">Pengguna</option>
+                </select>
+
+                <button onClick={fetchAuditModalLogs} disabled={auditModalLoading}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'rgba(96,165,250,0.1)', color: '#60A5FA', opacity: auditModalLoading ? 0.5 : 1 }}>
+                  {auditModalLoading ? 'Memuat...' : 'Refresh'}
+                </button>
+                <button onClick={() => setShowAuditModal(false)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>Tutup</button>
+              </div>
+            </div>
+
+            <div className="overflow-auto p-6">
+              {auditModalError && (
+                <div className="px-4 py-3 rounded-xl text-sm mb-4" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  {auditModalError}
+                </div>
+              )}
+              {auditModalLoading && (
+                <p className="text-center text-sm py-8" style={{ color: 'var(--text-muted)' }}>Memuat riwayat perubahan...</p>
+              )}
+              {!auditModalLoading && auditModalLogs.length === 0 && (
+                <p className="text-center text-sm py-8" style={{ color: 'var(--text-muted)' }}>Belum ada log perubahan yang cocok dengan filter</p>
+              )}
+              {!auditModalLoading && auditModalLogs.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                        {['Waktu', 'Pengguna', 'Aksi', 'Entitas', 'Nama Data / Keterangan', 'IP', 'Perubahan'].map(h => (
+                          <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: '#60A5FA' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {auditModalLogs.map(log => {
+                        const actionColor =
+                          log.action === 'CREATE' ? '#34D399' :
+                            log.action === 'UPDATE' ? '#60A5FA' :
+                              log.action === 'DELETE' ? '#EF4444' :
+                                log.action === 'BULK_DELETE' ? '#F59E0B' : '#A855F7';
+                        return (
+                          <tr key={log.id_audit} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                              {new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold" style={{ color: 'var(--text-primary)' }}>
+                              {log.current_username || log.username || 'Sistem'}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                                style={{ background: `${actionColor}15`, color: actionColor, border: `1px solid ${actionColor}40` }}>
+                                {log.action}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                              {log.entity_type}
+                            </td>
+                            <td className="py-2.5 px-3 font-medium max-w-[240px] truncate" style={{ color: 'var(--text-primary)' }} title={log.note || log.entity_name || ''}>
+                              {log.entity_name || log.note || '—'}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                              {log.ip_address || '—'}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              {(log.old_values || log.new_values) ? (
+                                <button
+                                  onClick={() => setSelectedAuditDetail(log)}
+                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all shadow-sm">
+                                  Lihat Nilai
+                                </button>
+                              ) : (
+                                <span className="opacity-30 text-[10px]">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Detail Perubahan (Diff Viewer) */}
+      {selectedAuditDetail && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+          <div className="glass-card rounded-2xl p-6 max-w-2xl w-full relative space-y-4 shadow-2xl border" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', maxHeight: '85vh', overflow: 'hidden' }}>
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-2 text-blue-400">
+                  Detail Nilai Perubahan (#{selectedAuditDetail.id_audit})
+                </h3>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Entitas: <span className="font-mono text-white">{selectedAuditDetail.entity_type}</span> | Aksi: <span className="font-bold">{selectedAuditDetail.action}</span>
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedAuditDetail(null)}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-white/10 transition-colors"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}>
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs max-h-[55vh] overflow-y-auto pt-1">
+              <div>
+                <p className="font-bold text-red-400 mb-1 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-red-400"></span>
+                  Nilai Sebelum (Old Values):
+                </p>
+                <pre className="p-3 rounded-xl text-[10px] font-mono overflow-auto max-h-64 leading-relaxed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                  {selectedAuditDetail.old_values ? JSON.stringify(selectedAuditDetail.old_values, null, 2) : '(Kosong / CREATE)'}
+                </pre>
+              </div>
+              <div>
+                <p className="font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Nilai Sesudah (New Values):
+                </p>
+                <pre className="p-3 rounded-xl text-[10px] font-mono overflow-auto max-h-64 leading-relaxed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                  {selectedAuditDetail.new_values ? JSON.stringify(selectedAuditDetail.new_values, null, 2) : '(Kosong / DELETE)'}
+                </pre>
+              </div>
+            </div>
+
+            {selectedAuditDetail.note && (
+              <div className="p-2.5 rounded-xl text-[11px]" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)', color: 'var(--text-secondary)' }}>
+                <strong>Catatan Sistem:</strong> {selectedAuditDetail.note}
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Backup & Restore — Admin (Backup) dan Super Admin (Restore) */}

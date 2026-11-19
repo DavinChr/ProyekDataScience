@@ -2,6 +2,7 @@
 // Endpoint ini hanya dapat diakses oleh Admin / Super Admin (protected via requireAdminOnly)
 
 const ApiKeyService = require('../services/ApiKeyService');
+const AuditLog = require('../repositories/AuditLogRepository');
 
 // POST /api/api-keys/generate
 // Body: { name?: string }
@@ -12,6 +13,16 @@ const generate = async (req, res, next) => {
     const name = req.body?.name?.trim() || null;
 
     const result = await ApiKeyService.createKey(userId, name);
+
+    await AuditLog.createLog({
+      id_user: userId || null,
+      action: 'CREATE',
+      entity_type: 'api_key',
+      entity_id: result.id,
+      entity_name: result.name || result.key_prefix,
+      ip_address: req.ip || null,
+      note: `Pembuatan API Key: ${result.name || result.key_prefix}`,
+    });
 
     return res.status(201).json({
       success: true,
@@ -58,6 +69,15 @@ const revoke = async (req, res, next) => {
       });
     }
 
+    await AuditLog.createLog({
+      id_user: req.userId || null,
+      action: 'DELETE',
+      entity_type: 'api_key',
+      entity_id: id,
+      ip_address: req.ip || null,
+      note: `Pencabutan (revoke) API Key ID ${id}`,
+    });
+
     return res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -80,6 +100,16 @@ const regenerate = async (req, res, next) => {
         error: 'API Key tidak ditemukan.',
       });
     }
+
+    await AuditLog.createLog({
+      id_user: req.userId || null,
+      action: 'UPDATE',
+      entity_type: 'api_key',
+      entity_id: id,
+      entity_name: result.name || result.key_prefix,
+      ip_address: req.ip || null,
+      note: `Regenerasi API Key ID ${id} (${result.name || result.key_prefix})`,
+    });
 
     return res.status(201).json({
       success: true,
