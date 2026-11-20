@@ -18,7 +18,7 @@ const corsOptions = {
     }
 
     // Hanya izinkan domain production resmi (tanpa wildcard preview subdomain)
-    if (origin === 'https://mbg-bandung.pages.dev') {
+    if (origin === 'https://mbg-bandung.pages.dev' || origin === 'https://sigma-mbg.bandung.go.id') {
       return callback(null, true);
     }
 
