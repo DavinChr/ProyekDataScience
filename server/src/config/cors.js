@@ -13,23 +13,26 @@ const corsOptions = {
     }
     
     // Cek daftar origin yang eksplisit diizinkan pada file environment (wildcard '*' ditolak jika credentials: true)
-    if (ALLOWED_ORIGINS.includes(origin)) {
+    if (ALLOWED_ORIGINS && ALLOWED_ORIGINS.includes(origin)) {
       return callback(null, true);
     }
 
-    // Hanya izinkan domain production resmi (tanpa wildcard preview subdomain)
-    if (origin === 'https://mbg-bandung.pages.dev' || origin === 'https://sigma-mbg.bandung.go.id') {
+    // Izinkan domain production resmi (Cloudflare Pages & Subdomain Bandung.go.id)
+    if (
+      origin === 'https://mbg-bandung.pages.dev' ||
+      origin === 'https://sigma-mbg.bandung.go.id' ||
+      /^https?:\/\/([a-zA-Z0-9-]+\.)*bandung\.go\.id$/.test(origin) ||
+      /^https:\/\/([a-zA-Z0-9-]+\.)*mbg-bandung\.pages\.dev$/.test(origin)
+    ) {
       return callback(null, true);
     }
 
-    // Khusus mode development: izinkan akses localhost, loopback IP, dan LAN IP lokal (192.168.x.x, 10.x.x.x, 172.x.x.x)
-    if (NODE_ENV === 'development') {
-      const isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-      const isLocalIP = /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin);
-      
-      if (isLocalHost || isLocalIP) {
-        return callback(null, true);
-      }
+    // Selalu izinkan akses localhost, loopback IP, dan LAN IP lokal untuk development & testing
+    const isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    const isLocalIP = /^https?:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin);
+    
+    if (isLocalHost || isLocalIP) {
+      return callback(null, true);
     }
 
     // Tolak origin yang tidak terdaftar secara aman tanpa melempar runtime exception
