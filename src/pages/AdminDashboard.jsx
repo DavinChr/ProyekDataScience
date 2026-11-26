@@ -855,7 +855,6 @@ const RoleBadge = ({ role }) => {
   const colors = {
     'Admin': { bg: 'rgba(96,165,250,0.15)', text: '#60A5FA', border: 'rgba(96,165,250,0.4)' },
     'Super Admin': { bg: 'rgba(168,85,247,0.15)', text: '#A855F7', border: 'rgba(168,85,247,0.4)' },
-    'Editor': { bg: 'rgba(52,211,153,0.15)', text: '#34D399', border: 'rgba(52,211,153,0.4)' },
     'Kepala SPPG': { bg: 'rgba(245,158,11,0.15)', text: '#F59E0B', border: 'rgba(245,158,11,0.4)' },
   };
   const c = colors[role] || colors['Admin'];

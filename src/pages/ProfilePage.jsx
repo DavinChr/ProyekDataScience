@@ -70,7 +70,7 @@ export default function ProfilePage() {
   };
 
   const ROLE_COLOR = {
-    'Admin': '#60A5FA', 'Super Admin': '#A855F7', 'Editor': '#34D399', 'Kepala SPPG': '#F59E0B',
+    'Admin': '#60A5FA', 'Super Admin': '#A855F7', 'Kepala SPPG': '#F59E0B',
   };
 
   // Konfigurasi tiap field password (value, setter, show state, toggle)

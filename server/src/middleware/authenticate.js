@@ -223,9 +223,9 @@ const requireSPPGOwnership = async (req, res, next) => {
   }
 };
 
-const MASTER_DATA_MUTATION_ROLES = new Set(['Admin', 'Super Admin', 'Editor']);
+const MASTER_DATA_MUTATION_ROLES = new Set(['Admin', 'Super Admin']);
 
-// Middleware: membatasi mutasi master logistik (Koperasi, Pasar, Buruan SAE) hanya untuk Admin, Super Admin, dan Editor
+// Middleware: membatasi mutasi master logistik (Koperasi, Pasar, Buruan SAE) hanya untuk Admin dan Super Admin
 const requireMasterDataMutationAuth = async (req, res, next) => {
   try {
     const tokenData = await getValidatedTokenData(req);

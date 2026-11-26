@@ -10,9 +10,7 @@ import { IconChef, IconDatabase, IconAlert } from '../components/common/Icons';
 const ROLE_COLORS = {
   'Super Admin': '#A855F7',
   'Admin': '#60A5FA',
-  'Editor': '#34D399',
   'Kepala SPPG': '#F59E0B',
-  'Guest': '#9CA3AF',
 };
 
 // SVG Icons standar & profesional (menggantikan emotikon agar konsisten dan maintainable)
@@ -552,9 +550,7 @@ export default function UserManagementPage() {
                 <option value="">Semua Role ({users.length})</option>
                 <option value="Super Admin">Super Admin</option>
                 <option value="Admin">Admin</option>
-                <option value="Editor">Editor</option>
                 <option value="Kepala SPPG">Kepala SPPG</option>
-                <option value="Guest">Guest</option>
               </select>
             </div>
             <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -1121,10 +1117,8 @@ export default function UserManagementPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none cursor-pointer"
                   style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}>
                   <option value="Admin">Admin</option>
-                  <option value="Editor">Editor</option>
                   <option value="Kepala SPPG">Kepala SPPG</option>
                   <option value="Super Admin">Super Admin</option>
-                  <option value="Guest">Guest</option>
                 </select>
               </div>
 

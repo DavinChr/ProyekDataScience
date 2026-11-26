@@ -167,7 +167,7 @@ async function seedDevelopmentData() {
     await client.query('BEGIN');
 
     // 1. Pastikan role master tersedia
-    const roleNames = ['Admin', 'Super Admin', 'Editor', 'Kepala SPPG', 'Guest'];
+    const roleNames = ['Admin', 'Super Admin', 'Kepala SPPG'];
     const roleIds = {};
 
     for (const roleName of roleNames) {
@@ -184,9 +184,7 @@ async function seedDevelopmentData() {
     const dummyUsers = [
       { username: 'admin',      email: 'admin@mbg.local',      password: 'changepass123', role: 'Admin' },
       { username: 'superadmin', email: 'superadmin@mbg.local',  password: 'changepass123', role: 'Super Admin' },
-      { username: 'editor',     email: 'editor@mbg.local',      password: 'changepass123', role: 'Editor' },
       { username: 'kepala',     email: 'kepala@mbg.local',      password: 'changepass123', role: 'Kepala SPPG' },
-      { username: 'guest',      email: 'guest@mbg.local',       password: 'changepass123', role: 'Guest' },
     ];
 
     const results = [];

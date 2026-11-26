@@ -10,9 +10,7 @@ const AuthContext = createContext(null);
 const ROLE_PERMISSIONS = {
   'Admin': { create: true, read: true, update: true, delete: true, export: true, import: true },
   'Super Admin': { create: true, read: true, update: true, delete: true, export: true, import: true },
-  'Editor': { create: true, read: true, update: true, delete: true, export: true, import: true },
   'Kepala SPPG': { create: false, read: true, update: true, delete: false, export: true, import: false },
-  'Guest': { create: false, read: true, update: false, delete: false, export: false, import: false },
 };
 
 // Izin default untuk role yang tidak dikenali (hanya baca)
@@ -67,9 +65,9 @@ export function AuthProvider({ children }) {
   }, [permissions]);
 
   // Boolean penanda role pengguna
-  const isAdmin = useMemo(() => ['Admin', 'Super Admin', 'Editor'].includes(user?.role), [user?.role]);
+  const isAdmin = useMemo(() => ['Admin', 'Super Admin'].includes(user?.role), [user?.role]);
   const isKepala = useMemo(() => user?.role === 'Kepala SPPG', [user?.role]);
-  const isGuest = useMemo(() => !user || user?.role === 'Guest', [user]);
+  const isGuest = useMemo(() => !user, [user]);
 
   // Menangani proses login dengan username dan password
   const login = useCallback(async (username, password) => {

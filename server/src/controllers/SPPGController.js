@@ -7,7 +7,7 @@ const SPPGService = require('../services/SPPGService');
 const AuditLog = require('../repositories/AuditLogRepository');
 
 // Mengambil seluruh data SPPG aktif atau semua (opsional via ?aktif=true|false|all)
-const PRIVILEGED_ROLES = new Set(['Admin', 'Super Admin', 'Editor', 'Kepala SPPG']);
+const PRIVILEGED_ROLES = new Set(['Admin', 'Super Admin', 'Kepala SPPG']);
 
 // Mengambil seluruh data SPPG aktif atau semua (opsional via ?aktif=true|false|all)
 // PRIVACY: Menyembunyikan kontak pribadi (email_kepala, nohp_kepala) untuk pengunjung publik tanpa login
