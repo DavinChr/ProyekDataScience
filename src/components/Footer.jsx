@@ -58,10 +58,10 @@ export default function Footer({ onEasterEgg }) {
     <>
       <footer
         id="contact"
-        className="max-w-7xl mx-auto py-12 px-6 md:px-12 border-t"
+        className="max-w-7xl mx-auto py-8 sm:py-12 px-4 sm:px-6 md:px-12 border-t"
         style={{ borderColor: 'var(--color-border-default)' }}
       >
-        <div className="flex flex-col md:flex-row justify-between items-start gap-10">
+        <div className="flex flex-col md:flex-row justify-between items-start gap-8 md:gap-10">
 
           {/* ── Left: Partners ──────────────────────────────────── */}
           <div>
@@ -106,14 +106,14 @@ export default function Footer({ onEasterEgg }) {
 
             {/* Partner Logos Dock — Terlindungi dari watermark latar belakang */}
             <div
-              className="inline-flex flex-wrap items-center gap-4 sm:gap-6 px-5 py-3 mb-5 rounded-2xl shadow-xs"
+              className="flex flex-wrap items-center gap-3.5 sm:gap-6 px-4 sm:px-5 py-3 mb-5 rounded-2xl shadow-xs max-w-full"
               style={{
                 background: 'var(--color-surface-strong)',
                 border: '1px solid var(--color-border-default)',
               }}
             >
               {/* Pemerintah Kota Bandung & DKPP */}
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 {GOV_PARTNERS.map(({ href, title, src, alt, h }) => (
                   <a
                     key={src}
@@ -124,7 +124,7 @@ export default function Footer({ onEasterEgg }) {
                     className="transition-transform duration-200 hover:scale-105 focus-visible:outline-none"
                     aria-label={alt}
                   >
-                    <img src={src} className={`${h} w-auto object-contain`} alt={alt} />
+                    <img src={src} className={`${h === 'h-9' ? 'h-7 sm:h-9' : 'h-6 sm:h-8'} w-auto object-contain`} alt={alt} />
                   </a>
                 ))}
               </div>
@@ -133,7 +133,7 @@ export default function Footer({ onEasterEgg }) {
               <div className="hidden sm:block h-6 w-[1px]" style={{ background: 'var(--color-border-strong)', opacity: 0.6 }} />
 
               {/* Universitas Katolik Parahyangan, IF, Data Science, iSustain */}
-              <div className="flex items-center gap-4 sm:gap-5">
+              <div className="flex flex-wrap items-center gap-3.5 sm:gap-5">
                 {ACADEMIC_PARTNERS.map(({ href, title, src, alt, h }) => (
                   <a
                     key={src}
@@ -144,7 +144,7 @@ export default function Footer({ onEasterEgg }) {
                     className="transition-transform duration-200 hover:scale-105 focus-visible:outline-none"
                     aria-label={alt}
                   >
-                    <img src={src} className={`${h} w-auto object-contain`} alt={alt} />
+                    <img src={src} className={`${h === 'h-9' ? 'h-7 sm:h-9' : 'h-6 sm:h-8'} w-auto object-contain`} alt={alt} />
                   </a>
                 ))}
               </div>
@@ -188,11 +188,10 @@ export default function Footer({ onEasterEgg }) {
           onClick={(e) => { if (e.target === e.currentTarget) setActiveModal(null); }}
         >
           <div
-            className="modal-enter relative w-full max-w-lg space-y-4 p-7"
+            className="modal-enter relative w-full max-w-lg space-y-4 p-5 sm:p-7 max-h-[85vh] overflow-y-auto rounded-3xl sm:rounded-[32px]"
             style={{
               background: 'var(--color-surface-strong)',
               border: '1px solid var(--color-border-default)',
-              borderRadius: '32px',
               boxShadow: '0 24px 64px rgba(0,0,0,0.18)',
             }}
           >

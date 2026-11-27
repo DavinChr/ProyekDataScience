@@ -89,18 +89,15 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
 
   return (
     <>
-      {/* Panel - Anchored inside map container */}
+      {/* Panel - Bottom sheet on mobile, anchored top-left on desktop */}
       <div
         ref={panelRef}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="panel-enter floating-panel absolute z-30 flex flex-col"
+        className={`panel-enter floating-panel absolute z-30 flex flex-col left-3 right-3 bottom-3 max-h-[60%] rounded-2xl md:left-4 md:right-auto md:bottom-auto md:w-[320px] md:rounded-[24px] ${
+          isAdmin ? 'md:top-16 md:max-h-[calc(100%-80px)]' : 'md:top-4 md:max-h-[calc(100%-32px)]'
+        }`}
         style={{
-          left: 16,
-          top: isAdmin ? 64 : 16,
-          width: 'min(320px, calc(100% - 32px))',
-          maxHeight: isAdmin ? 'calc(100% - 80px)' : 'calc(100% - 32px)',
-          borderRadius: 24,
           overflow: 'hidden',
           background: 'var(--bg-surface)',
           border: '1px solid var(--border-subtle)',

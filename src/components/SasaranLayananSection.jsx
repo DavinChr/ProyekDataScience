@@ -88,14 +88,14 @@ export default function SasaranLayananSection() {
       </div>
 
       {/* ── 3 Cards Grid Layout ──────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
         {SERVICE_CARDS.map((card) => {
           const isFlipped = !!flippedCards[card.id];
 
           return (
             <div
               key={card.id}
-              className={`flip-card-perspective group h-[440px] cursor-pointer select-none ${
+              className={`flip-card-perspective group h-[380px] sm:h-[440px] cursor-pointer select-none ${
                 isFlipped ? 'is-flipped' : ''
               }`}
               onClick={() => handleCardClick(card.url)}
@@ -121,7 +121,7 @@ export default function SasaranLayananSection() {
                     Tipografi editorial bersih tanpa clipart kartun
                     ══════════════════════════════════════════════════════ */}
                 <div
-                  className="flip-card-front p-7 flex flex-col justify-between relative overflow-hidden"
+                  className="flip-card-front p-5 sm:p-7 flex flex-col justify-between relative overflow-hidden"
                   style={{
                     backgroundColor: 'var(--color-surface-strong)',
                     border: '1px solid var(--color-border-default)',
@@ -232,7 +232,7 @@ export default function SasaranLayananSection() {
                     Warna tenang, seimbang, tidak ngejreng, teks sangat jelas
                     ══════════════════════════════════════════════════════ */}
                 <div
-                  className="flip-card-back p-7 flex flex-col justify-between relative overflow-hidden"
+                  className="flip-card-back p-5 sm:p-7 flex flex-col justify-between relative overflow-hidden"
                   style={{
                     backgroundColor: 'var(--color-surface-strong)',
                     border: '1px solid rgba(7, 30, 73, 0.16)',

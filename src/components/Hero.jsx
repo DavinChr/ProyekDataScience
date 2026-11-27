@@ -44,11 +44,11 @@ export default function Hero() {
 
   return (
     <section
-      className="w-[90%] max-w-7xl mx-auto min-h-[72vh] flex flex-col md:flex-row items-center gap-12 md:gap-16 py-12 relative z-10"
+      className="w-[92%] sm:w-[90%] max-w-7xl mx-auto md:min-h-[72vh] flex flex-col md:flex-row items-center gap-8 md:gap-16 py-6 md:py-12 relative z-10"
       aria-labelledby="hero-heading"
     >
       {/* ── Left: Copy ────────────────────────────────────────────── */}
-      <div className="md:w-1/2 flex flex-col gap-6">
+      <div className="w-full md:w-1/2 flex flex-col gap-4 sm:gap-6">
 
         {/* Program badge — inline, quiet neutral */}
         <div
@@ -108,20 +108,18 @@ export default function Hero() {
         </p>
 
         {/* CTA Buttons — pill shape */}
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1 sm:pt-2">
           <button
             type="button"
             onClick={() => scrollTo('mapping')}
-            className="btn btn-primary"
-            style={{ fontSize: '16px', fontWeight: 600 }}
+            className="btn btn-primary w-full sm:w-auto text-sm sm:text-base font-semibold"
           >
             Lihat Peta Sebaran SPPG
           </button>
           <button
             type="button"
             onClick={() => scrollTo('statistics')}
-            className="btn btn-outline"
-            style={{ fontSize: '16px', fontWeight: 600 }}
+            className="btn btn-outline w-full sm:w-auto text-sm sm:text-base font-semibold"
           >
             Lihat Statistik Program
           </button>
@@ -136,17 +134,16 @@ export default function Hero() {
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
-        {/* Slideshow container — radius 40px per spec */}
+        {/* Slideshow container */}
         <div
-          className="relative overflow-hidden"
+          className="relative overflow-hidden rounded-2xl md:rounded-[28px]"
           style={{
-            borderRadius: 'var(--radius-sm)',
             border: '1px solid var(--color-border-default)',
             boxShadow: '0 20px 60px rgba(7,30,73,0.10)',
           }}
         >
           {/* Image stack */}
-          <div className="relative w-full" style={{ height: '420px' }}>
+          <div className="relative w-full h-[230px] sm:h-[330px] md:h-[420px]">
             {SLIDESHOW_IMAGES.map((src, i) => (
               <img
                 key={src}
@@ -157,7 +154,6 @@ export default function Hero() {
                   opacity: i === current ? 1 : 0,
                   transform: i === current ? 'scale(1)' : 'scale(1.04)',
                   transition: 'opacity 700ms ease, transform 700ms ease',
-                  borderRadius: 'var(--radius-sm)',
                 }}
                 loading={i === 0 ? 'eager' : 'lazy'}
               />
@@ -168,7 +164,6 @@ export default function Hero() {
               className="absolute inset-0"
               style={{
                 background: 'linear-gradient(to bottom, transparent 55%, rgba(7,30,73,0.5) 100%)',
-                borderRadius: 'var(--radius-sm)',
               }}
               aria-hidden="true"
             />
@@ -179,7 +174,7 @@ export default function Hero() {
             type="button"
             onClick={prev}
             aria-label="Foto sebelumnya"
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(7,30,73,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -192,7 +187,7 @@ export default function Hero() {
             type="button"
             onClick={next}
             aria-label="Foto berikutnya"
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(7,30,73,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -202,7 +197,7 @@ export default function Hero() {
 
           {/* Dot navigation */}
           <div
-            className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2 items-center"
+            className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 items-center"
             role="tablist"
             aria-label="Navigasi foto"
           >

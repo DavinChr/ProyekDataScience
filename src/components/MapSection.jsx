@@ -200,6 +200,19 @@ export default function MapSection({ isAdmin = false }) {
   const searchEl = useRef(null);
   const wrapperRef = useRef(null);
 
+  const [mapScrollLock, setMapScrollLock] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+  );
+  const [showLayerMenu, setShowLayerMenu] = useState(false);
+
+  // Sinkronkan mode cooperativeGestures MapLibre (1 jari scroll halaman di HP, 2 jari geser peta)
+  useEffect(() => {
+    const m = mapRef.current?.getMap ? mapRef.current.getMap() : mapRef.current;
+    if (!m?.cooperativeGestures) return;
+    if (mapScrollLock) m.cooperativeGestures.enable();
+    else m.cooperativeGestures.disable();
+  }, [mapScrollLock]);
+
   const [filters, setFilters] = useState({
     SPPG: true, Sekolah: true, FSVA: false, Pasar: true,
     BuruanSae: true, Koperasi: true,
@@ -752,7 +765,7 @@ export default function MapSection({ isAdmin = false }) {
   return (
     <div
       ref={wrapperRef}
-      className="relative font-sans w-full h-full rounded-[2rem] overflow-hidden"
+      className="relative font-sans w-full h-full rounded-2xl md:rounded-[2rem] overflow-hidden"
     >
       <Map
         ref={mapRef}
@@ -761,6 +774,15 @@ export default function MapSection({ isAdmin = false }) {
         mapStyle={mapStyle}
         style={{ width: '100%', height: '100%' }}
         onError={handleMapError}
+        cooperativeGestures={true}
+        locale={{
+          'CooperativeGesturesHandler.MobileHelpText': 'Gunakan dua jari untuk menggeser peta',
+          'CooperativeGesturesHandler.WindowsHelpText': 'Gunakan Ctrl + scroll untuk memperbesar peta',
+          'CooperativeGesturesHandler.MacHelpText': 'Gunakan ⌘ + scroll untuk memperbesar peta',
+        }}
+        onLoad={(e) => {
+          if (!mapScrollLock) e.target.cooperativeGestures?.disable();
+        }}
         interactiveLayerIds={[
           'sppg-layer', 'sekolah-clusters-layer', 'sekolah-unclustered-layer',
           'pts-dimmed-layer', 'pts-related-layer', 'pts-selected-layer',
@@ -918,41 +940,6 @@ export default function MapSection({ isAdmin = false }) {
           </Popup>
         )}
       </Map>
-
-      {/* Tombol List Entitas Tanpa Jalur Distribusi (Khusus Tampilan Admin) */}
-      {isAdmin && (
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-          <button
-            onClick={() => setShowUnroutedModal(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-lg"
-            style={{
-              background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.18)' : 'var(--bg-glass)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              border: totalUnrouted > 0 ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-subtle)',
-              color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-secondary)',
-            }}
-            title="Lihat daftar SPPG dan Sekolah yang belum memiliki jalur distribusi"
-          >
-            <span className="relative flex h-2.5 w-2.5">
-              {totalUnrouted > 0 && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-              )}
-              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${totalUnrouted > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
-            </span>
-            <span className="hidden sm:inline">Tanpa Rute</span>
-            <span
-              className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
-              style={{
-                background: totalUnrouted > 0 ? 'rgba(239, 68, 68, 0.25)' : 'var(--bg-elevated)',
-                color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-muted)',
-              }}
-            >
-              {totalUnrouted}
-            </span>
-          </button>
-        </div>
-      )}
 
       {/* Modal / Dialog Entitas Tanpa Rute (Khusus Tampilan Admin) */}
       {isAdmin && showUnroutedModal && (
@@ -1185,55 +1172,103 @@ export default function MapSection({ isAdmin = false }) {
         </div>
       )}
 
-      {/* Search bar */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-lg" ref={searchEl}>
-        <div className="relative">
-          <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: 'var(--text-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input type="text" value={query} onChange={e => handleQuery(e.target.value)}
-            onFocus={() => setShowSug(true)} onBlur={() => setTimeout(() => setShowSug(false), 150)}
-            placeholder="Cari SPPG, Sekolah, atau Buruan SAE…"
-            className="w-full pl-12 pr-10 py-3.5 text-sm rounded-2xl focus:outline-none shadow-lg"
-            style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(16px)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
-          {query && <button onClick={() => { setQuery(''); setSuggest([]); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>✕</button>}
-        </div>
-        {showSug && suggest.length > 0 && (
-          <ul className="mt-2 rounded-2xl overflow-hidden shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-            {suggest.map((r, i) => (
-              <li key={i}>
-                <button onMouseDown={() => jumpTo(r.lat, r.lng, r.label)}
-                  className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors"
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${r.type === 'SPPG' ? 'bg-amber-500/20 text-amber-400' :
-                    r.type === 'Buruan SAE' ? 'bg-emerald-500/20 text-emerald-400' :
-                      r.type === 'Pasar' ? 'bg-orange-500/20 text-orange-400' :
-                        r.type === 'Koperasi' ? 'bg-red-500/20 text-red-400' :
-                          'bg-blue-500/20 text-blue-400'}`}>{r.type}</span>
-                  <span className="text-sm truncate" style={{ color: 'var(--text-primary)' }}>{r.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+      {/* Top Overlay Controls — Sejajar rapi di HP, tata letak klasik di desktop */}
+      <div className="absolute top-3 md:top-4 inset-x-3 md:inset-x-4 z-20 flex items-start gap-2 pointer-events-none">
+        {isAdmin && (
+          <div className="pointer-events-auto flex-shrink-0 md:absolute md:top-0 md:left-0">
+            <button onClick={() => setShowUnroutedModal(true)}
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl md:rounded-2xl text-xs font-bold transition-all shadow-lg"
+              style={{ background: totalUnrouted > 0 ? 'rgba(239,68,68,0.18)' : 'var(--bg-glass)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: totalUnrouted > 0 ? '1px solid rgba(239,68,68,0.45)' : '1px solid var(--border-subtle)', color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-secondary)' }}
+              title="Lihat daftar SPPG dan Sekolah yang belum memiliki jalur distribusi">
+              <span className="relative flex h-2.5 w-2.5">
+                {totalUnrouted > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />}
+                <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${totalUnrouted > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
+              </span>
+              <span className="hidden sm:inline">Tanpa Rute</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
+                style={{ background: totalUnrouted > 0 ? 'rgba(239,68,68,0.25)' : 'var(--bg-elevated)', color: totalUnrouted > 0 ? '#ef4444' : 'var(--text-muted)' }}>
+                {totalUnrouted}
+              </span>
+            </button>
+          </div>
         )}
+        {/* Search bar */}
+        <div className="pointer-events-auto flex-1 min-w-0 md:flex-none md:w-[90%] md:max-w-lg md:mx-auto" ref={searchEl}>
+          <div className="relative">
+            <svg className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5" style={{ color: 'var(--text-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" value={query} onChange={e => handleQuery(e.target.value)}
+              onFocus={() => setShowSug(true)} onBlur={() => setTimeout(() => setShowSug(false), 150)}
+              placeholder="Cari SPPG, Sekolah, Buruan SAE…"
+              className="w-full pl-9 sm:pl-12 pr-8 sm:pr-10 py-2.5 md:py-3.5 text-xs sm:text-sm rounded-xl md:rounded-2xl focus:outline-none shadow-lg"
+              style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }} />
+            {query && <button onClick={() => { setQuery(''); setSuggest([]); }} className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-xs sm:text-sm font-bold" style={{ color: 'var(--text-muted)' }}>✕</button>}
+          </div>
+          {showSug && suggest.length > 0 && (
+            <ul className="mt-2 rounded-2xl overflow-hidden shadow-2xl max-h-[45vh] overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+              {suggest.map((r, i) => (
+                <li key={i}>
+                  <button onMouseDown={() => jumpTo(r.lat, r.lng, r.label)}
+                    className="w-full flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3 text-left transition-colors hover:bg-[var(--bg-elevated)]">
+                    <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-full flex-shrink-0 ${r.type === 'SPPG' ? 'bg-amber-500/20 text-amber-400' :
+                      r.type === 'Buruan SAE' ? 'bg-emerald-500/20 text-emerald-400' :
+                        r.type === 'Pasar' ? 'bg-orange-500/20 text-orange-400' :
+                          r.type === 'Koperasi' ? 'bg-red-500/20 text-red-400' : 'bg-blue-500/20 text-blue-400'}`}>{r.type}</span>
+                    <span className="text-xs sm:text-sm truncate" style={{ color: 'var(--text-primary)' }}>{r.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Tombol kanan mobile (Layer + Refresh) & desktop Refresh */}
+        <div className="pointer-events-auto flex items-center gap-1.5 flex-shrink-0 md:absolute md:top-0 md:right-0">
+          <button type="button" onClick={() => setShowLayerMenu(p => !p)} aria-expanded={showLayerMenu} aria-label="Filter Layer Peta"
+            className="md:hidden h-9 px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-lg transition-all"
+            style={{ background: showLayerMenu ? 'var(--color-brand-primary)' : 'var(--bg-glass)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)', color: showLayerMenu ? '#FFFFFF' : 'var(--text-primary)' }}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6l9-4 9 4-9 4-9-4zm0 6l9 4 9-4m-18 6l9 4 9-4" />
+            </svg>
+            <span>Layer</span>
+          </button>
+          <button onClick={handleRefreshMap} aria-label="Refresh dan reset tampilan peta" title="Refresh & Reset Tampilan Peta"
+            className="w-9 h-9 rounded-xl flex items-center justify-center transition-[background,box-shadow] duration-200 ease-out"
+            style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)', borderTop: '1px solid rgba(255,255,255,0.22)', color: 'var(--text-secondary)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {/* Layer filters — ENHANCED with Buruan SAE & Pasar */}
-      <div className="absolute top-4 right-14 z-20">
-        <div className="rounded-2xl p-3 space-y-1.5 min-w-[150px]"
-          style={{ background: 'var(--bg-glass)', backdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)' }}>
-          <p className="text-[8px] font-black uppercase tracking-[0.25em] mb-2 px-1" style={{ color: 'var(--text-muted)' }}>Layer Peta</p>
+      {/* Layer filters — popover di HP saat toggle aktif, card tetap di desktop */}
+      <div className={`${showLayerMenu ? 'block' : 'hidden'} md:block absolute top-14 right-3 md:top-4 md:right-14 z-20`}>
+        <div className="rounded-2xl p-3 space-y-1.5 min-w-[165px] md:min-w-[150px] shadow-2xl md:shadow-none"
+          style={{ background: showLayerMenu ? 'var(--bg-surface)' : 'var(--bg-glass)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center justify-between px-1 mb-1.5">
+            <p className="text-[8px] font-black uppercase tracking-[0.25em]" style={{ color: 'var(--text-muted)' }}>Layer Peta</p>
+            <button
+              type="button"
+              onClick={() => setShowLayerMenu(false)}
+              className="md:hidden text-xs font-bold px-1"
+              style={{ color: 'var(--text-muted)' }}
+              aria-label="Tutup Layer"
+            >
+              ✕
+            </button>
+          </div>
           {LAYER_ITEMS.map(({ key, label, dot, emoji }) => (
             <button key={key} onClick={() => toggleFilter(key)}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] md:text-[10px] font-bold transition-all"
               style={{
                 background: filters[key] ? 'var(--bg-elevated)' : 'transparent',
                 border: `1px solid ${filters[key] ? dot + '60' : 'transparent'}`,
                 color: filters[key] ? 'var(--text-primary)' : 'var(--text-muted)',
               }}>
               <span className="flex items-center gap-1.5">
-                <span>{emoji}</span>
+                {emoji && <span>{emoji}</span>}
                 {label}
               </span>
               <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: filters[key] ? dot : 'var(--border-subtle)' }} />
@@ -1259,53 +1294,39 @@ export default function MapSection({ isAdmin = false }) {
         </div>
       </div>
 
-      {/* Refresh Map button — menggantikan fullscreen buggy (blank putih).
-           Apple §7: spatial consistency — tetap di top-right, origin sama.
-           Apple §1: respond segera pada click (flyTo immediate feedback).
-           Apple §12: glass material dengan bright top-edge. */}
-      <button
-        onClick={handleRefreshMap}
-        className="absolute top-4 right-4 z-20 w-9 h-9 rounded-xl flex items-center justify-center transition-[background,box-shadow] duration-200 ease-out"
-        style={{
-          background: 'var(--bg-glass)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
-          border: '1px solid var(--border-subtle)',
-          borderTop: '1px solid rgba(255,255,255,0.22)',
-          color: 'var(--text-secondary)',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-        }}
-        title="Refresh & Reset Tampilan Peta"
-        onMouseEnter={e => {
-          e.currentTarget.style.background = 'var(--bg-glass-hover)';
-          e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.12)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.background = 'var(--bg-glass)';
-          e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-        }}
-      >
-        {/* Refresh icon */}
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round"
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-      </button>
+      {/* Tombol mode gestur peta khusus HP agar scroll halaman tidak terjebak di peta */}
+      {!selectedId && (
+        <button
+          type="button"
+          onClick={() => setMapScrollLock(prev => !prev)}
+          className="md:hidden absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-lg transition-all"
+          style={{
+            background: mapScrollLock ? 'var(--bg-surface)' : 'var(--color-brand-primary)',
+            color: mapScrollLock ? 'var(--text-primary)' : '#FFFFFF',
+            border: '1px solid var(--border-subtle)',
+            backdropFilter: 'blur(12px)',
+          }}
+          title={mapScrollLock ? 'Ketuk untuk geser peta dengan 1 jari' : 'Ketuk untuk kunci peta agar scroll halaman lebih mudah'}
+        >
+          <span>{mapScrollLock ? '🔒' : '✋'}</span>
+          <span>{mapScrollLock ? '2 Jari Geser Peta' : '1 Jari Geser Peta'}</span>
+        </button>
+      )}
 
       {/**
        * [POIN 2] RESET VIEW BUTTON — Tombol "Reset Isolasi" yang muncul saat ada selection.
-       * Mengembalikan semua layer ke opacity normal dengan satu klik.
+       * Di HP diposisikan di bawah search bar agar tidak tertimpa bottom sheet FloatingInfoPanel.
        */}
       {selectedId && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3">
+        <div className="absolute top-[56px] md:top-auto md:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 max-w-[calc(100%-24px)]">
           {/* Distribusi badge */}
           {distributionLines && (
             <div
-              className="px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold"
+              className="px-3 md:px-4 py-1.5 md:py-2 rounded-full flex items-center gap-1.5 md:gap-2 text-[11px] md:text-xs font-bold whitespace-nowrap"
               style={{ background: 'rgba(52,211,153,0.18)', border: '1px solid rgba(52,211,153,0.45)', color: '#34D399', backdropFilter: 'blur(12px)' }}
             >
               <span className="w-2 h-2 rounded-full bg-[#34D399] flex-shrink-0" />
-              {distributionLines.features.length} jalur distribusi SPPG → Sekolah
+              {distributionLines.features.length} jalur SPPG → Sekolah
             </div>
           )}
 
@@ -1317,10 +1338,10 @@ export default function MapSection({ isAdmin = false }) {
               setRelatedIds(new Set());
               setDistributionLines(null);
             }}
-            className="px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold transition-all"
-            style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)', color: '#fff', backdropFilter: 'blur(12px)' }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.22)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
+            className="px-3 md:px-4 py-1.5 md:py-2 rounded-full flex items-center gap-1.5 md:gap-2 text-[11px] md:text-xs font-bold transition-all whitespace-nowrap"
+            style={{ background: 'rgba(15,23,42,0.75)', border: '1px solid rgba(255,255,255,0.25)', color: '#fff', backdropFilter: 'blur(12px)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(15,23,42,0.9)'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(15,23,42,0.75)'; }}
             title="Kembali ke tampilan normal peta"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
