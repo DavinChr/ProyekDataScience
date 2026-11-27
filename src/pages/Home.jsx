@@ -38,26 +38,24 @@ export default function Home() {
       <main id="main-content" tabIndex={-1} className="relative z-10" style={{ outline: 'none' }}>
 
         {/* Hero Banner */}
-        <section id="home" className="pt-28 pb-6">
+        <section id="home" className="pt-20 md:pt-28 pb-4 md:pb-6 scroll-mt-20">
           <Hero />
         </section>
 
         {/* Statistik KPI */}
-        <section aria-labelledby="stats-heading" className="py-6">
+        <section aria-labelledby="stats-heading" className="py-4 md:py-6">
           <Statistics />
         </section>
 
-        {/* Peta GIS — wrapper radius 40px, solid surface */}
+        {/* Peta GIS — wrapper radius responsif, tinggi adaptif di HP agar tidak terjebak scroll */}
         <section
           id="mapping"
           aria-label="Peta interaktif persebaran SPPG"
-          className="py-10 px-4 md:px-8 lg:px-12"
+          className="py-6 md:py-10 px-3 sm:px-4 md:px-8 lg:px-12 scroll-mt-20"
         >
           <div
-            className="w-full max-w-[1600px] mx-auto shadow-xl"
+            className="w-full max-w-[1600px] mx-auto shadow-xl h-[62dvh] min-h-[420px] max-h-[540px] md:h-[780px] lg:h-[860px] md:max-h-none rounded-2xl md:rounded-[28px]"
             style={{
-              height: '860px',
-              borderRadius: 'var(--radius-sm)',
               border: '1px solid var(--color-border-default)',
               background: 'var(--color-surface-muted)',
               overflow: 'hidden',
@@ -73,13 +71,13 @@ export default function Home() {
         <section
           id="layanan"
           aria-label="Sasaran dan Layanan Pangan Terintegrasi"
-          className="py-8 px-4 md:px-8 lg:px-12 relative z-10"
+          className="py-6 md:py-8 px-4 md:px-8 lg:px-12 relative z-10 scroll-mt-20"
         >
           <SasaranLayananSection />
         </section>
 
         {/* Footer & Kontak */}
-        <section id="contact">
+        <section id="contact" className="scroll-mt-20">
           <Footer onEasterEgg={() => setShowEasterEgg(true)} />
         </section>
       </main>

@@ -102,32 +102,32 @@ export default function Header() {
           }`}
         style={scrolled ? { borderColor: 'var(--color-border-default)' } : {}}
       >
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-4">
 
           {/* ── Brand Identity ──────────────────────────────────────── */}
           <div className="flex-shrink-0">
             <a
               href="#home"
               onClick={(e) => { e.preventDefault(); handleNavClick('home'); }}
-              className="flex items-center gap-3 group focus-visible:outline-none"
+              className="flex items-center gap-2.5 sm:gap-3 group focus-visible:outline-none"
               aria-label="SKB GEO MBG — Kembali ke beranda"
               style={{ '--tw-ring-color': 'transparent' }}
             >
               <img
                 src="/images/KotaBandung.png"
                 alt="Logo Kota Bandung"
-                className="w-11 h-11 object-contain transition-transform duration-300 group-hover:scale-105"
+                className="w-9 h-9 sm:w-11 sm:h-11 object-contain transition-transform duration-300 group-hover:scale-105"
                 width="44" height="44"
               />
               <div className="flex flex-col text-left leading-none">
                 <span
-                  className="text-[17px] font-bold tracking-tight transition-colors duration-300 group-hover:text-[var(--color-brand-accent)]"
+                  className="text-[15px] sm:text-[17px] font-bold tracking-tight transition-colors duration-300 group-hover:text-[var(--color-brand-accent)]"
                   style={{ color: 'var(--color-text-primary)' }}
                 >
                   SKB GEO MBG
                 </span>
                 <span
-                  className="text-[11px] font-semibold tracking-wider mt-0.5"
+                  className="text-[10px] sm:text-[11px] font-semibold tracking-wider mt-0.5"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
                   Kota Bandung
@@ -241,10 +241,8 @@ export default function Header() {
                   key={id}
                   href={`#${id}`}
                   onClick={(e) => { e.preventDefault(); handleNavClick(id); }}
-                  className="flex w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors duration-200"
+                  className="flex w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors duration-200 hover:bg-[var(--color-surface-muted)]"
                   style={{ color: 'var(--color-text-primary)' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-muted)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                 >
                   {label}
                 </a>

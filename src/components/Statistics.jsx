@@ -88,18 +88,17 @@ function AnimatedNumber({ target, isVisible }) {
 function CardSkeleton() {
   return (
     <div
-      className="flex flex-col items-center gap-4 p-8"
+      className="flex flex-col items-center gap-3 sm:gap-4 p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-[28px]"
       style={{
         background: 'var(--color-surface-strong)',
         border: '1px solid var(--color-border-default)',
-        borderRadius: 'var(--radius-sm)',
       }}
       aria-hidden="true"
     >
-      <div className="skeleton w-11 h-11 rounded-xl" />
-      <div className="skeleton h-10 w-20 rounded-lg" />
-      <div className="skeleton h-4 w-28 rounded" />
-      <div className="skeleton h-3 w-36 rounded" />
+      <div className="skeleton w-10 h-10 sm:w-11 sm:h-11 rounded-xl" />
+      <div className="skeleton h-8 sm:h-10 w-16 sm:w-20 rounded-lg" />
+      <div className="skeleton h-4 w-24 sm:w-28 rounded" />
+      <div className="skeleton h-3 w-28 sm:w-36 rounded" />
     </div>
   );
 }
@@ -113,11 +112,10 @@ function KPICard({ card, value, isVisible }) {
 
   return (
     <article
-      className="flex flex-col items-center text-center gap-3 p-8 transition-all relative z-10"
+      className="flex flex-col items-center text-center gap-2 sm:gap-3 p-4 sm:p-6 md:p-8 transition-all relative z-10 rounded-2xl md:rounded-[28px]"
       style={{
         background: 'var(--color-surface-strong)',
         border: `1px solid ${hovered ? 'var(--color-border-strong)' : 'var(--color-border-default)'}`,
-        borderRadius: 'var(--radius-sm)',
         transition: `border-color var(--motion-instant) var(--ease-out),
                      box-shadow var(--motion-instant) var(--ease-out),
                      transform var(--motion-instant) var(--ease-out)`,
@@ -131,21 +129,21 @@ function KPICard({ card, value, isVisible }) {
     >
       {/* Icon container */}
       <div
-        className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+        className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0"
         style={{
           background: `color-mix(in srgb, var(${card.accentVar}) 12%, transparent)`,
           color: `var(${card.accentVar})`,
         }}
         aria-hidden="true"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+        <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
           {ICON_PATHS[card.icon]}
         </svg>
       </div>
 
       {/* Metric value */}
       <p
-        className="text-display font-bold tabular-nums"
+        className="text-2xl sm:text-3xl md:text-4xl font-bold tabular-nums tracking-tight"
         style={{ color: 'var(--color-text-primary)' }}
         aria-label={`${card.label}: ${typeof value === 'number' ? value.toLocaleString('id-ID') : value}`}
       >
@@ -154,7 +152,7 @@ function KPICard({ card, value, isVisible }) {
 
       {/* Label */}
       <p
-        className="text-caption font-semibold"
+        className="text-xs sm:text-sm font-semibold leading-snug"
         style={{ color: 'var(--color-text-primary)' }}
       >
         {card.label}
@@ -163,7 +161,7 @@ function KPICard({ card, value, isVisible }) {
       {/* Description */}
       {card.desc && (
         <p
-          className="text-xs leading-relaxed max-w-[200px]"
+          className="text-[11px] sm:text-xs leading-relaxed max-w-[200px]"
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {card.desc}
@@ -191,19 +189,19 @@ export default function Statistics() {
     <section
       id="statistics"
       ref={sectionRef}
-      className="max-w-7xl mx-auto px-6 py-16"
+      className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-16 scroll-mt-20"
       aria-labelledby="stats-heading"
     >
       {/* Section header — no eyebrow, direct heading */}
       <h2
         id="stats-heading"
-        className="text-section font-bold text-center mb-10"
+        className="text-section font-bold text-center mb-6 md:mb-10"
         style={{ color: 'var(--color-text-primary)' }}
       >
         Statistik Program MBG
       </h2>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-5 items-stretch">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5 items-stretch">
         {PUBLIC_CARDS.map((card) => (
           <KPICard
             key={card.key}
