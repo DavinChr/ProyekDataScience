@@ -127,10 +127,14 @@ function httpError(res, body) {
 export async function apiFetch(path, options = {}) {
   const { headers: extraHeaders, body, ...rest } = options;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const requestedMethod = String(rest.method || 'GET').toUpperCase();
+  const shouldOverride = requestedMethod === 'PUT' || requestedMethod === 'DELETE';
+  const effectiveMethod = shouldOverride ? 'POST' : requestedMethod;
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     'bypass-tunnel-reminder': 'true',
     'ngrok-skip-browser-warning': 'true',
+    ...(shouldOverride ? { 'X-HTTP-Method-Override': requestedMethod } : {}),
     ...getUserHeaders(),
     ...extraHeaders,
   };
@@ -139,6 +143,7 @@ export async function apiFetch(path, options = {}) {
     credentials: 'include',
     body,
     ...rest,
+    method: effectiveMethod,
     headers,
   });
 
@@ -147,7 +152,9 @@ export async function apiFetch(path, options = {}) {
       const newToken = await performSilentRefresh();
       res = await fetch(`${API_BASE}${path}`, {
         credentials: 'include',
+        body,
         ...rest,
+        method: effectiveMethod,
         headers: { ...headers, Authorization: `Bearer ${newToken}` },
       });
     } catch (refreshErr) {

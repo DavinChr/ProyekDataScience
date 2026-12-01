@@ -42,7 +42,7 @@ services:
 
   # 2. REST API Backend (Express.js / Node 22 Alpine - Non-root)
   backend:
-    image: davinchr/proyekdatascience-backend:latest
+    image: ghcr.io/davinchr/mbg-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -94,7 +94,7 @@ services:
 
   # 3. Frontend Web Dashboard (React 19 + Nginx Alpine - Non-root)
   frontend:
-    image: davinchr/proyekdatascience-frontend:latest
+    image: ghcr.io/davinchr/mbg-frontend:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -203,7 +203,7 @@ services:
 
   # 6. Modul Riset Optimasi Logistik (Python Streamlit - CVRPTW & CPMP)
   logistik_engine:
-    image: davinchr/proyekdatascience-logistik:latest
+    image: ghcr.io/davinchr/mbg-logistik:latest
     build:
       context: .
       dockerfile: Azriel/Dockerfile

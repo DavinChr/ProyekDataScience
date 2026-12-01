@@ -851,8 +851,12 @@ export function DataWarehouseProvider({ children }) {
     a.click(); URL.revokeObjectURL(url);
   }, [relationsData]);
 
+  // Halaman login (/dapur-admin) tidak membutuhkan data peta/warehouse saat boot,
+  // sehingga tidak boleh ikut terblokir oleh loading atau kegagalan fetch data awal.
+  const isLoginRoute = typeof window !== 'undefined' && window.location.pathname.includes('dapur-admin');
+
   // Hanya tampilkan full-screen loading saat pertama kali aplikasi dibuka & belum ada data sama sekali
-  if (initialLoading) {
+  if (initialLoading && !isLoginRoute) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: '#071E49', color: 'white' }}>
         <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-6"></div>
@@ -863,7 +867,7 @@ export function DataWarehouseProvider({ children }) {
   }
 
   // Hanya blokir layar jika terjadi kegagalan fatal pada boot pertama
-  if (dbError && isFirstLoadRef.current) {
+  if (dbError && isFirstLoadRef.current && !isLoginRoute) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ background: '#071E49', color: 'white' }}>
         <div className="mb-6">

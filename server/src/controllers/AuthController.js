@@ -3,6 +3,7 @@
 const { handle } = require('../middleware/errorHandler');
 const { validateLoginInput } = require('../validators/auth.validator');
 const AuthService = require('../services/AuthService');
+const { getRefreshCookieOptions } = require('../utils/cookieHelper');
 
 // Proses login: validasi kredensial, buat JWT access token, dan kirim refresh token via HttpOnly Cookie
 const login = handle(async (req, res) => {
@@ -28,14 +29,7 @@ const login = handle(async (req, res) => {
 
 
   // Simpan refresh token di HttpOnly Cookie agar aman dari pencurian via serangan XSS
-  const isProduction = process.env.NODE_ENV === 'production';
-  res.cookie('refreshToken', result.refreshToken, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // Berlaku 7 hari
-    path: '/'
-  });
+  res.cookie('refreshToken', result.refreshToken, getRefreshCookieOptions(req));
 
   res.json({
     accessToken: result.accessToken,
@@ -63,14 +57,7 @@ const refresh = handle(async (req, res) => {
 
   // Rotasi cookie refresh token baru
   if (result.refreshToken) {
-    const isProduction = process.env.NODE_ENV === 'production';
-    res.cookie('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/'
-    });
+    res.cookie('refreshToken', result.refreshToken, getRefreshCookieOptions(req));
   }
 
   res.json({ accessToken: result.accessToken, user: result.user });
@@ -96,13 +83,7 @@ const logout = handle(async (req, res) => {
     }
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    path: '/'
-  });
+  res.clearCookie('refreshToken', getRefreshCookieOptions(req, { withMaxAge: false }));
   res.json({ success: true, message: 'Berhasil logout' });
 });
 

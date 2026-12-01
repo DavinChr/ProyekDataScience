@@ -3,17 +3,11 @@
 
 const { handle } = require('../middleware/errorHandler');
 const MfaService = require('../services/MfaService');
+const { getRefreshCookieOptions } = require('../utils/cookieHelper');
 
 // Helper untuk menyetel cookie refreshToken secara aman (HttpOnly)
-function setRefreshCookie(res, refreshToken) {
-  const isProduction = process.env.NODE_ENV === 'production';
-  res.cookie('refreshToken', refreshToken, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/',
-  });
+function setRefreshCookie(req, res, refreshToken) {
+  res.cookie('refreshToken', refreshToken, getRefreshCookieOptions(req));
 }
 
 // Inisiasi setup MFA: hasilkan secret dan QR code
@@ -43,7 +37,7 @@ const verify = handle(async (req, res) => {
   const result = await MfaService.verifyMfaChallenge(mfaSessionToken, token);
   if (result.error) return res.status(result.status || 400).json({ error: result.error });
 
-  setRefreshCookie(res, result.refreshToken);
+  setRefreshCookie(req, res, result.refreshToken);
   res.json({
     accessToken: result.accessToken,
     user: result.user,
@@ -60,7 +54,7 @@ const recover = handle(async (req, res) => {
   const result = await MfaService.recoverMfaChallenge(mfaSessionToken, recoveryCode);
   if (result.error) return res.status(result.status || 400).json({ error: result.error });
 
-  setRefreshCookie(res, result.refreshToken);
+  setRefreshCookie(req, res, result.refreshToken);
   res.json({
     accessToken: result.accessToken,
     user: result.user,

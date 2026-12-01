@@ -45,12 +45,13 @@ const corsOptions = {
   // Metode HTTP yang diizinkan
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
 
-  // Header request yang diizinkan, termasuk header bypass tunnel (ngrok / localtunnel)
+  // Header request yang diizinkan, termasuk header bypass tunnel (ngrok / localtunnel) & method override
   allowedHeaders: [
     'Content-Type',
     'Authorization',
     'X-Request-ID',
     'X-API-Key',
+    'X-HTTP-Method-Override',
     'bypass-tunnel-reminder',
     'ngrok-skip-browser-warning'
   ]

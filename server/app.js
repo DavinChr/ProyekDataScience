@@ -152,6 +152,17 @@ app.get('/api/metrics', requireAdminOnly, requirePasswordSetup, (req, res) => {
   });
 });
 
+// Izinkan POST + header X-HTTP-Method-Override agar mutasi PUT/DELETE/PATCH tetap berjalan di balik firewall/WAF ketat
+app.use('/api', (req, res, next) => {
+  if (req.method === 'POST') {
+    const override = String(req.headers['x-http-method-override'] || '').toUpperCase();
+    if (override === 'PUT' || override === 'DELETE' || override === 'PATCH') {
+      req.method = override;
+    }
+  }
+  next();
+});
+
 // Registrasi seluruh rute fungsional domain aplikasi di bawah prefix /api
 app.use('/api', routes);
 
