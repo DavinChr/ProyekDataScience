@@ -279,36 +279,36 @@ export default function ApiDocumentationPage() {
                   {spec.info.description}
                 </div>
               )}
+            </div>
 
-              <div className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center gap-3" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
-                <div className="shrink-0">
-                  <span className="text-xs font-bold block" style={{ color: 'var(--text-primary)' }}>Authorize Sandbox (X-API-Key)</span>
-                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Opsional untuk uji langsung endpoint di bawah</span>
-                </div>
-                <div className="flex-1 flex items-center gap-2">
-                  <input
-                    type={showApiKey ? 'text' : 'password'}
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="mbg_xxxxxxxxxxxxxxxxxxxxxxxx..."
-                    autoComplete="off"
-                    className="flex-1 px-3 py-2 rounded-xl text-xs font-mono outline-none border"
-                    style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowApiKey((v) => !v)}
-                    className="px-3 py-2 rounded-xl text-xs font-semibold"
-                    style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
-                  >
-                    {showApiKey ? 'Sembunyikan' : 'Tampilkan'}
+            <div className="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4" style={{ border: '1px solid var(--border-subtle)' }}>
+              <div className="shrink-0">
+                <span className="text-xs font-bold block" style={{ color: 'var(--text-primary)' }}>Authorize Sandbox (X-API-Key)</span>
+                <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Opsional untuk uji langsung endpoint di bawah</span>
+              </div>
+              <div className="flex-1 flex items-center gap-2">
+                <input
+                  type={showApiKey ? 'text' : 'password'}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="mbg_xxxxxxxxxxxxxxxxxxxxxxxx..."
+                  autoComplete="off"
+                  className="flex-1 px-3 py-2 rounded-xl text-xs font-mono outline-none border"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey((v) => !v)}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold"
+                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  {showApiKey ? 'Sembunyikan' : 'Tampilkan'}
+                </button>
+                {apiKey && (
+                  <button type="button" onClick={() => setApiKey('')} className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10">
+                    Hapus
                   </button>
-                  {apiKey && (
-                    <button type="button" onClick={() => setApiKey('')} className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10">
-                      Hapus
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </div>
 
