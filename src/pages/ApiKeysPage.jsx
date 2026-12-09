@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/apiClient';
 
@@ -458,8 +459,8 @@ export default function ApiKeysPage() {
       </div>
 
       {/* MODAL 1: Create New Key */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {showCreateModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -520,12 +521,13 @@ export default function ApiKeysPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL 2: Revoke Confirmation */}
-      {revokeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {revokeTarget && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -555,12 +557,13 @@ export default function ApiKeysPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL 3: Regenerate Confirmation */}
-      {regenerateTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {regenerateTarget && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -589,7 +592,8 @@ export default function ApiKeysPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
