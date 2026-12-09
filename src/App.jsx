@@ -9,6 +9,7 @@ import { useDataWarehouse } from "./context/DataWarehouse";
 
 // Lazy loading halaman-halaman sekunder agar bundle awal lebih ringan
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const ApiDocumentationPage = lazy(() => import("./pages/ApiDocumentationPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -45,6 +46,16 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Halaman Dokumentasi OpenAPI (Terproteksi RBAC: hanya Admin & Super Admin) */}
+              <Route
+                path="/API-documentation"
+                element={
+                  <ProtectedRoute allowedRoles={['Admin', 'Super Admin']}>
+                    <ApiDocumentationPage />
                   </ProtectedRoute>
                 }
               />

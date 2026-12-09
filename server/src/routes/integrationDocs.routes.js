@@ -1,20 +1,22 @@
 // Rute dokumentasi Swagger UI dan spesifikasi OpenAPI
-// Terbuka untuk umum (tidak memerlukan X-API-Key) namun dilindungi docsLimiter secara terisolasi
+// Terproteksi RBAC: hanya dapat diakses oleh Admin dan Super Admin terotentikasi
 
 const express = require('express');
 const router = express.Router();
 const swaggerUiDist = require('swagger-ui-dist');
 const openApiSpec = require('../config/openapi');
 const { docsLimiter } = require('../config/rateLimit');
+const { requireAdminOnly, requirePasswordSetup } = require('../middleware/authenticate');
 
-// Terapkan rate limiter KHUSUS untuk endpoint dokumentasi (/openapi.json, /docs, dan static assets)
-// Memastikan endpoint data (/sppg, /sekolah, dll) TIDAK terpengaruh kuota docsLimiter
-router.use(['/docs', '/openapi.json'], docsLimiter);
+// Terapkan rate limiter dan proteksi RBAC KHUSUS pada endpoint dokumentasi
+// Memastikan endpoint data (/sppg, /sekolah, dll) tetap menggunakan autentikasi X-API-Key secara terpisah
+const docsGuard = [docsLimiter, requireAdminOnly, requirePasswordSetup];
+router.use(['/docs', '/openapi.json', '/swagger-initializer.js'], ...docsGuard);
 
-// Endpoint spesifikasi OpenAPI format JSON (dilengkapi caching 5 menit)
+// Endpoint spesifikasi OpenAPI format JSON (hanya Admin / Super Admin, tanpa cache publik)
 router.get('/openapi.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'private, no-store');
   res.json(openApiSpec);
 });
 
@@ -49,7 +51,7 @@ const swaggerHtml = `<!DOCTYPE html>
 // Sajikan script inisialisasi Swagger UI secara eksternal (menghindari pelanggaran inline script CSP)
 router.get(['/docs/swagger-initializer.js', '/swagger-initializer.js'], (req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'private, no-store');
   res.send(`window.onload = function() {
   window.ui = SwaggerUIBundle({
     url: '/api/v1/integration/openapi.json',
@@ -67,15 +69,15 @@ router.get(['/docs/swagger-initializer.js', '/swagger-initializer.js'], (req, re
 };`);
 });
 
-// Redirect root integration path ke /docs
-router.get('/', (req, res) => {
+// Redirect root integration path ke /docs (tetap terproteksi RBAC)
+router.get('/', ...docsGuard, (req, res) => {
   res.redirect(302, `${req.baseUrl}/docs`);
 });
 
 // Sajikan HTML dokumentasi di /docs
 router.get(['/docs', '/docs/', '/docs/index.html'], (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' *; font-src 'self' https://fonts.gstatic.com;"
@@ -83,7 +85,7 @@ router.get(['/docs', '/docs/', '/docs/index.html'], (req, res) => {
   res.send(swaggerHtml);
 });
 
-// Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist dengan caching 1 jam
+// Sajikan aset statis Swagger UI (css, js, icons) dari paket swagger-ui-dist (terproteksi RBAC)
 router.use('/docs', express.static(swaggerUiDist.getAbsoluteFSPath(), {
   index: false,
   maxAge: '1h',

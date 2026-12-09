@@ -5,6 +5,7 @@ const http = require('http');
 const app = require('../../app');
 const pool = require('../../src/database/connection');
 const ApiKeyService = require('../../src/services/ApiKeyService');
+const { signAccessToken } = require('../../src/lib/crypto/jwt');
 
 let passed = 0;
 let failed = 0;
@@ -62,6 +63,8 @@ async function main() {
   let validKey = null;
   let revokedKey = null;
   let testUserId = null;
+  let adminToken = null;
+  let nonAdminToken = null;
 
   try {
     // 1. Setup port dan server
@@ -71,14 +74,25 @@ async function main() {
     baseUrl = `http://127.0.0.1:${port}`;
     console.log(`[Setup] Ephemeral test server aktif di ${baseUrl}`);
 
-    // 2. Siapkan test keys
+    // 2. Siapkan test keys & JWT admin/non-admin
     const userRes = await pool.query(
-      `SELECT u.id_user FROM users u
+      `SELECT u.id_user, r.nama AS role FROM users u
        JOIN roles r ON u.id_role = r.id_role
-       WHERE r.nama IN ('Admin', 'Super Admin') AND u.isactive = TRUE
+       WHERE r.nama IN ('Admin', 'Super Admin') AND u.isactive = TRUE AND COALESCE(u.is_first_login, FALSE) = FALSE
        LIMIT 1`
     );
     testUserId = userRes.rows[0].id_user;
+    adminToken = signAccessToken({ id: testUserId, role: userRes.rows[0].role }).token;
+
+    const nonAdminRes = await pool.query(
+      `SELECT u.id_user, r.nama AS role FROM users u
+       JOIN roles r ON u.id_role = r.id_role
+       WHERE r.nama NOT IN ('Admin', 'Super Admin') AND u.isactive = TRUE
+       LIMIT 1`
+    );
+    if (nonAdminRes.rows[0]) {
+      nonAdminToken = signAccessToken({ id: nonAdminRes.rows[0].id_user, role: nonAdminRes.rows[0].role }).token;
+    }
 
     validKey = await ApiKeyService.createKey(testUserId, 'HTTP Test Active Key');
     revokedKey = await ApiKeyService.createKey(testUserId, 'HTTP Test Revoked Key');
@@ -170,12 +184,26 @@ async function main() {
       }
     }
 
-    // ── Suite 3: Endpoint Dokumentasi Publik ────────────────────────────────
-    console.log('\n[Suite 3] Dokumentasi OpenAPI & Swagger UI (Publik)');
+    // ── Suite 3: Endpoint Dokumentasi Terproteksi RBAC ──────────────────────
+    console.log('\n[Suite 3] Dokumentasi OpenAPI & Swagger UI (RBAC: Admin & Super Admin)');
     {
-      // 3.1 openapi.json
-      const resSpec = await makeRequest(baseUrl, '/api/v1/integration/openapi.json');
-      assert(resSpec.status === 200, 'GET /api/v1/integration/openapi.json dapat diakses publik tanpa key');
+      const adminAuth = { Authorization: `Bearer ${adminToken}` };
+
+      // 3.0 Akses publik & non-admin ditolak
+      const resPublicSpec = await makeRequest(baseUrl, '/api/v1/integration/openapi.json');
+      assert(resPublicSpec.status === 401, 'GET /api/v1/integration/openapi.json tanpa JWT ditolak 401');
+
+      const resPublicDocs = await makeRequest(baseUrl, '/api/v1/integration/docs/');
+      assert(resPublicDocs.status === 401, 'GET /api/v1/integration/docs/ tanpa JWT ditolak 401');
+
+      if (nonAdminToken) {
+        const resNonAdminSpec = await makeRequest(baseUrl, '/api/v1/integration/openapi.json', { headers: { Authorization: `Bearer ${nonAdminToken}` } });
+        assert(resNonAdminSpec.status === 403, 'GET /api/v1/integration/openapi.json role non-admin ditolak 403');
+      }
+
+      // 3.1 openapi.json oleh Admin / Super Admin
+      const resSpec = await makeRequest(baseUrl, '/api/v1/integration/openapi.json', { headers: adminAuth });
+      assert(resSpec.status === 200, 'GET /api/v1/integration/openapi.json oleh Admin mengembalikan 200');
       assert(resSpec.body?.openapi === '3.0.3', 'Spesifikasi mengacu pada OpenAPI 3.0.3');
       assert(Boolean(resSpec.body?.paths?.['/sppg']), 'Path /sppg terdefinisi di spesifikasi');
       assert(Boolean(resSpec.body?.paths?.['/sekolah']), 'Path /sekolah terdefinisi di spesifikasi');
@@ -183,24 +211,24 @@ async function main() {
       assert(Boolean(resSpec.body?.paths?.['/pasar']), 'Path /pasar terdefinisi di spesifikasi');
       assert(Boolean(resSpec.body?.paths?.['/buruan-sae']), 'Path /buruan-sae terdefinisi di spesifikasi');
       assert(
-        Boolean(resSpec.headers['cache-control']?.includes('max-age=300')),
-        'Header Cache-Control terpasang pada /openapi.json (max-age=300)'
+        resSpec.headers['cache-control'] === 'private, no-store',
+        'Header Cache-Control terpasang pada /openapi.json (private, no-store)'
       );
 
-      // 3.2 Swagger UI HTML
-      const resDocs = await makeRequest(baseUrl, '/api/v1/integration/docs/');
-      assert(resDocs.status === 200, 'GET /api/v1/integration/docs/ mengembalikan status 200');
+      // 3.2 Swagger UI HTML oleh Admin / Super Admin
+      const resDocs = await makeRequest(baseUrl, '/api/v1/integration/docs/', { headers: adminAuth });
+      assert(resDocs.status === 200, 'GET /api/v1/integration/docs/ oleh Admin mengembalikan status 200');
       assert(typeof resDocs.body === 'string' && resDocs.body.includes('swagger-ui'), 'Halaman memuat elemen Swagger UI');
       assert(
-        Boolean(resDocs.headers['cache-control']?.includes('max-age=300')),
-        'Header Cache-Control terpasang pada /docs/ (max-age=300)'
+        resDocs.headers['cache-control'] === 'private, no-store',
+        'Header Cache-Control terpasang pada /docs/ (private, no-store)'
       );
 
       // 3.3 Rate Limiting Dokumentasi (Max 30 req/menit)
       console.log('    Menguji batas laju (rate limit) dokumentasi (30 req)...');
       let rateLimitHit = false;
       for (let i = 0; i < 35; i++) {
-        const checkLimit = await makeRequest(baseUrl, '/api/v1/integration/openapi.json');
+        const checkLimit = await makeRequest(baseUrl, '/api/v1/integration/openapi.json', { headers: adminAuth });
         if (checkLimit.status === 429) {
           rateLimitHit = true;
           assert(
