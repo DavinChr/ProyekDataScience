@@ -154,7 +154,7 @@ export default function Footer({ onEasterEgg }) {
               className="text-xs font-medium"
               style={{ color: 'var(--color-text-muted)' }}
             >
-              v3.4.0 &mdash; MBG Kota Bandung
+              v3.4.1 &mdash; MBG Kota Bandung
             </p>
           </div>
 
