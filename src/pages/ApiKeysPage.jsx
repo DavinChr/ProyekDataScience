@@ -58,6 +58,36 @@ const BookOpenIcon = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
+function copyText(text) {
+  if (navigator?.clipboard?.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => {});
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch { /* clipboard unavailable */ }
+}
+
+function ModalShell({ maxWidth = 'max-w-sm', children }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+      <div
+        className={`rounded-2xl w-full ${maxWidth} p-6 space-y-4 shadow-2xl modal-enter`}
+        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function ApiKeysPage() {
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +105,7 @@ export default function ApiKeysPage() {
 
   const copyEndpointUrl = (path) => {
     const fullUrl = `${window.location.origin}${path}`;
-    navigator.clipboard.writeText(fullUrl);
+    copyText(fullUrl);
     setCopiedEndpoint(path);
     setTimeout(() => setCopiedEndpoint(null), 2000);
   };
@@ -111,23 +141,10 @@ export default function ApiKeysPage() {
     e.preventDefault();
     setCreating(true);
     try {
-      let res;
-      try {
-        res = await apiFetch('/api-keys/generate', {
-          method: 'POST',
-          body: JSON.stringify({ name: newKeyName.trim() || undefined }),
-        });
-      } catch (firstErr) {
-        // Fallback jika backend mengekspos endpoint root POST /api-keys
-        if (firstErr.status === 404) {
-          res = await apiFetch('/api-keys', {
-            method: 'POST',
-            body: JSON.stringify({ name: newKeyName.trim() || undefined }),
-          });
-        } else {
-          throw firstErr;
-        }
-      }
+      const res = await apiFetch('/api-keys/generate', {
+        method: 'POST',
+        body: JSON.stringify({ name: newKeyName.trim() || undefined }),
+      });
       setShowCreateModal(false);
       setNewKeyName('');
       setNewlyCreatedKey(res.data);
@@ -171,7 +188,7 @@ export default function ApiKeysPage() {
   };
 
   const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     setCopiedKey(true);
     setTimeout(() => setCopiedKey(false), 2500);
   };
@@ -459,12 +476,8 @@ export default function ApiKeysPage() {
       </div>
 
       {/* MODAL 1: Create New Key */}
-      {showCreateModal && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-          <div
-            className="rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl modal-enter"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
-          >
+      {showCreateModal && (
+        <ModalShell maxWidth="max-w-md">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
                 Buat API Key Baru
@@ -520,18 +533,12 @@ export default function ApiKeysPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>,
-        document.body
+        </ModalShell>
       )}
 
       {/* MODAL 2: Revoke Confirmation */}
-      {revokeTarget && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-          <div
-            className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
-          >
+      {revokeTarget && (
+        <ModalShell>
             <h3 className="text-base font-bold text-rose-500">Cabut API Key?</h3>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               Apakah Anda yakin ingin mencabut API Key <strong>{revokeTarget.name || revokeTarget.key_prefix}</strong>?
@@ -556,18 +563,12 @@ export default function ApiKeysPage() {
                 {revoking ? 'Mencabut...' : 'Ya, Cabut Key'}
               </button>
             </div>
-          </div>
-        </div>,
-        document.body
+        </ModalShell>
       )}
 
       {/* MODAL 3: Regenerate Confirmation */}
-      {regenerateTarget && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-          <div
-            className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
-          >
+      {regenerateTarget && (
+        <ModalShell>
             <h3 className="text-base font-bold text-amber-500">Regenerasi API Key?</h3>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               Kunci lama <strong>{regenerateTarget.name || regenerateTarget.key_prefix}</strong> akan langsung dinonaktifkan dan digantikan dengan kunci baru.
@@ -591,9 +592,7 @@ export default function ApiKeysPage() {
                 {regenerating ? 'Memproses...' : 'Ya, Regenerasi'}
               </button>
             </div>
-          </div>
-        </div>,
-        document.body
+        </ModalShell>
       )}
     </div>
   );
