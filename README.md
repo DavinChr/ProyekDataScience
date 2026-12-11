@@ -127,4 +127,4 @@ npm run build
 
 ---
 
-Hak Cipta © 2026 Tim Data Science MBG Kota Bandung · Dikembangkan untuk mendukung Program Makan Bergizi Gratis (MBG) Pemerintah Kota Bandung.
+Hak Cipta © 2026 Tim Proyek Data Science UNPAR - MBG Kota Bandung · Dikembangkan untuk mendukung Program Makan Bergizi Gratis (MBG) Pemerintah Kota Bandung.
