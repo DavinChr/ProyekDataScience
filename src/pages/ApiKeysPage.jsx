@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiFetch, API_BASE } from '../api/apiClient';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
+import { apiFetch } from '../api/apiClient';
 
 // SVG Icons
 const KeyIcon = ({ className = 'w-5 h-5' }) => (
@@ -194,19 +196,17 @@ export default function ApiKeysPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={`${API_BASE}/v1/integration/docs`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/API-documentation"
               className="px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-              title="Buka Portal Dokumentasi API & Sandbox (OpenAPI 3.0)"
+              title="Buka Portal Dokumentasi API & Sandbox (OpenAPI 3.0 — Admin & Super Admin)"
             >
               <BookOpenIcon className="w-4 h-4 text-blue-500" />
               <span>Dokumentasi API</span>
               <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500">v1.0</span>
               <ExternalLinkIcon className="w-3.5 h-3.5 opacity-60" />
-            </a>
+            </Link>
 
             <button
               onClick={() => setShowCreateModal(true)}
@@ -459,8 +459,8 @@ export default function ApiKeysPage() {
       </div>
 
       {/* MODAL 1: Create New Key */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {showCreateModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -521,12 +521,13 @@ export default function ApiKeysPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL 2: Revoke Confirmation */}
-      {revokeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {revokeTarget && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -556,12 +557,13 @@ export default function ApiKeysPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL 3: Regenerate Confirmation */}
-      {regenerateTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+      {regenerateTarget && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           <div
             className="rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl modal-enter"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -590,7 +592,8 @@ export default function ApiKeysPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
