@@ -11,7 +11,7 @@ export default defineConfig({
     }
   },
   define: {
-    global: 'window',
+    global: 'globalThis',
   },
   // SEO / Core Web Vitals: chunk splitting untuk loading lebih cepat
   build: {
@@ -65,4 +65,4 @@ export default defineConfig({
       }
     }
   }
-})
+})

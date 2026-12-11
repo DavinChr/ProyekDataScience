@@ -94,7 +94,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
         ref={panelRef}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className={`panel-enter floating-panel absolute z-30 flex flex-col left-3 right-3 bottom-3 max-h-[60%] rounded-2xl md:left-4 md:right-auto md:bottom-auto md:w-[320px] md:rounded-[24px] ${
+        className={`panel-enter floating-panel safe-pb absolute z-30 flex flex-col left-3 right-3 bottom-3 max-h-[65%] rounded-2xl md:left-4 md:right-auto md:bottom-auto md:w-[320px] md:rounded-[24px] ${
           isAdmin ? 'md:top-16 md:max-h-[calc(100%-80px)]' : 'md:top-4 md:max-h-[calc(100%-32px)]'
         }`}
         style={{
@@ -105,7 +105,9 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
         }}
       >
         {/* Compact header strip */}
-        <div className="relative flex-shrink-0 px-4 pt-4 pb-3 border-b" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+        <div className="relative flex-shrink-0 px-4 pt-2.5 md:pt-4 pb-3 border-b" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+          {/* Mobile sheet indicator pill */}
+          <div className="md:hidden w-9 h-1 rounded-full mx-auto mb-2.5 opacity-40" style={{ background: 'var(--text-muted)' }} aria-hidden="true" />
           {/* Category badge */}
           <div className="flex items-center justify-between mb-2">
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${catStyle.bg} ${catStyle.text}`}>
@@ -114,8 +116,10 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
             </span>
             {/* Close button */}
             <button
+              type="button"
               onClick={() => { clearSelected(); onDismiss?.(); }}
-              className="w-7 h-7 rounded-full flex items-center justify-center transition-all"
+              aria-label="Tutup panel detail"
+              className="w-10 h-10 md:w-7 md:h-7 rounded-full flex items-center justify-center active:scale-95 transition-transform"
               style={{ background: 'rgba(0,0,0,0.12)', color: 'var(--text-primary)' }}
             >
               {icons.close}

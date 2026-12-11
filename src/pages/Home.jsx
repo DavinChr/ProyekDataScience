@@ -27,7 +27,7 @@ export default function Home() {
   });
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden" style={{ color: 'var(--color-text-primary)' }}>
+    <div className="min-h-dvh md:min-h-screen relative overflow-x-hidden" style={{ color: 'var(--color-text-primary)' }}>
       {/* Ornamen Batik Latar Belakang (Transparansi Rendah & Responsif) */}
       <BatikBackground />
 

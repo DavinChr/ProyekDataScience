@@ -3159,7 +3159,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
+    <div className="h-dvh md:h-screen w-full flex flex-col overflow-hidden" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <header className="h-14 sm:h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 border-b flex-shrink-0"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -3167,7 +3167,7 @@ export default function AdminDashboard() {
             type="button"
             onClick={() => setMobileSidebarOpen(p => !p)}
             aria-label={mobileSidebarOpen ? 'Tutup menu sidebar' : 'Buka menu sidebar'}
-            className="md:hidden w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 border"
+            className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border active:scale-95 transition-transform"
             style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3187,15 +3187,16 @@ export default function AdminDashboard() {
               {user.username}
             </span>
           )}
-          <Link to="/" className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-4 py-1.5 rounded-full border transition-all whitespace-nowrap"
+          <Link to="/" className="text-xs font-semibold px-3 sm:px-4 min-h-[40px] sm:min-h-0 py-2 sm:py-1.5 inline-flex items-center rounded-full border active:scale-95 transition-all whitespace-nowrap"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--accent-blue)'; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>
             ← Beranda
           </Link>
           <button onClick={handleLogout}
-            className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-4 py-1.5 rounded-full border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            aria-label="Logout"
+            className="text-xs font-semibold px-3 sm:px-4 min-h-[40px] sm:min-h-0 py-2 sm:py-1.5 rounded-full border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white active:scale-95 transition-all flex items-center justify-center gap-1.5">
+            <svg className="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
@@ -3214,11 +3215,11 @@ export default function AdminDashboard() {
         )}
 
         <aside
-          className={`${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 fixed md:static top-14 bottom-0 left-0 z-40 w-60 md:w-56 lg:w-64 flex flex-col py-5 md:py-6 px-4 gap-1.5 flex-shrink-0 border-r transition-transform duration-200 overflow-y-auto`}
+          className={`${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 fixed md:static top-14 bottom-0 left-0 z-40 w-64 md:w-56 lg:w-64 flex flex-col py-5 md:py-6 px-4 gap-1.5 flex-shrink-0 border-r transition-transform duration-200 overflow-y-auto safe-pb`}
           style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           {NAV.map(n => (
             <button key={n} onClick={() => { setNav(n); setMobileSidebarOpen(false); }}
-              className="w-full text-left px-4 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold transition-all"
+              className="w-full text-left px-4 py-3 md:py-2.5 lg:py-3 rounded-xl text-sm md:text-xs lg:text-sm font-semibold active:scale-[0.98] transition-all"
               style={{
                 background: nav === n ? 'var(--border-subtle)' : 'transparent',
                 color: nav === n ? 'var(--accent-blue)' : 'var(--text-muted)',
@@ -3377,10 +3378,10 @@ export default function AdminDashboard() {
       )}
 
       {/* Modal Log Riwayat Impor (Lengkap Seluruh Entitas) */}
-      {showImportLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+      {showImportLog && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
           {/* #2: modal-enter — fade-in + scale entrance */}
-          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
+          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85dvh' }}>
             <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Log Riwayat Impor Data</h3>
@@ -3504,13 +3505,14 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Log Edit & Riwayat Perubahan Data (Audit Log) */}
-      {showAuditModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
+      {showAuditModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-enter rounded-2xl w-full max-w-5xl mx-auto overflow-hidden flex flex-col shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85dvh' }}>
             <div className="flex flex-col md:flex-row md:items-center justify-between px-6 py-4 border-b flex-shrink-0 gap-3" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
@@ -3636,7 +3638,8 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Detail Perubahan (Diff Viewer) */}
