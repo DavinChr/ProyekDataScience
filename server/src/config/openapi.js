@@ -10,7 +10,7 @@ API integrasi data Program Makan Bergizi Gratis (MBG) Pemerintah Kota Bandung.
 Dirancang khusus untuk kebutuhan pertukaran data read-only yang aman dengan sistem eksternal pemerintah dan mitra kerja.
 
 Autentikasi
-Gunakan header \`X-API-Key\`pada setiap panggilan endpoint. API Key dapat digenerate oleh Admin / Super Admin melalui menu API Keys di Admin Dashboard.
+Gunakan header X-API-Key pada setiap panggilan endpoint. API Key dapat digenerate oleh Admin / Super Admin melalui menu API Keys di Admin Dashboard.
 
 Kebijakan Keamanan
 - Seluruh endpoint bersifat Read-Only (GET).

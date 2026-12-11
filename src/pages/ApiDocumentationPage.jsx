@@ -4,52 +4,44 @@ import { apiFetch, API_BASE } from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { usePageSEO } from '../hooks/usePageSEO';
 
-function resolveSchema(schema, schemas, depth = 0) {
-  if (!schema || depth > 5) return schema;
+function buildExampleFromSchema(schema, schemas, depth = 0) {
+  if (!schema || depth > 5) return null;
   if (schema.$ref) {
     const name = schema.$ref.replace('#/components/schemas/', '');
-    return resolveSchema(schemas?.[name], schemas, depth + 1);
+    return buildExampleFromSchema(schemas?.[name], schemas, depth + 1);
   }
-  if (schema.type === 'array' && schema.items) {
-    return { ...schema, items: resolveSchema(schema.items, schemas, depth + 1) };
-  }
-  if (schema.properties) {
-    const resolvedProps = {};
-    for (const [k, v] of Object.entries(schema.properties)) {
-      resolvedProps[k] = resolveSchema(v, schemas, depth + 1);
-    }
-    return { ...schema, properties: resolvedProps };
-  }
-  return schema;
-}
-
-function buildExampleFromSchema(schema, schemas, depth = 0) {
-  const resolved = resolveSchema(schema, schemas, depth);
-  if (!resolved || depth > 5) return null;
-  if ('example' in resolved) return resolved.example;
-  if (resolved.type === 'array') {
-    const item = buildExampleFromSchema(resolved.items, schemas, depth + 1);
+  if ('example' in schema) return schema.example;
+  if (schema.type === 'array') {
+    const item = buildExampleFromSchema(schema.items, schemas, depth + 1);
     return item !== null ? [item] : [];
   }
-  if (resolved.type === 'object' || resolved.properties) {
+  if (schema.type === 'object' || schema.properties) {
     const obj = {};
-    for (const [key, prop] of Object.entries(resolved.properties || {})) {
+    for (const [key, prop] of Object.entries(schema.properties || {})) {
       obj[key] = buildExampleFromSchema(prop, schemas, depth + 1);
     }
     return obj;
   }
-  if (resolved.type === 'integer' || resolved.type === 'number') return 0;
-  if (resolved.type === 'boolean') return true;
+  if (schema.type === 'integer' || schema.type === 'number') return 0;
+  if (schema.type === 'boolean') return true;
   return 'string';
 }
 
-const METHOD_STYLES = {
-  get: 'bg-blue-600 text-white',
-  post: 'bg-emerald-600 text-white',
-  put: 'bg-amber-600 text-white',
-  patch: 'bg-violet-600 text-white',
-  delete: 'bg-rose-600 text-white',
-};
+function copyText(text) {
+  if (navigator?.clipboard?.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => {});
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch { /* clipboard unavailable */ }
+}
 
 const STATUS_BADGE = (status) => {
   if (status >= 200 && status < 300) return 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30';
@@ -154,7 +146,7 @@ export default function ApiDocumentationPage() {
   };
 
   const handleCopy = (id, text) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -353,7 +345,7 @@ export default function ApiDocumentationPage() {
                       className="w-full p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left transition-colors hover:bg-slate-500/5"
                     >
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider ${METHOD_STYLES[ep.method] || 'bg-slate-600 text-white'}`}>
+                        <span className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider ${ep.method === 'get' ? 'bg-blue-600 text-white' : 'bg-slate-600 text-white'}`}>
                           {ep.method}
                         </span>
                         <code className="text-sm font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -457,7 +449,7 @@ export default function ApiDocumentationPage() {
                                 </button>
                               )}
                             </div>
-                            <pre className="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] font-mono max-h-80 overflow-auto">
+                            <pre className={`p-3 rounded-xl bg-slate-900 text-[11px] font-mono max-h-80 overflow-auto ${exec.error || exec.status >= 400 ? 'text-rose-300' : 'text-emerald-300'}`}>
                               {exec.error ? exec.error : (typeof exec.body === 'string' ? exec.body : JSON.stringify(exec.body, null, 2))}
                             </pre>
                           </div>
