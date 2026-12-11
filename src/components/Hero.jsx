@@ -143,7 +143,7 @@ export default function Hero() {
           }}
         >
           {/* Image stack */}
-          <div className="relative w-full h-[230px] sm:h-[330px] md:h-[420px]">
+          <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-[330px] md:h-[420px]">
             {SLIDESHOW_IMAGES.map((src, i) => (
               <img
                 key={src}
@@ -174,8 +174,8 @@ export default function Hero() {
             type="button"
             onClick={prev}
             aria-label="Foto sebelumnya"
-            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300"
-            style={{ background: 'rgba(7,30,73,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}
+            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-90 md:opacity-0 md:group-hover:opacity-100 active:scale-95 transition-[opacity,transform] duration-200"
+            style={{ background: 'rgba(7,30,73,0.65)', color: '#fff' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6" />
@@ -187,8 +187,8 @@ export default function Hero() {
             type="button"
             onClick={next}
             aria-label="Foto berikutnya"
-            className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300"
-            style={{ background: 'rgba(7,30,73,0.55)', color: '#fff', backdropFilter: 'blur(4px)' }}
+            className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center opacity-90 md:opacity-0 md:group-hover:opacity-100 active:scale-95 transition-[opacity,transform] duration-200"
+            style={{ background: 'rgba(7,30,73,0.65)', color: '#fff' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="9 18 15 12 9 6" />
@@ -197,7 +197,7 @@ export default function Hero() {
 
           {/* Dot navigation */}
           <div
-            className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 items-center"
+            className="absolute bottom-2 sm:bottom-5 left-1/2 -translate-x-1/2 flex gap-0.5 sm:gap-2 items-center"
             role="tablist"
             aria-label="Navigasi foto"
           >
@@ -209,18 +209,20 @@ export default function Hero() {
                 onClick={() => setCurrent(i)}
                 aria-label={`Foto ${i + 1}`}
                 aria-selected={i === current}
-                className="rounded-full transition-all duration-300"
-                style={{
-                  width: i === current ? '24px' : '8px',
-                  height: '8px',
-                  background: i === current
-                    ? 'var(--color-brand-secondary)'
-                    : 'rgba(255,255,255,0.5)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              />
+                className="p-1.5 sm:p-0 flex items-center justify-center cursor-pointer border-0 bg-transparent"
+              >
+                <span
+                  className="block rounded-full transition-[width,background-color] duration-300"
+                  style={{
+                    width: i === current ? '24px' : '8px',
+                    height: '8px',
+                    background: i === current
+                      ? 'var(--color-brand-secondary)'
+                      : 'rgba(255,255,255,0.55)',
+                    flexShrink: 0,
+                  }}
+                />
+              </button>
             ))}
           </div>
         </div>
