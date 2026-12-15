@@ -13,6 +13,12 @@ const ROLE_COLORS = {
   'Kepala SPPG': '#F59E0B',
 };
 
+const ROLE_BADGE_CLASSES = {
+  'Super Admin': 'bg-purple-500/10 text-purple-800 dark:text-purple-300 border-purple-500/25',
+  'Admin': 'bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/25',
+  'Kepala SPPG': 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25',
+};
+
 // SVG Icons standar & profesional (menggantikan emotikon agar konsisten dan maintainable)
 const EyeIcon = ({ show, className = 'w-4 h-4' }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -470,10 +476,10 @@ export default function UserManagementPage() {
         {activeTab === 'users' && (
           <button
             onClick={openCreateModal}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90 shadow-md shadow-blue-500/20"
+            className="px-4 py-2 rounded-lg text-xs font-medium text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90 whitespace-nowrap"
             style={{ background: 'var(--accent-blue)' }}>
             <UserPlusIcon className="w-4 h-4" />
-            <span>Tambah User Baru</span>
+            <span>Tambah user baru</span>
           </button>
         )}
 
@@ -481,10 +487,10 @@ export default function UserManagementPage() {
           <button
             onClick={handleCreateBackup}
             disabled={creatingBackup}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90"
-            style={{ background: '#A855F7', opacity: creatingBackup ? 0.6 : 1 }}>
+            className="px-4 py-2 rounded-lg text-xs font-medium text-white flex items-center gap-2 flex-shrink-0 transition-opacity hover:opacity-90 whitespace-nowrap"
+            style={{ background: '#7C3AED', opacity: creatingBackup ? 0.6 : 1 }}>
             <DatabaseIcon className="w-4 h-4" />
-            <span>{creatingBackup ? 'Membuat Backup...' : 'Buat Snapshot Baru'}</span>
+            <span>{creatingBackup ? 'Membuat backup...' : 'Buat snapshot baru'}</span>
           </button>
         )}
       </div>
@@ -517,13 +523,13 @@ export default function UserManagementPage() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className="px-5 py-3 text-xs font-bold transition-all relative"
+            className="px-4 py-3 text-xs font-medium transition-colors relative whitespace-nowrap"
             style={{
               color: activeTab === tab.id ? 'var(--accent-blue)' : 'var(--text-muted)',
               borderBottom: activeTab === tab.id ? '2px solid var(--accent-blue)' : '2px solid transparent',
             }}>
             {tab.label}
-            {tab.superOnly && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded font-black text-purple-400 bg-purple-500/10">SUPER</span>}
+            {tab.superOnly && <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded font-medium text-purple-700 dark:text-purple-300 bg-purple-500/10">Super</span>}
           </button>
         ))}
       </div>
@@ -553,7 +559,7 @@ export default function UserManagementPage() {
                 <option value="Kepala SPPG">Kepala SPPG</option>
               </select>
             </div>
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
               Menampilkan {filteredUsers.length} akun
             </p>
           </div>
@@ -563,121 +569,125 @@ export default function UserManagementPage() {
               Memuat daftar pengguna...
             </div>
           ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {/* T3 FIX: header kolom var(--text-muted) + tracking-wider — header harus recede, bukan menonjol */}
-                  {['ID', 'Username', 'Email', 'Role', 'Dapur SPPG', 'Status', 'First Login', 'Aksi'].map(h => (
-                    <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: 'var(--text-muted)' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map(u => {
-                  const color = ROLE_COLORS[u.role] || '#60A5FA';
-                  return (
-                    <tr key={u.id_user} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <td className="py-3 px-3 font-mono font-bold" style={{ color: 'var(--text-muted)' }}>#{u.id_user}</td>
-                      <td className="py-3 px-3 font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {u.username}
-                        {u.id_user === currentUser?.id && (
-                          <span className="ml-2 text-[9px] px-1.5 py-0.5 rounded font-black text-emerald-400 bg-emerald-500/10">ANDA</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3" style={{ color: 'var(--text-muted)' }}>{u.email || '—'}</td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"
-                          style={{ background: `${color}15`, color, border: `1px solid ${color}40` }}>
-                          {u.role}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3">
-                        {u.role === 'Kepala SPPG' ? (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {u.sppg_nama ? (
-                              <span
-                                className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 max-w-[170px] truncate flex items-center gap-1"
-                                title={u.sppg_nama}
+            <div className="overflow-x-auto -mx-2 px-2">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {['ID', 'Username', 'Email', 'Role', 'Dapur SPPG', 'Status', 'First Login', 'Aksi'].map(h => (
+                      <th key={h} className="py-2.5 px-3 text-left text-[11px] font-medium whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.map(u => {
+                    const roleClass = ROLE_BADGE_CLASSES[u.role] || 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25';
+                    return (
+                      <tr key={u.id_user} className="border-b hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04] transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <td className="py-3 px-3 font-mono tabular-nums font-medium whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>#{u.id_user}</td>
+                        <td className="py-3 px-3 font-medium whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+                          <span className="inline-block max-w-[180px] truncate align-middle" title={u.username}>
+                            {u.username}
+                          </span>
+                          {u.id_user === currentUser?.id && (
+                            <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10">Anda</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                          <span className="inline-block max-w-[220px] truncate align-middle" title={u.email || ''}>
+                            {u.email || '—'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap ${roleClass}`}>
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {u.role === 'Kepala SPPG' ? (
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              {u.sppg_nama ? (
+                                <span
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 max-w-[240px]"
+                                  title={u.sppg_nama}
+                                >
+                                  <IconChef className="w-3.5 h-3.5 flex-shrink-0" />
+                                  <span className="truncate">{u.sppg_nama}</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/25 whitespace-nowrap">
+                                  Belum ditautkan
+                                </span>
+                              )}
+                              <button
+                                onClick={() => {
+                                  setAssignModalUser(u);
+                                  setSelectedAssignSPPG(u.id_sppg ? String(u.id_sppg) : '');
+                                }}
+                                className="px-2 py-0.5 rounded-md text-[11px] font-medium text-blue-700 dark:text-blue-300 bg-blue-500/10 hover:bg-blue-600 hover:text-white transition-colors whitespace-nowrap flex-shrink-0"
+                                title="Tautkan atau ubah penugasan unit dapur"
                               >
-                                <IconChef className="w-3 h-3 flex-shrink-0" /> {u.sppg_nama}
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-red-300 bg-red-500/10 border border-red-500/25">
-                                Belum Ditautkan
-                              </span>
-                            )}
+                                {u.id_sppg ? 'Ubah' : 'Tautkan'}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              — Global
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <button
+                            onClick={() => handleToggleStatus(u)}
+                            disabled={u.id_user === currentUser?.id}
+                            className="h-7 px-2.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
+                            style={{
+                              background: u.isactive ? 'rgba(21,128,61,0.1)' : 'rgba(220,38,38,0.1)',
+                              color: u.isactive ? 'var(--color-status-success)' : 'var(--color-status-error)',
+                              border: `1px solid ${u.isactive ? 'rgba(21,128,61,0.25)' : 'rgba(220,38,38,0.25)'}`,
+                              opacity: u.id_user === currentUser?.id ? 0.5 : 1,
+                            }}>
+                            <span className="inline-block w-1.5 h-1.5 rounded-full flex-shrink-0"
+                              style={{ background: u.isactive ? 'var(--color-status-success)' : 'var(--color-status-error)' }} />
+                            {u.isactive ? 'Aktif' : 'Suspend'}
+                          </button>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {u.is_first_login ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400 font-medium whitespace-nowrap">
+                              <AlertCircleIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>Perlu ganti PW</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap">
+                              <CheckIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>Normal</span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <button
-                              onClick={() => {
-                                setAssignModalUser(u);
-                                setSelectedAssignSPPG(u.id_sppg ? String(u.id_sppg) : '');
-                              }}
-                              className="px-1.5 py-0.5 rounded text-[10px] font-bold text-blue-400 bg-blue-500/10 hover:bg-blue-500 hover:text-white transition-all"
-                              title="Tautkan atau ubah penugasan unit dapur"
-                            >
-                              {u.id_sppg ? 'Ubah' : 'Tautkan'}
+                              onClick={() => openResetModal(u)}
+                              className="h-7 px-2.5 rounded-md text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 hover:bg-amber-600 hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
+                              <KeyIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>Reset PW</span>
+                            </button>
+                            <button
+                              onClick={() => setDeleteModalUser(u)}
+                              disabled={u.id_user === currentUser?.id}
+                              title={u.id_user === currentUser?.id ? 'Tidak dapat menghapus akun sendiri' : `Hapus user ${u.username}`}
+                              className="h-7 px-2.5 rounded-md text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/25 hover:bg-red-600 hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-red-500/10 disabled:hover:text-red-700 dark:disabled:hover:text-red-300">
+                              <TrashIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>Hapus</span>
                             </button>
                           </div>
-                        ) : (
-                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            — (Global)
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <button
-                          onClick={() => handleToggleStatus(u)}
-                          disabled={u.id_user === currentUser?.id}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all"
-                          style={{
-                            background: u.isactive ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                            color: u.isactive ? '#22c55e' : '#ef4444',
-                            border: `1px solid ${u.isactive ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                            opacity: u.id_user === currentUser?.id ? 0.5 : 1,
-                          }}>
-                          {/* F2 FIX: ganti unicode ●/○ dengan dot SVG — lebih scalable & konsisten */}
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="inline-block w-1.5 h-1.5 rounded-full flex-shrink-0"
-                              style={{ background: u.isactive ? '#22c55e' : '#ef4444' }} />
-                            {u.isactive ? 'Aktif' : 'Suspend'}
-                          </span>
-                        </button>
-                      </td>
-                      <td className="py-3 px-3">
-                        {u.is_first_login ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-bold">
-                            <AlertCircleIcon className="w-3 h-3 flex-shrink-0" />
-                            <span>Perlu Ganti PW</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium">
-                            <CheckIcon className="w-3 h-3 flex-shrink-0" />
-                            <span>Normal</span>
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => openResetModal(u)}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500 hover:text-white transition-all flex items-center gap-1.5">
-                            <KeyIcon className="w-3 h-3 flex-shrink-0" />
-                            <span>Reset PW</span>
-                          </button>
-                          <button
-                            onClick={() => setDeleteModalUser(u)}
-                            disabled={u.id_user === currentUser?.id}
-                            title={u.id_user === currentUser?.id ? 'Tidak dapat menghapus akun sendiri' : `Hapus user ${u.username}`}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-red-500/10 disabled:hover:text-red-400">
-                            <TrashIcon className="w-3 h-3 flex-shrink-0" />
-                            <span>Hapus</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
@@ -728,50 +738,50 @@ export default function UserManagementPage() {
               Belum ada riwayat aktivitas yang tercatat.
             </div>
           ) : (
-            <table className="w-full text-xs">
+            <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   {['Waktu', 'Pengguna', 'Aksi', 'Entitas', 'Nama Data', 'IP Address', 'Detail'].map(h => (
-                    <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black" style={{ color: 'var(--accent-blue)' }}>{h}</th>
+                    <th key={h} className="py-2.5 px-3 text-left text-[11px] font-medium whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(Array.isArray(auditLogs) ? auditLogs : []).map(log => {
                   const actionColor =
-                    log.action === 'CREATE' ? '#34D399' :
-                      log.action === 'UPDATE' ? '#60A5FA' :
-                        log.action === 'DELETE' ? '#EF4444' :
-                          log.action === 'BULK_DELETE' ? '#F59E0B' : '#A855F7';
+                    log.action === 'CREATE' ? '#15803D' :
+                      log.action === 'UPDATE' ? '#2563EB' :
+                        log.action === 'DELETE' ? '#DC2626' :
+                          log.action === 'BULK_DELETE' ? '#B45309' : '#7C3AED';
                   return (
-                    <tr key={log.id_audit} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <td className="py-3 px-3 text-[11px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                    <tr key={log.id_audit} className="border-b hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04] transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <td className="py-3 px-3 text-[11px] tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                         {new Date(log.created_at).toLocaleString('id-ID')}
                       </td>
-                      <td className="py-3 px-3 font-bold" style={{ color: 'var(--text-primary)' }}>
+                      <td className="py-3 px-3 font-medium whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
                         {log.current_username || log.username || 'System'}
                       </td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
-                          style={{ background: `${actionColor}15`, color: actionColor, border: `1px solid ${actionColor}40` }}>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium whitespace-nowrap"
+                          style={{ background: `${actionColor}15`, color: actionColor, border: `1px solid ${actionColor}35` }}>
                           {log.action}
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                         {log.entity_type}
                       </td>
-                      <td className="py-3 px-3 font-medium max-w-[200px] truncate" style={{ color: 'var(--text-primary)' }}>
+                      <td className="py-3 px-3 font-medium max-w-[200px] truncate" style={{ color: 'var(--text-primary)' }} title={log.entity_name || log.note || ''}>
                         {log.entity_name || log.note || '—'}
                       </td>
-                      <td className="py-3 px-3 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      <td className="py-3 px-3 font-mono text-[11px] tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                         {log.ip_address || '—'}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         {(log.old_values || log.new_values) && (
                           <button
                             onClick={() => setSelectedLogDetail(log)}
-                            className="px-2 py-0.5 rounded text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all">
-                            Lihat Perubahan
+                            className="h-7 px-2.5 rounded-md text-[11px] font-medium text-blue-700 dark:text-blue-300 bg-blue-500/10 border border-blue-500/25 hover:bg-blue-600 hover:text-white transition-colors whitespace-nowrap">
+                            Lihat perubahan
                           </button>
                         )}
                       </td>
@@ -805,34 +815,34 @@ export default function UserManagementPage() {
               Belum ada snapshot backup tersimpan. Klik &quot;Buat Snapshot Baru&quot; di atas untuk mencadangkan data.
             </div>
           ) : (
-            <table className="w-full text-xs">
+            <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   {['Nama File Snapshot', 'Tanggal Pembuatan', 'Ukuran File', 'Aksi Pemulihan'].map(h => (
-                    <th key={h} className="py-2.5 px-3 text-left text-[10px] uppercase tracking-wider font-black text-purple-400">{h}</th>
+                    <th key={h} className="py-2.5 px-3 text-left text-[11px] font-medium whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(Array.isArray(snapshots) ? snapshots : []).map(s => (
-                  <tr key={s.snapshotId} className="border-b hover:bg-white/5 transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-3 px-3 font-mono font-bold text-blue-300">
-                      <span className="flex items-center gap-1.5"><IconDatabase className="w-3.5 h-3.5" /> {s.filename}</span>
+                  <tr key={s.snapshotId} className="border-b hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04] transition-colors" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <td className="py-3 px-3 font-mono font-medium whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+                      <span className="inline-flex items-center gap-1.5"><IconDatabase className="w-3.5 h-3.5 flex-shrink-0" /> {s.filename}</span>
                     </td>
-                    <td className="py-3 px-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <td className="py-3 px-3 text-[11px] tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                       {new Date(s.createdAt).toLocaleString('id-ID')}
                     </td>
-                    <td className="py-3 px-3 font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <td className="py-3 px-3 font-mono text-[11px] tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                       {s.sizeKb} KB
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <button
                         onClick={() => {
                           setRestoreModalSnapshot(s);
                           setConfirmInput('');
                         }}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/30 hover:bg-red-500 hover:text-white transition-all flex items-center gap-1.5">
-                        <IconAlert className="w-3.5 h-3.5" /> Restore Database Ke Titik Ini
+                        className="h-7 px-2.5 rounded-md text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/25 hover:bg-red-600 hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <IconAlert className="w-3.5 h-3.5 flex-shrink-0" /> Restore database ke titik ini
                       </button>
                     </td>
                   </tr>
