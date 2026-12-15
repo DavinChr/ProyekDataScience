@@ -3695,9 +3695,9 @@ export default function AdminDashboard() {
       )}
 
       {/* Modal Backup & Restore — Admin (Backup) dan Super Admin (Restore) */}
-      {showBackup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div className="rounded-2xl w-full max-w-2xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85vh' }}>
+      {showBackup && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
+          <div className="rounded-2xl w-full max-w-2xl mx-4 overflow-hidden flex flex-col" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', maxHeight: '85dvh' }}>
             <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>Backup & Restore Database</h3>
@@ -3751,7 +3751,8 @@ export default function AdminDashboard() {
               })}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL KONFIRMASI RESTORE DATABASE (SUPER ADMIN) */}

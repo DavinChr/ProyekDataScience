@@ -288,6 +288,7 @@ html.dark .data-card {
 /* ============================================================
    BUTTONS — Clean Pill System
    ============================================================ */
+@layer components {
 .btn {
   display: inline-flex;
   align-items: center;
@@ -350,6 +351,7 @@ html.dark .btn-primary {
 .btn-outline:hover:not(:disabled) {
   border-color: var(--color-border-strong);
   color: var(--color-brand-primary);
+}
 }
 
 /* ============================================================

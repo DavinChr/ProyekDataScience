@@ -2,6 +2,7 @@
 // Menampilkan layer titik SPPG, Sekolah, Pasar, Buruan SAE, jalur rute distribusi, radius optimal, dan FSVA pangan
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Map, Source, Layer, Popup } from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -942,29 +943,29 @@ export default function MapSection({ isAdmin = false }) {
       </Map>
 
       {/* Modal / Dialog Entitas Tanpa Rute (Khusus Tampilan Admin) */}
-      {isAdmin && showUnroutedModal && (
+      {isAdmin && showUnroutedModal && createPortal(
         <div
-          className="fixed inset-0 z-[960] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
           style={{ background: 'rgba(0, 0, 0, 0.55)', backdropFilter: 'blur(8px)' }}
           onClick={() => setShowUnroutedModal(false)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+            className="modal-enter w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col"
             style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
-              maxHeight: '85vh',
+              maxHeight: '85dvh',
             }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="p-5 border-b flex items-start justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="p-5 border-b flex items-start justify-between flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/25">
                     Perlu Perhatian
                   </span>
-                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--text-muted)' }}>
                     {totalUnrouted} entitas terdeteksi
                   </span>
                 </div>
@@ -977,7 +978,7 @@ export default function MapSection({ isAdmin = false }) {
               </div>
               <button
                 onClick={() => setShowUnroutedModal(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-all ml-2 flex-shrink-0"
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-colors ml-2 flex-shrink-0"
                 style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}
               >
                 ✕
@@ -985,47 +986,47 @@ export default function MapSection({ isAdmin = false }) {
             </div>
 
             {/* Tabs */}
-            <div className="p-3 border-b flex gap-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+            <div className="p-3 border-b flex gap-2 flex-shrink-0" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
               <button
                 onClick={() => setUnroutedTab('sppg')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 ${
                   unroutedTab === 'sppg'
-                    ? 'shadow-md'
+                    ? 'shadow-sm'
                     : 'opacity-70 hover:opacity-100'
                 }`}
                 style={
                   unroutedTab === 'sppg'
-                    ? { background: 'var(--bg-surface)', color: '#D4AF37', border: '1px solid rgba(212,175,55,0.3)' }
+                    ? { background: 'var(--bg-surface)', color: 'var(--color-brand-accent)', border: '1px solid rgba(212,175,55,0.35)' }
                     : { color: 'var(--text-secondary)' }
                 }
               >
                 <span>SPPG</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/15 text-amber-400 font-black">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold tabular-nums">
                   {unroutedSPPG.length}
                 </span>
               </button>
               <button
                 onClick={() => setUnroutedTab('sekolah')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 ${
                   unroutedTab === 'sekolah'
-                    ? 'shadow-md'
+                    ? 'shadow-sm'
                     : 'opacity-70 hover:opacity-100'
                 }`}
                 style={
                   unroutedTab === 'sekolah'
-                    ? { background: 'var(--bg-surface)', color: '#60A5FA', border: '1px solid rgba(96,165,250,0.3)' }
+                    ? { background: 'var(--bg-surface)', color: '#2563EB', border: '1px solid rgba(59,130,246,0.35)' }
                     : { color: 'var(--text-secondary)' }
                 }
               >
                 <span>Sekolah</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/15 text-blue-400 font-black">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold tabular-nums">
                   {unroutedSekolah.length}
                 </span>
               </button>
             </div>
 
             {/* Filter inside modal */}
-            <div className="px-5 pt-3 pb-2">
+            <div className="px-5 py-3 border-b flex-shrink-0" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
               <div className="relative">
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1055,14 +1056,14 @@ export default function MapSection({ isAdmin = false }) {
             </div>
 
             {/* List */}
-            <div className="flex-1 overflow-y-auto px-5 py-2 space-y-2.5 max-h-[46vh]">
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-3 space-y-2.5">
               {unroutedTab === 'sppg' ? (
                 filteredUnroutedSPPG.length > 0 ? (
                   filteredUnroutedSPPG.map((s) => (
                     <div
                       key={s.id}
                       onClick={() => handleSelectUnrouted(s, 'SPPG')}
-                      className="p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-amber-500/50 hover:bg-amber-500/5 group"
+                      className="p-3.5 rounded-2xl border transition-colors cursor-pointer hover:border-amber-500/50 hover:bg-amber-500/5 group"
                       style={{
                         background: 'var(--bg-elevated)',
                         borderColor: 'var(--border-subtle)',
@@ -1070,7 +1071,7 @@ export default function MapSection({ isAdmin = false }) {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-amber-400 group-hover:text-amber-300 truncate" title={s.nama}>
+                          <h4 className="text-xs font-bold text-amber-700 dark:text-amber-400 group-hover:text-amber-600 dark:group-hover:text-amber-300 truncate" title={s.nama}>
                             {s.nama}
                           </h4>
                           {s.namaYayasan && (
@@ -1089,10 +1090,10 @@ export default function MapSection({ isAdmin = false }) {
                           )}
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/25 whitespace-nowrap">
                             Tanpa Rute
                           </span>
-                          <span className="text-[10px] text-amber-400 font-semibold mt-1">
+                          <span className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1 whitespace-nowrap">
                             Fokus di Peta →
                           </span>
                         </div>
@@ -1110,7 +1111,7 @@ export default function MapSection({ isAdmin = false }) {
                     <div
                       key={sek.id}
                       onClick={() => handleSelectUnrouted(sek, 'Sekolah')}
-                      className="p-3.5 rounded-2xl border transition-all cursor-pointer hover:border-blue-500/50 hover:bg-blue-500/5 group"
+                      className="p-3.5 rounded-2xl border transition-colors cursor-pointer hover:border-blue-500/50 hover:bg-blue-500/5 group"
                       style={{
                         background: 'var(--bg-elevated)',
                         borderColor: 'var(--border-subtle)',
@@ -1118,7 +1119,7 @@ export default function MapSection({ isAdmin = false }) {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-blue-400 group-hover:text-blue-300 truncate" title={sek.nama}>
+                          <h4 className="text-xs font-bold text-blue-700 dark:text-blue-400 group-hover:text-blue-600 dark:group-hover:text-blue-300 truncate" title={sek.nama}>
                             {sek.nama}
                           </h4>
                           <p className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -1130,20 +1131,20 @@ export default function MapSection({ isAdmin = false }) {
                               {sek.alamat}
                             </p>
                           )}
-                          <p className="text-[10px] mt-1 font-medium" style={{ color: sek.namaSPPG ? 'var(--text-muted)' : '#f87171' }}>
+                          <p className="text-[10px] mt-1 font-medium" style={{ color: sek.namaSPPG ? 'var(--text-muted)' : 'var(--color-status-error)' }}>
                             {sek.namaSPPG ? `Disuplai: ${sek.namaSPPG}` : 'Belum memiliki SPPG pengirim'}
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/25 whitespace-nowrap">
                             Tanpa Rute
                           </span>
                           {sek.jumlahSiswa > 0 && (
-                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
                               {sek.jumlahSiswa.toLocaleString('id-ID')} siswa
                             </span>
                           )}
-                          <span className="text-[10px] text-blue-400 font-semibold mt-1">
+                          <span className="text-[10px] text-blue-700 dark:text-blue-400 font-semibold mt-1 whitespace-nowrap">
                             Fokus di Peta →
                           </span>
                         </div>
@@ -1159,17 +1160,18 @@ export default function MapSection({ isAdmin = false }) {
             </div>
 
             {/* Footer */}
-            <div className="p-3 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+            <div className="p-3 border-t flex justify-end flex-shrink-0" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}>
               <button
                 onClick={() => setShowUnroutedModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                className="px-4 py-2 rounded-xl text-xs font-bold transition-colors"
                 style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
               >
                 Tutup
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Top Overlay Controls — Sejajar rapi di HP, tata letak klasik di desktop */}
