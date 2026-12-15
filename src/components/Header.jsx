@@ -138,7 +138,7 @@ export default function Header() {
 
           {/* ── Desktop Navigation ──────────────────────────────────── */}
           <nav
-            className="hidden md:flex items-center gap-1"
+            className="hidden lg:flex items-center gap-1"
             aria-label="Navigasi utama"
           >
             {NAV_ITEMS.map(({ id, label }) => (
@@ -175,7 +175,7 @@ export default function Header() {
                 {/* Admin pill */}
                 <Link
                   to="/admin"
-                  className="hidden md:inline-flex btn btn-primary text-sm"
+                  className="hidden lg:inline-flex btn btn-primary text-sm"
                   style={{ padding: '8px 20px' }}
                 >
                   Dasbor Admin
@@ -184,7 +184,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="hidden md:inline-flex btn btn-outline text-sm"
+                  className="hidden lg:inline-flex btn btn-outline text-sm"
                   style={{
                     borderColor: 'rgba(220,38,38,0.35)',
                     color: 'var(--color-status-error)',
@@ -197,12 +197,12 @@ export default function Header() {
               </>
             )}
 
-            {/* Hamburger ── mobile only */}
+            {/* Hamburger ── mobile & tablet only */}
             <button
               ref={hamburgerRef}
               type="button"
               onClick={() => setMenuOpen((p) => !p)}
-              className="md:hidden w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300"
+              className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all duration-300"
               style={{
                 background: 'var(--color-surface-muted)',
                 border: '1px solid var(--color-border-default)',
@@ -220,14 +220,14 @@ export default function Header() {
           </div>
         </div>
 
-        {/* ── Mobile Menu Drawer ───────────────────────────────────── */}
+        {/* ── Mobile & Tablet Menu Drawer ─────────────────────────── */}
         {menuOpen && (
           <div
             id="mobile-menu"
             ref={menuRef}
             role="dialog"
             aria-label="Menu navigasi mobile"
-            className="md:hidden mx-4 mt-2 rounded-[20px] overflow-hidden"
+            className="lg:hidden mx-4 mt-2 rounded-[20px] overflow-hidden safe-pb"
             style={{
               background: 'var(--color-surface-strong)',
               border: '1px solid var(--color-border-default)',
