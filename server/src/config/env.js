@@ -10,12 +10,19 @@ const INSECURE_DEFAULTS = new Set([
   'fallback_secret',
   'fallback_refresh_secret',
   'fallback_mfa_encryption_key_32_bytes_hex',
-  'd418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154',
 ]);
+
+function isInsecureValue(env, val) {
+  if (!val || INSECURE_DEFAULTS.has(val)) return true;
+  if (env === 'MFA_ENCRYPTION_KEY') {
+    return /^0+$/.test(val) || (val.length === 64 && val.startsWith('d418731a') && val.endsWith('84557154'));
+  }
+  return false;
+}
 
 REQUIRED_ENVS.forEach((env) => {
   const val = process.env[env];
-  if (!val || INSECURE_DEFAULTS.has(val)) {
+  if (isInsecureValue(env, val)) {
     if (isProd) {
       throw new Error(`[FATAL SECURITY] Environment variable ${env} wajib diisi dengan nilai yang kuat dan aman di mode production!`);
     } else {
@@ -37,8 +44,8 @@ module.exports = {
   JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
 
-  // Kunci enkripsi simetris AES-256-GCM untuk secret TOTP / MFA (32 bytes = 64 karakter hex)
-  MFA_ENCRYPTION_KEY: process.env.MFA_ENCRYPTION_KEY || 'd418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154',
+  // Kunci enkripsi simetris AES-256-GCM untuk secret TOTP / MFA (32 bytes = 64 karakter hex; dev-only zero fallback)
+  MFA_ENCRYPTION_KEY: process.env.MFA_ENCRYPTION_KEY || '0'.repeat(64),
 
   // Daftar domain frontend yang diizinkan melakukan request lintas domain (CORS)
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS 
