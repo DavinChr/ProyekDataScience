@@ -238,6 +238,13 @@ class SPPGReportService {
   static async getReportingStats(filters = {}) {
     return await SPPGReportRepository.getReportingStats(filters);
   }
+
+  /**
+   * Ambil seluruh laporan menu harian lintas SPPG (untuk Admin / Super Admin)
+   */
+  static async getAllDailyReports(limit = 300) {
+    return await SPPGReportRepository.getAllDailyReports(limit);
+  }
 }
 
 module.exports = SPPGReportService;

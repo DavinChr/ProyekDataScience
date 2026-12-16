@@ -6,7 +6,7 @@
 const express = require('express');
 const router = express.Router();
 
-const { requireAuth, requireSPPGOwnership } = require('../middleware/authenticate');
+const { requireAuth, requireAdminOnly, requireSPPGOwnership } = require('../middleware/authenticate');
 const { mediaUpload } = require('../lib/upload/mediaUpload');
 const SPPGReportController = require('../controllers/SPPGReportController');
 
@@ -15,6 +15,9 @@ router.get('/public-summary', SPPGReportController.getPublicSummary);
 
 // 1b. Statistik kepatuhan pelaporan (distinct SPPG yang melapor pada periode terpilih)
 router.get('/reporting-stats', requireAuth, SPPGReportController.getReportingStats);
+
+// 1c. Endpoint Gabungan Semua SPPG (Khusus Admin & Super Admin)
+router.get('/daily-reports', requireAdminOnly, SPPGReportController.getAllDailyReports);
 
 // 2. Endpoint Data Detail & Operasional SPPG & Admin (Memerlukan Login & Hak Kepemilikan SPPG)
 router.get('/:sppg_id/checklist', requireSPPGOwnership, SPPGReportController.getChecklist);

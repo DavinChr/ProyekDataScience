@@ -11,6 +11,7 @@ import { useDataWarehouse } from '../../context/DataWarehouse';
 import { useAuth } from '../../context/AuthContext';
 import {
   getSPPGDailyReports,
+  getAllSPPGDailyReports,
   getSPPGChecklist,
   getSPPGReportingStats,
   submitDailyReport,
@@ -76,14 +77,16 @@ const BGN_INDICATORS = [
 /**
  * Searchable Combobox Component untuk memilih Unit SPPG
  */
-function SPPGSearchableSelect({ sppgList, selectedId, onSelect, reportedSppgIds }) {
+function SPPGSearchableSelect({ sppgList, selectedId, onSelect, reportedSppgIds, allowAll = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const wrapperRef = useRef(null);
 
+  const isAllSelected = allowAll && selectedId === 'all';
   const selectedSPPG = useMemo(() => {
+    if (isAllSelected) return null;
     return sppgList.find((s) => (s.id || s.id_sppg) === Number(selectedId));
-  }, [sppgList, selectedId]);
+  }, [sppgList, selectedId, isAllSelected]);
 
   // Filter daftar SPPG secara real-time berdasarkan input teks
   const filteredList = useMemo(() => {
@@ -123,7 +126,12 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect, reportedSppgIds 
         }}
       >
         <span className="truncate flex-1">
-          {selectedSPPG ? (
+          {isAllSelected ? (
+            <span>
+              <strong className="font-semibold text-blue-600 dark:text-blue-400">Semua Unit SPPG</strong>
+              <span className="ml-1.5 font-normal" style={{ color: 'var(--text-muted)' }}>({sppgList.length} unit gabungan)</span>
+            </span>
+          ) : selectedSPPG ? (
             <span>
               <strong className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedSPPG.nama}</strong>
               {selectedSPPG.namaKa ? <span className="ml-1.5 font-normal" style={{ color: 'var(--text-muted)' }}>({selectedSPPG.namaKa})</span> : ''}
@@ -192,6 +200,35 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect, reportedSppgIds 
 
           {/* Daftar Hasil Pencarian */}
           <div className="overflow-y-auto p-1.5 space-y-1">
+            {allowAll && !search.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect('all');
+                  setIsOpen(false);
+                  setSearch('');
+                }}
+                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-center justify-between gap-2 border ${
+                  isAllSelected
+                    ? 'bg-blue-500/10 dark:bg-blue-500/20 border-blue-500/40 shadow-sm'
+                    : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-bold ${isAllSelected ? 'text-blue-600 dark:text-blue-400' : ''}`} style={{ color: isAllSelected ? undefined : 'var(--text-primary)' }}>
+                      Semua Unit SPPG (Gabungan)
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                      {sppgList.length} Unit
+                    </span>
+                  </div>
+                  <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Lihat seluruh laporan menu harian dari semua SPPG sekaligus
+                  </div>
+                </div>
+              </button>
+            )}
             {filteredList.length === 0 ? (
               <div className="py-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
                 Tidak ada SPPG yang cocok dengan "{search}"
@@ -267,21 +304,25 @@ export default function LaporanSPPGView() {
   // SPPG yang dipilih
   const [selectedSPPGId, setSelectedSPPGId] = useState(null);
 
-  // ISOLASI KEPALA SPPG: Jika user adalah Kepala SPPG, kunci langsung ke SPPG milik mereka
+  // ISOLASI KEPALA SPPG: Jika user adalah Kepala SPPG, kunci langsung ke SPPG milik mereka.
+  // Untuk Admin & Super Admin, default-nya menampilkan 'all' (semua SPPG sekaligus).
   useEffect(() => {
     if (isKepala) {
       if (user?.sppgId) {
         setSelectedSPPGId(user.sppgId);
       }
-    } else if (sppgData && sppgData.length > 0 && !selectedSPPGId) {
-      setSelectedSPPGId(sppgData[0].id || sppgData[0].id_sppg);
+    } else if (!selectedSPPGId) {
+      setSelectedSPPGId('all');
     }
-  }, [isKepala, user?.sppgId, sppgData, selectedSPPGId]);
+  }, [isKepala, user?.sppgId, selectedSPPGId]);
+
+  const isAllSPPG = !isKepala && selectedSPPGId === 'all';
 
   // Current selected SPPG entity
   const currentSPPG = useMemo(() => {
+    if (isAllSPPG) return null;
     return sppgData.find((s) => (s.id || s.id_sppg) === Number(selectedSPPGId));
-  }, [sppgData, selectedSPPGId]);
+  }, [sppgData, selectedSPPGId, isAllSPPG]);
 
   // State Riwayat Laporan Harian
   const [reports, setReports] = useState([]);
@@ -413,12 +454,14 @@ export default function LaporanSPPGView() {
     return new Set(Array.isArray(ids) ? ids.map(Number) : []);
   }, [reportingStats]);
 
-  // Fetch riwayat laporan
+  // Fetch riwayat laporan (mendukung mode gabungan 'all' untuk Admin/Super Admin)
   const fetchReports = useCallback(async (sppgId) => {
     if (!sppgId) return;
     setLoadingReports(true);
     try {
-      const res = await getSPPGDailyReports(sppgId);
+      const res = sppgId === 'all'
+        ? await getAllSPPGDailyReports(300)
+        : await getSPPGDailyReports(sppgId);
       setReports(res.data || []);
     } catch (err) {
       console.error('Gagal mengambil laporan harian:', err);
@@ -429,7 +472,12 @@ export default function LaporanSPPGView() {
 
   // Fetch checklist BGN
   const fetchChecklist = useCallback(async (sppgId) => {
-    if (!sppgId) return;
+    if (!sppgId || sppgId === 'all') {
+      setChecklist({});
+      setIsVerified(false);
+      setVerifiedBy('');
+      return;
+    }
     setLoadingChecklist(true);
     try {
       const res = await getSPPGChecklist(sppgId);
@@ -492,6 +540,8 @@ export default function LaporanSPPGView() {
       list = list.filter((r) => {
         const normDate = normalizeReportDateStr(r.date);
         return (
+          (r.sppg_nama && r.sppg_nama.toLowerCase().includes(q)) ||
+          (r.sppg_kecamatan && r.sppg_kecamatan.toLowerCase().includes(q)) ||
           (r.menu_name && r.menu_name.toLowerCase().includes(q)) ||
           (normDate && normDate.includes(q)) ||
           (r.menu_description && r.menu_description.toLowerCase().includes(q))
@@ -584,7 +634,7 @@ export default function LaporanSPPGView() {
   // Handle Submit Laporan Harian
   const handleDailySubmit = async (e) => {
     e.preventDefault();
-    if (!selectedSPPGId) return;
+    if (!selectedSPPGId || selectedSPPGId === 'all') return;
 
     if (isWeekend) {
       addToast('Distribusi MBG hanya beroperasi pada hari kerja (Senin - Jumat).', 'error');
@@ -762,7 +812,7 @@ export default function LaporanSPPGView() {
 
   // Handle Save Checklist
   const handleSaveChecklist = async () => {
-    if (!selectedSPPGId) return;
+    if (!selectedSPPGId || selectedSPPGId === 'all') return;
     setSavingChecklist(true);
     try {
       const payload = {
@@ -857,6 +907,7 @@ export default function LaporanSPPGView() {
                 selectedId={selectedSPPGId}
                 onSelect={(id) => setSelectedSPPGId(id)}
                 reportedSppgIds={reportedSppgIds}
+                allowAll={!isKepala}
               />
             </div>
           )}
@@ -1166,7 +1217,8 @@ export default function LaporanSPPGView() {
       {/* VIEW 1: LAPORAN MENU HARIAN */}
       {subTab === 'daily' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Kolom Kiri: Form Input Laporan Harian */}
+          {/* Kolom Kiri: Form Input Laporan Harian (disembunyikan saat mode Semua Unit SPPG) */}
+          {!isAllSPPG && (
           <div className="lg:col-span-5 space-y-4">
             <div
               className="glass-card rounded-2xl p-5 border"
@@ -1379,9 +1431,10 @@ export default function LaporanSPPGView() {
               </form>
             </div>
           </div>
+          )}
 
           {/* Kolom Kanan: Riwayat Laporan & Galeri Foto Terpublikasi */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className={`${isAllSPPG ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-4`}>
             <div
               className="glass-card rounded-2xl p-5 border space-y-4"
               style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
@@ -1398,7 +1451,7 @@ export default function LaporanSPPGView() {
                     </span>
                   </div>
                   <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Dokumentasi visual sajian makanan bergizi gratis untuk {currentSPPG?.nama || 'SPPG terpilih'}.
+                    Dokumentasi visual sajian makanan bergizi gratis untuk {isAllSPPG ? 'seluruh unit SPPG aktif' : (currentSPPG?.nama || 'SPPG terpilih')}.
                   </p>
                 </div>
 
@@ -1469,7 +1522,7 @@ export default function LaporanSPPGView() {
                     type="text"
                     value={reportSearch}
                     onChange={(e) => setReportSearch(e.target.value)}
-                    placeholder="Cari nama menu makanan atau tanggal..."
+                    placeholder={isAllSPPG ? 'Cari nama SPPG, menu makanan, atau tanggal...' : 'Cari nama menu makanan atau tanggal...'}
                     className="w-full pl-8 pr-7 py-2 rounded-xl text-xs font-medium outline-none border transition-all"
                     style={{
                       background: 'var(--bg-elevated)',
@@ -1668,6 +1721,13 @@ export default function LaporanSPPGView() {
                                     {/* Keterangan Sajian Menu */}
                                     <div className="p-3 flex-1 flex flex-col justify-between">
                                       <div>
+                                        {r.sppg_nama && (
+                                          <div className="mb-1 flex items-center gap-1.5">
+                                            <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 truncate max-w-full">
+                                              {r.sppg_nama}
+                                            </span>
+                                          </div>
+                                        )}
                                         <h6 className="text-xs font-bold line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" style={{ color: 'var(--text-primary)' }}>
                                           {r.menu_name}
                                         </h6>
@@ -1705,6 +1765,13 @@ export default function LaporanSPPGView() {
                                       />
 
                                       <div className="min-w-0">
+                                        {r.sppg_nama && (
+                                          <div className="mb-0.5">
+                                            <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                              {r.sppg_nama}
+                                            </span>
+                                          </div>
+                                        )}
                                         <div className="flex flex-wrap items-center gap-2">
                                           <span className="text-xs font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" style={{ color: 'var(--text-primary)' }}>
                                             {r.menu_name}
@@ -1810,7 +1877,7 @@ export default function LaporanSPPGView() {
                         {lightboxReport.menu_name}
                       </h3>
                       <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                        {formatIndoDate(lightboxReport.date)} {lightboxReport.distribution_time ? `• ${lightboxReport.distribution_time.slice(0, 5)} WIB` : ''}
+                        {lightboxReport.sppg_nama ? `${lightboxReport.sppg_nama} • ` : ''}{formatIndoDate(lightboxReport.date)} {lightboxReport.distribution_time ? `• ${lightboxReport.distribution_time.slice(0, 5)} WIB` : ''}
                       </p>
                     </div>
                   </div>
@@ -1956,7 +2023,35 @@ export default function LaporanSPPGView() {
       )}
 
       {/* VIEW 2: FORM CHECKLIST KELAYAKAN BGN (14 INDIKATOR) */}
-      {subTab === 'checklist' && (
+      {subTab === 'checklist' && isAllSPPG && (
+        <div
+          className="glass-card rounded-2xl p-8 border text-center space-y-4"
+          style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mx-auto">
+            <IconClipboard className="w-6 h-6 text-emerald-500" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+              Pilih Unit SPPG untuk Checklist Kelayakan BGN
+            </h4>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              Instrumen 14 indikator kelayakan diisi per unit dapur SPPG. Pilih unit SPPG di bawah ini (atau lewat pemilih di kanan atas) untuk melihat dan memperbarui skor kelayakannya.
+            </p>
+          </div>
+          <div className="flex justify-center pt-1">
+            <SPPGSearchableSelect
+              sppgList={sppgData}
+              selectedId={selectedSPPGId}
+              onSelect={(id) => setSelectedSPPGId(id)}
+              reportedSppgIds={reportedSppgIds}
+              allowAll={false}
+            />
+          </div>
+        </div>
+      )}
+
+      {subTab === 'checklist' && !isAllSPPG && (
         <div className="space-y-6">
           {/* Status Header Skor BGN */}
           <div

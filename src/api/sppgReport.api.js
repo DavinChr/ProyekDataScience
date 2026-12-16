@@ -42,6 +42,13 @@ export async function getSPPGDailyReports(sppgId) {
 }
 
 /**
+ * Mengambil seluruh riwayat laporan menu harian gabungan semua SPPG (khusus Admin & Super Admin)
+ */
+export async function getAllSPPGDailyReports(limit = 300) {
+  return await apiFetch(`/sppg/daily-reports?limit=${limit}`);
+}
+
+/**
  * Submit laporan menu harian SPPG (Foto, Video, Porsi, Menu)
  * @param {FormData} formData
  */
