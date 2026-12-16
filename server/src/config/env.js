@@ -6,9 +6,16 @@ require('dotenv').config();
 const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'MFA_ENCRYPTION_KEY'];
 const isProd = process.env.NODE_ENV === 'production';
 
+const INSECURE_DEFAULTS = new Set([
+  'fallback_secret',
+  'fallback_refresh_secret',
+  'fallback_mfa_encryption_key_32_bytes_hex',
+  'd418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154',
+]);
+
 REQUIRED_ENVS.forEach((env) => {
   const val = process.env[env];
-  if (!val || val === 'fallback_secret' || val === 'fallback_refresh_secret' || val === 'fallback_mfa_encryption_key_32_bytes_hex') {
+  if (!val || INSECURE_DEFAULTS.has(val)) {
     if (isProd) {
       throw new Error(`[FATAL SECURITY] Environment variable ${env} wajib diisi dengan nilai yang kuat dan aman di mode production!`);
     } else {
