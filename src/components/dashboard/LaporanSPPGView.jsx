@@ -454,14 +454,42 @@ export default function LaporanSPPGView() {
     return new Set(Array.isArray(ids) ? ids.map(Number) : []);
   }, [reportingStats]);
 
-  // Fetch riwayat laporan (mendukung mode gabungan 'all' untuk Admin/Super Admin)
+  // Fetch riwayat laporan (mendukung mode gabungan 'all' untuk Admin/Super Admin, dengan fallback jika backend belum redeploy)
   const fetchReports = useCallback(async (sppgId) => {
     if (!sppgId) return;
     setLoadingReports(true);
     try {
-      const res = sppgId === 'all'
-        ? await getAllSPPGDailyReports(300)
-        : await getSPPGDailyReports(sppgId);
+      if (sppgId === 'all') {
+        try {
+          const res = await getAllSPPGDailyReports(300);
+          setReports(res.data || []);
+          return;
+        } catch (primaryErr) {
+          console.warn('Endpoint /sppg/daily-reports belum tersedia, memakai fallback per-SPPG:', primaryErr);
+          const statsRes = await getSPPGReportingStats({ period: 'all' });
+          const ids = Array.isArray(statsRes?.data?.reported_sppg_ids) ? statsRes.data.reported_sppg_ids : [];
+          const combined = [];
+          const BATCH_SIZE = 6;
+          for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+            const batch = ids.slice(i, i + BATCH_SIZE);
+            const results = await Promise.allSettled(batch.map((id) => getSPPGDailyReports(id)));
+            results.forEach((r) => {
+              if (r.status === 'fulfilled' && Array.isArray(r.value?.data)) {
+                combined.push(...r.value.data);
+              }
+            });
+          }
+          combined.sort((a, b) => {
+            const dA = normalizeReportDateStr(a.date);
+            const dB = normalizeReportDateStr(b.date);
+            if (dB !== dA) return dB.localeCompare(dA);
+            return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+          });
+          setReports(combined);
+          return;
+        }
+      }
+      const res = await getSPPGDailyReports(sppgId);
       setReports(res.data || []);
     } catch (err) {
       console.error('Gagal mengambil laporan harian:', err);
