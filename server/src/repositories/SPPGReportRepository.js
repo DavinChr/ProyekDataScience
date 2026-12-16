@@ -35,7 +35,7 @@ class SPPGReportRepository {
         distribution_time = COALESCE(EXCLUDED.distribution_time, sppg_daily_reports.distribution_time),
         notes = COALESCE(EXCLUDED.notes, sppg_daily_reports.notes),
         updated_at = CURRENT_TIMESTAMP
-      RETURNING *;
+      RETURNING *, TO_CHAR(date, 'YYYY-MM-DD') AS date;
     `;
     const values = [
       sppg_id,
@@ -57,11 +57,11 @@ class SPPGReportRepository {
    */
   static async getDailyReportsBySPPG(sppg_id, limit = 30) {
     const query = `
-      SELECT r.*, s.nama AS sppg_nama
+      SELECT r.*, TO_CHAR(r.date, 'YYYY-MM-DD') AS date, s.nama AS sppg_nama
       FROM sppg_daily_reports r
       JOIN sppg s ON r.sppg_id = s.id_sppg
       WHERE r.sppg_id = $1
-      ORDER BY r.date DESC
+      ORDER BY r.date DESC, r.updated_at DESC
       LIMIT $2;
     `;
     const { rows } = await pool.query(query, [sppg_id, limit]);
@@ -73,7 +73,7 @@ class SPPGReportRepository {
    */
   static async getDailyReportByDate(sppg_id, date) {
     const query = `
-      SELECT r.*, s.nama AS sppg_nama
+      SELECT r.*, TO_CHAR(r.date, 'YYYY-MM-DD') AS date, s.nama AS sppg_nama
       FROM sppg_daily_reports r
       JOIN sppg s ON r.sppg_id = s.id_sppg
       WHERE r.sppg_id = $1 AND r.date = $2
@@ -113,7 +113,7 @@ class SPPGReportRepository {
         verified_at = COALESCE(EXCLUDED.verified_at, sppg_operational_checklist.verified_at),
         checklist_data = EXCLUDED.checklist_data,
         updated_at = CURRENT_TIMESTAMP
-      RETURNING *;
+      RETURNING *, TO_CHAR(date, 'YYYY-MM-DD') AS date;
     `;
     const values = [
       sppg_id,
@@ -161,7 +161,7 @@ class SPPGReportRepository {
         c.is_verified,
         c.verified_by,
         c.verified_at,
-        r.date AS latest_menu_date,
+        TO_CHAR(r.date, 'YYYY-MM-DD') AS latest_menu_date,
         r.updated_at AS latest_menu_updated_at,
         r.menu_name AS latest_menu_name,
         r.portions_sent AS latest_portions,
@@ -181,6 +181,126 @@ class SPPGReportRepository {
     `;
     const { rows } = await pool.query(query);
     return rows;
+  }
+
+  /**
+   * Mengambil statistik kepatuhan pelaporan berbasis SPPG unik (DISTINCT sppg_id)
+   * sesuai filter periode/tanggal aktif (menggunakan zona waktu WIB / Asia/Jakarta).
+   */
+  static async getReportingStats({ period = 'today', date = null } = {}) {
+    let periodCondition = '';
+    const periodValues = [];
+    let normalizedPeriod = 'today';
+    let normalizedDate = null;
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      normalizedPeriod = 'date';
+      normalizedDate = date;
+      periodCondition = 'AND r.date = $1::date';
+      periodValues.push(date);
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(period)) {
+      normalizedPeriod = 'date';
+      normalizedDate = period;
+      periodCondition = 'AND r.date = $1::date';
+      periodValues.push(period);
+    } else if (period === 'all') {
+      normalizedPeriod = 'all';
+      periodCondition = '';
+    } else if (period === 'this-month') {
+      normalizedPeriod = 'this-month';
+      periodCondition = "AND TO_CHAR(r.date, 'YYYY-MM') = TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM')";
+    } else if (/^\d{4}-\d{2}$/.test(period)) {
+      normalizedPeriod = period;
+      periodCondition = "AND TO_CHAR(r.date, 'YYYY-MM') = $1";
+      periodValues.push(period);
+    } else {
+      normalizedPeriod = 'today';
+      periodCondition = "AND r.date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta')::date";
+    }
+
+    const [
+      totalRes,
+      todayRes,
+      allTimeRes,
+      periodRes,
+      monthsRes,
+    ] = await Promise.all([
+      pool.query(`
+        SELECT
+          COUNT(*)::int AS total_sppg,
+          TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS today_date,
+          TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM') AS current_month
+        FROM sppg
+        WHERE isactive = TRUE;
+      `),
+      pool.query(`
+        SELECT
+          COUNT(DISTINCT r.sppg_id)::int AS unique_sppg,
+          COUNT(*)::int AS total_reports
+        FROM sppg_daily_reports r
+        JOIN sppg s ON r.sppg_id = s.id_sppg
+        WHERE s.isactive = TRUE
+          AND r.date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta')::date;
+      `),
+      pool.query(`
+        SELECT
+          COUNT(DISTINCT r.sppg_id)::int AS unique_sppg,
+          COUNT(*)::int AS total_reports
+        FROM sppg_daily_reports r
+        JOIN sppg s ON r.sppg_id = s.id_sppg
+        WHERE s.isactive = TRUE;
+      `),
+      pool.query(
+        `
+        SELECT
+          COUNT(DISTINCT r.sppg_id)::int AS unique_sppg,
+          COUNT(*)::int AS total_reports,
+          COALESCE(ARRAY_AGG(DISTINCT r.sppg_id), ARRAY[]::integer[]) AS reported_sppg_ids
+        FROM sppg_daily_reports r
+        JOIN sppg s ON r.sppg_id = s.id_sppg
+        WHERE s.isactive = TRUE
+          ${periodCondition};
+        `,
+        periodValues
+      ),
+      pool.query(`
+        SELECT DISTINCT TO_CHAR(r.date, 'YYYY-MM') AS ym
+        FROM sppg_daily_reports r
+        JOIN sppg s ON r.sppg_id = s.id_sppg
+        WHERE s.isactive = TRUE
+        ORDER BY ym DESC;
+      `),
+    ]);
+
+    const totalSppg = totalRes.rows[0]?.total_sppg || 0;
+    const todayDate = totalRes.rows[0]?.today_date || new Date().toISOString().slice(0, 10);
+    const currentMonth = totalRes.rows[0]?.current_month || todayDate.slice(0, 7);
+    const reportedTodaySppg = todayRes.rows[0]?.unique_sppg || 0;
+    const reportedAllTimeSppg = allTimeRes.rows[0]?.unique_sppg || 0;
+    const reportedPeriodSppg = periodRes.rows[0]?.unique_sppg || 0;
+    const totalReportsPeriod = periodRes.rows[0]?.total_reports || 0;
+    const reportedSppgIds = Array.isArray(periodRes.rows[0]?.reported_sppg_ids)
+      ? periodRes.rows[0].reported_sppg_ids.map((id) => Number(id))
+      : [];
+    const availableMonths = monthsRes.rows.map((row) => row.ym).filter(Boolean);
+    const complianceRate = totalSppg > 0
+      ? Math.round((reportedPeriodSppg / totalSppg) * 1000) / 10
+      : 0;
+
+    return {
+      today_date: todayDate,
+      current_month: currentMonth,
+      active_period: normalizedPeriod,
+      active_date: normalizedDate,
+      total_sppg: totalSppg,
+      reported_today_sppg: reportedTodaySppg,
+      reported_period_sppg: reportedPeriodSppg,
+      total_reports_period: totalReportsPeriod,
+      reported_all_time_sppg: reportedAllTimeSppg,
+      compliance_rate: complianceRate,
+      available_months: availableMonths,
+      reported_sppg_ids: reportedSppgIds,
+    };
   }
 }
 

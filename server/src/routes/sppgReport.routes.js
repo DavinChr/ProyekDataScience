@@ -13,6 +13,9 @@ const SPPGReportController = require('../controllers/SPPGReportController');
 // 1. Endpoint Publik untuk Peta & Transparansi
 router.get('/public-summary', SPPGReportController.getPublicSummary);
 
+// 1b. Statistik kepatuhan pelaporan (distinct SPPG yang melapor pada periode terpilih)
+router.get('/reporting-stats', requireAuth, SPPGReportController.getReportingStats);
+
 // 2. Endpoint Data Detail & Operasional SPPG & Admin (Memerlukan Login & Hak Kepemilikan SPPG)
 router.get('/:sppg_id/checklist', requireSPPGOwnership, SPPGReportController.getChecklist);
 router.get('/:sppg_id/daily-reports', requireSPPGOwnership, SPPGReportController.getDailyReports);
