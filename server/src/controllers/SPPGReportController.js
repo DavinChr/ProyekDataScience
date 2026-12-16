@@ -73,6 +73,14 @@ const getDailyReports = handle(async (req, res) => {
   res.json({ success: true, data: reports, retention_days: null });
 });
 
+// Mengambil seluruh riwayat laporan menu harian gabungan semua SPPG (khusus Admin & Super Admin)
+const getAllDailyReports = handle(async (req, res) => {
+  const rawLimit = parseInt(req.query.limit, 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(1000, Math.max(1, rawLimit)) : 300;
+  const reports = await SPPGReportService.getAllDailyReports(limit);
+  res.json({ success: true, data: reports, retention_days: null });
+});
+
 // Upload media bukti checklist (foto atau video alur) dengan kompresi gambar otomatis
 const uploadChecklistMedia = handle(async (req, res) => {
   if (!req.file) {
@@ -156,6 +164,7 @@ const getReportingStats = handle(async (req, res) => {
 module.exports = {
   submitDailyReport,
   getDailyReports,
+  getAllDailyReports,
   uploadChecklistMedia,
   submitChecklist,
   getChecklist,

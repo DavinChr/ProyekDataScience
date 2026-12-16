@@ -69,6 +69,27 @@ class SPPGReportRepository {
   }
 
   /**
+   * Ambil seluruh riwayat laporan menu harian dari semua SPPG aktif (khusus Admin / Super Admin)
+   */
+  static async getAllDailyReports(limit = 300) {
+    const query = `
+      SELECT
+        r.*,
+        TO_CHAR(r.date, 'YYYY-MM-DD') AS date,
+        s.nama AS sppg_nama,
+        s.kecamatan AS sppg_kecamatan,
+        s.alamat AS sppg_alamat
+      FROM sppg_daily_reports r
+      JOIN sppg s ON r.sppg_id = s.id_sppg
+      WHERE s.isactive = TRUE
+      ORDER BY r.date DESC, r.updated_at DESC
+      LIMIT $1;
+    `;
+    const { rows } = await pool.query(query, [limit]);
+    return rows;
+  }
+
+  /**
    * Mengambil laporan menu hari ini atau tanggal tertentu untuk SPPG
    */
   static async getDailyReportByDate(sppg_id, date) {
