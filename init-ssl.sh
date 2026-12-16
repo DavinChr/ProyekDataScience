@@ -38,10 +38,12 @@ docker compose run --rm certbot certonly \
     --force-renewal \
     -d "$DOMAIN"
 
-# 3. Ganti konfigurasi Nginx menjadi HTTPS (nginx.ssl.conf)
+# 3. Ganti konfigurasi Nginx menjadi HTTPS (nginx.ssl.conf) tanpa mengubah file sumber git
 echo "[3/4] Mengaktifkan konfigurasi HTTPS Nginx..."
-sed -i "s/\${DOMAIN_NAME}/$DOMAIN/g" nginx.ssl.conf
-docker cp nginx.ssl.conf mbg_frontend:/etc/nginx/conf.d/default.conf
+TMP_SSL_CONF=$(mktemp)
+sed "s/\${DOMAIN_NAME}/$DOMAIN/g" nginx.ssl.conf > "$TMP_SSL_CONF"
+docker cp "$TMP_SSL_CONF" mbg_frontend:/etc/nginx/conf.d/default.conf
+rm -f "$TMP_SSL_CONF"
 
 # 4. Reload Nginx agar SSL langsung aktif
 echo "[4/4] Me-reload Nginx..."
