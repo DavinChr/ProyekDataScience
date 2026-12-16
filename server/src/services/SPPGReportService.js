@@ -231,6 +231,13 @@ class SPPGReportService {
   static async getPublicSummary() {
     return await SPPGReportRepository.getAllSPPGPublicSummary();
   }
+
+  /**
+   * Ambil statistik jumlah SPPG unik yang sudah melapor berdasarkan periode/tanggal
+   */
+  static async getReportingStats(filters = {}) {
+    return await SPPGReportRepository.getReportingStats(filters);
+  }
 }
 
 module.exports = SPPGReportService;

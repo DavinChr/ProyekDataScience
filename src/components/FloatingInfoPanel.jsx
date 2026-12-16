@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDataWarehouse } from '../context/DataWarehouse';
 import { getMediaUrl } from '../api/apiClient';
 import { formatIndoDate } from '../utils/dateFormatter';
+import { ReportImagePreview, ReportVideoPlayer } from './dashboard/ReportMediaViewer';
 import { IconFood, IconWarning, IconPlant, IconCamera, IconVideo, IconLightbulb, IconStore, IconBuilding } from './common/Icons';
 
 // Badge colours per category — quiet neutral pills with subtle indicator dots
@@ -267,29 +268,32 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                       </div>
                     )}
 
-                    {/* Video or Photo Preview */}
-                    {sppgReport.latest_video_url ? (
+                    {/* Video and/or Photo Preview */}
+                    {sppgReport.latest_video_url && (
                       <div className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 bg-black/40 aspect-video flex items-center justify-center relative group">
-                        <video
-                          src={getMediaUrl(sppgReport.latest_video_url)}
-                          controls
-                          className="w-full h-full object-contain"
-                          preload="metadata"
+                        <ReportVideoPlayer
+                          src={sppgReport.latest_video_url}
+                          poster={sppgReport.latest_photo_url}
+                          title={sppgReport.latest_menu_name || 'Dokumentasi Video Menu'}
+                          className="w-full h-full object-contain bg-black"
+                          compact
                         />
                         <button
                           type="button"
                           onClick={() => setFullscreenMedia({
                             type: 'video',
                             url: getMediaUrl(sppgReport.latest_video_url),
+                            poster: sppgReport.latest_photo_url,
                             title: sppgReport.latest_menu_name || 'Dokumentasi Menu'
                           })}
-                          className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-lg"
+                          className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-lg cursor-pointer"
                         >
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
                           <span>Perbesar</span>
                         </button>
                       </div>
-                    ) : sppgReport.latest_photo_url ? (
+                    )}
+                    {sppgReport.latest_photo_url && (
                       <div
                         onClick={() => setFullscreenMedia({
                           type: 'image',
@@ -299,29 +303,13 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                         className="rounded-xl overflow-hidden mb-2.5 border border-blue-500/20 aspect-video bg-black/40 relative group flex items-center justify-center cursor-zoom-in hover:border-blue-400/50 transition-all"
                         title="Klik untuk memperbesar gambar"
                       >
-                        <img
-                          src={getMediaUrl(sppgReport.latest_photo_url)}
+                        <ReportImagePreview
+                          src={sppgReport.latest_photo_url}
                           alt={sppgReport.latest_menu_name}
+                          variant="card"
+                          fallbackTitle={sppgReport.latest_menu_name}
                           className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            const fallback = e.currentTarget.nextElementSibling;
-                            if (fallback) fallback.style.display = 'flex';
-                            if (e.currentTarget.parentElement) {
-                              e.currentTarget.parentElement.style.cursor = 'default';
-                              e.currentTarget.parentElement.onclick = (evt) => evt.stopPropagation();
-                            }
-                          }}
                         />
-                        <div
-                          style={{ display: 'none' }}
-                          className="w-full h-full min-h-[140px] flex flex-col items-center justify-center p-4 bg-zinc-900/60 text-zinc-400 text-center"
-                        >
-                          <IconFood className="w-8 h-8 mb-2 text-zinc-400" />
-                          <span className="text-xs font-bold text-zinc-200">{sppgReport.latest_menu_name}</span>
-                          <span className="text-[10px] text-zinc-400 mt-1">Dokumentasi foto sedang diproses / telah diarsipkan</span>
-                        </div>
                         {/* Hover Overlay Hint */}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                           <span className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xl">
@@ -330,7 +318,7 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
                           </span>
                         </div>
                       </div>
-                    ) : null}
+                    )}
 
                     <p className="text-xs font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
                       {sppgReport.latest_menu_name}
@@ -576,16 +564,18 @@ export default function FloatingInfoPanel({ onDismiss, isAdmin = false }) {
             onClick={(e) => e.stopPropagation()}
           >
             {fullscreenMedia.type === 'video' ? (
-              <video
+              <ReportVideoPlayer
                 src={fullscreenMedia.url}
-                controls
-                autoPlay
-                className="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-xl"
+                poster={fullscreenMedia.poster}
+                title={fullscreenMedia.title || 'Video Menu'}
+                className="max-w-full max-h-[72vh] w-full h-auto object-contain rounded-xl bg-black"
               />
             ) : (
-              <img
+              <ReportImagePreview
                 src={fullscreenMedia.url}
                 alt={fullscreenMedia.title || 'Foto Menu'}
+                variant="lightbox"
+                fallbackTitle={fullscreenMedia.title}
                 className="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-xl select-none"
               />
             )}

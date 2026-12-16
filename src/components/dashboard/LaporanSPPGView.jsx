@@ -12,13 +12,48 @@ import { useAuth } from '../../context/AuthContext';
 import {
   getSPPGDailyReports,
   getSPPGChecklist,
+  getSPPGReportingStats,
   submitDailyReport,
   submitChecklist,
   uploadChecklistMedia,
 } from '../../api/sppgReport.api';
 import { getMediaUrl } from '../../api/apiClient';
 import { compressImageClient } from '../../utils/imageCompressor';
-import { IconFood, IconClipboard, IconCamera, IconVideo, IconPublish, IconRefresh, IconCalendar, IconSave, IconMapPin, IconWarning } from '../common/Icons';
+import { ReportImagePreview, ReportVideoPlayer } from './ReportMediaViewer';
+import { IconFood, IconClipboard, IconCamera, IconVideo, IconPublish, IconRefresh, IconCalendar, IconSave, IconMapPin, IconWarning, IconCheck } from '../common/Icons';
+
+// Helper tanggal hari ini dalam zona waktu WIB (Asia/Jakarta)
+function getTodayWIB() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch (_) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+// Normalisasi string tanggal laporan ke format YYYY-MM-DD (kompatibel untuk DATE maupun ISO timestamp)
+function normalizeReportDateStr(dateVal) {
+  if (!dateVal) return '';
+  const str = String(dateVal).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return str.slice(0, 10);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(parsed);
+  } catch (_) {
+    return str.slice(0, 10);
+  }
+}
 
 // 14 Indikator Bobot Resmi BGN
 const BGN_INDICATORS = [
@@ -41,7 +76,7 @@ const BGN_INDICATORS = [
 /**
  * Searchable Combobox Component untuk memilih Unit SPPG
  */
-function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
+function SPPGSearchableSelect({ sppgList, selectedId, onSelect, reportedSppgIds }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const wrapperRef = useRef(null);
@@ -165,6 +200,7 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
               filteredList.map((s) => {
                 const id = s.id || s.id_sppg;
                 const isSelected = id === Number(selectedId);
+                const hasReported = reportedSppgIds?.has(Number(id));
                 return (
                   <button
                     key={id}
@@ -192,6 +228,11 @@ function SPPGSearchableSelect({ sppgList, selectedId, onSelect }) {
                         >
                           {s.nama}
                         </span>
+                        {hasReported && (
+                          <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 flex-shrink-0">
+                            Melapor
+                          </span>
+                        )}
                         {isSelected && (
                           <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-blue-600 dark:bg-blue-400" />
                         )}
@@ -246,12 +287,35 @@ export default function LaporanSPPGView() {
   const [reports, setReports] = useState([]);
   const [loadingReports, setLoadingReports] = useState(false);
 
+  // State Indikator Kepatuhan Pelaporan (Jumlah SPPG Unik Melapor)
+  const [statsPeriod, setStatsPeriod] = useState('today'); // 'today' | 'this-month' | 'all' | 'YYYY-MM' | 'date'
+  const [statsDate, setStatsDate] = useState(() => getTodayWIB());
+  const [reportingStats, setReportingStats] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+
   // State Manajemen Galeri & Arsip Riwayat Foto & Menu (Solusi agar tidak menumpuk dalam hitungan minggu/tahun)
   const [reportViewMode, setReportViewMode] = useState('gallery'); // 'gallery' | 'list'
   const [reportSearch, setReportSearch] = useState('');
-  const [selectedPeriod, setSelectedPeriod] = useState('all'); // 'all' | 'this-month' | 'YYYY-MM'
+  const [selectedPeriod, setSelectedPeriod] = useState('all'); // 'all' | 'today' | 'this-month' | 'YYYY-MM'
   const [collapsedMonths, setCollapsedMonths] = useState(new Set());
   const [lightboxReport, setLightboxReport] = useState(null);
+  const [lightboxMediaTab, setLightboxMediaTab] = useState('photo'); // 'photo' | 'video'
+
+  const openReportLightbox = useCallback((report, preferredTab = null) => {
+    if (!report) return;
+    setLightboxReport(report);
+    if (preferredTab === 'video' && report.video_url) {
+      setLightboxMediaTab('video');
+    } else if (preferredTab === 'photo' && report.photo_url) {
+      setLightboxMediaTab('photo');
+    } else if (report.photo_url) {
+      setLightboxMediaTab('photo');
+    } else if (report.video_url) {
+      setLightboxMediaTab('video');
+    } else {
+      setLightboxMediaTab('photo');
+    }
+  }, []);
 
   const formatIndoMonth = useCallback((ym) => {
     if (!ym || ym === 'Lainnya') return 'Lainnya';
@@ -267,7 +331,9 @@ export default function LaporanSPPGView() {
   const formatIndoDate = useCallback((dateStr) => {
     if (!dateStr) return '';
     try {
-      const d = new Date(dateStr);
+      const normalized = normalizeReportDateStr(dateStr);
+      const [y, m, day] = normalized.split('-').map(Number);
+      const d = (y && m && day) ? new Date(y, m - 1, day) : new Date(dateStr);
       return d.toLocaleDateString('id-ID', {
         weekday: 'short',
         day: 'numeric',
@@ -280,7 +346,7 @@ export default function LaporanSPPGView() {
   }, []);
 
   // State Form Laporan Harian
-  const [formDate, setFormDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [formDate, setFormDate] = useState(() => getTodayWIB());
   const [menuName, setMenuName] = useState('');
   const [menuDesc, setMenuDesc] = useState('');
   const [portions, setPortions] = useState('');
@@ -319,6 +385,33 @@ export default function LaporanSPPGView() {
   const [savingChecklist, setSavingChecklist] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [verifiedBy, setVerifiedBy] = useState('');
+
+  // Fetch statistik kepatuhan pelaporan (distinct SPPG yang sudah melapor)
+  const fetchReportingStats = useCallback(async (periodParam = statsPeriod, dateParam = statsDate) => {
+    setLoadingStats(true);
+    try {
+      const res = await getSPPGReportingStats(
+        periodParam === 'date'
+          ? { period: 'date', date: dateParam }
+          : { period: periodParam }
+      );
+      setReportingStats(res.data || null);
+    } catch (err) {
+      console.error('Gagal mengambil statistik kepatuhan pelaporan SPPG:', err);
+    } finally {
+      setLoadingStats(false);
+    }
+  }, [statsPeriod, statsDate]);
+
+  useEffect(() => {
+    fetchReportingStats(statsPeriod, statsDate);
+  }, [statsPeriod, statsDate, fetchReportingStats]);
+
+  // Set ID SPPG unik yang sudah melapor pada periode aktif
+  const reportedSppgIds = useMemo(() => {
+    const ids = reportingStats?.reported_sppg_ids;
+    return new Set(Array.isArray(ids) ? ids.map(Number) : []);
+  }, [reportingStats]);
 
   // Fetch riwayat laporan
   const fetchReports = useCallback(async (sppgId) => {
@@ -363,35 +456,56 @@ export default function LaporanSPPGView() {
     }
   }, [selectedSPPGId, fetchReports, fetchChecklist]);
 
-  // Seluruh periode bulan yang tersedia di data laporan (misal: '2026-11', '2026-10')
+  // Sinkronisasi filter periode antara bilah kepatuhan & filter arsip riwayat
+  const handleSelectArchivePeriod = useCallback((nextPeriod) => {
+    setSelectedPeriod(nextPeriod);
+    if (nextPeriod === 'today' || nextPeriod === 'this-month' || nextPeriod === 'all' || /^\d{4}-\d{2}$/.test(nextPeriod)) {
+      setStatsPeriod(nextPeriod);
+    }
+  }, []);
+
+  const handleSelectStatsPeriod = useCallback((nextPeriod) => {
+    setStatsPeriod(nextPeriod);
+    if (nextPeriod === 'today' || nextPeriod === 'this-month' || nextPeriod === 'all' || /^\d{4}-\d{2}$/.test(nextPeriod)) {
+      setSelectedPeriod(nextPeriod);
+    }
+  }, []);
+
+  // Seluruh periode bulan yang tersedia di data laporan (misal: '2026-12', '2026-11')
   const availablePeriods = useMemo(() => {
     const set = new Set();
     reports.forEach((r) => {
-      if (r.date && r.date.length >= 7) {
-        set.add(r.date.slice(0, 7));
-      }
+      const d = normalizeReportDateStr(r.date);
+      if (d.length >= 7) set.add(d.slice(0, 7));
     });
     return Array.from(set).sort().reverse();
   }, [reports]);
 
   // Pengelompokan laporan per bulan setelah difilter pencarian & periode
   const { groupedReports, totalFiltered, totalPortionsFiltered } = useMemo(() => {
+    const todayWIB = getTodayWIB();
+    const thisMonthWIB = todayWIB.slice(0, 7);
+
     let list = reports;
     if (reportSearch.trim()) {
       const q = reportSearch.toLowerCase();
-      list = list.filter((r) =>
-        (r.menu_name && r.menu_name.toLowerCase().includes(q)) ||
-        (r.date && r.date.includes(q)) ||
-        (r.menu_description && r.menu_description.toLowerCase().includes(q))
-      );
+      list = list.filter((r) => {
+        const normDate = normalizeReportDateStr(r.date);
+        return (
+          (r.menu_name && r.menu_name.toLowerCase().includes(q)) ||
+          (normDate && normDate.includes(q)) ||
+          (r.menu_description && r.menu_description.toLowerCase().includes(q))
+        );
+      });
     }
 
     if (selectedPeriod !== 'all') {
-      if (selectedPeriod === 'this-month') {
-        const nowStr = new Date().toISOString().slice(0, 7);
-        list = list.filter((r) => r.date && r.date.startsWith(nowStr));
+      if (selectedPeriod === 'today') {
+        list = list.filter((r) => normalizeReportDateStr(r.date) === todayWIB);
+      } else if (selectedPeriod === 'this-month') {
+        list = list.filter((r) => normalizeReportDateStr(r.date).startsWith(thisMonthWIB));
       } else {
-        list = list.filter((r) => r.date && r.date.startsWith(selectedPeriod));
+        list = list.filter((r) => normalizeReportDateStr(r.date).startsWith(selectedPeriod));
       }
     }
 
@@ -399,7 +513,8 @@ export default function LaporanSPPGView() {
     let totalPortions = 0;
 
     list.forEach((r) => {
-      const monthKey = r.date ? r.date.slice(0, 7) : 'Lainnya';
+      const normDate = normalizeReportDateStr(r.date);
+      const monthKey = normDate.length >= 7 ? normDate.slice(0, 7) : 'Lainnya';
       if (!groups[monthKey]) groups[monthKey] = [];
       groups[monthKey].push(r);
       totalPortions += Number(r.portions_sent || 0);
@@ -432,22 +547,20 @@ export default function LaporanSPPGView() {
   const handleNextLightbox = useCallback(() => {
     if (!lightboxReport || mediaReports.length === 0) return;
     const currentIndex = mediaReports.findIndex((r) => r.id === lightboxReport.id);
-    if (currentIndex !== -1 && currentIndex < mediaReports.length - 1) {
-      setLightboxReport(mediaReports[currentIndex + 1]);
-    } else {
-      setLightboxReport(mediaReports[0]);
-    }
-  }, [lightboxReport, mediaReports]);
+    const nextReport = currentIndex !== -1 && currentIndex < mediaReports.length - 1
+      ? mediaReports[currentIndex + 1]
+      : mediaReports[0];
+    openReportLightbox(nextReport);
+  }, [lightboxReport, mediaReports, openReportLightbox]);
 
   const handlePrevLightbox = useCallback(() => {
     if (!lightboxReport || mediaReports.length === 0) return;
     const currentIndex = mediaReports.findIndex((r) => r.id === lightboxReport.id);
-    if (currentIndex > 0) {
-      setLightboxReport(mediaReports[currentIndex - 1]);
-    } else {
-      setLightboxReport(mediaReports[mediaReports.length - 1]);
-    }
-  }, [lightboxReport, mediaReports]);
+    const prevReport = currentIndex > 0
+      ? mediaReports[currentIndex - 1]
+      : mediaReports[mediaReports.length - 1];
+    openReportLightbox(prevReport);
+  }, [lightboxReport, mediaReports, openReportLightbox]);
 
   // Keyboard navigation untuk Lightbox
   useEffect(() => {
@@ -514,6 +627,7 @@ export default function LaporanSPPGView() {
       setPortions('');
       setNotes('');
       fetchReports(selectedSPPGId);
+      fetchReportingStats(statsPeriod, statsDate);
       refetch();
     } catch (err) {
       addToast(err.message || 'Gagal menyimpan laporan menu harian.', 'error');
@@ -742,11 +856,267 @@ export default function LaporanSPPGView() {
                 sppgList={sppgData}
                 selectedId={selectedSPPGId}
                 onSelect={(id) => setSelectedSPPGId(id)}
+                reportedSppgIds={reportedSppgIds}
               />
             </div>
           )}
         </div>
       </div>
+
+      {/* Indikator Kepatuhan Pelaporan SPPG (Ringkasan SPPG Unik Melapor untuk Pemantauan Pimpinan) */}
+      {(() => {
+        const totalSppg = reportingStats?.total_sppg ?? sppgData.filter((s) => s.isActive !== false).length;
+        const reportedCount = reportingStats?.reported_period_sppg ?? 0;
+        const totalReportsPeriod = reportingStats?.total_reports_period ?? 0;
+        const reportedToday = reportingStats?.reported_today_sppg ?? 0;
+        const reportedAllTime = reportingStats?.reported_all_time_sppg ?? 0;
+        const unreportedCount = Math.max(0, totalSppg - reportedCount);
+        const complianceRate = reportingStats?.compliance_rate ?? (totalSppg > 0 ? Math.round((reportedCount / totalSppg) * 1000) / 10 : 0);
+        const clampedProgress = Math.min(100, Math.max(0, complianceRate));
+        const statsMonths = reportingStats?.available_months || availablePeriods;
+
+        let periodTitle = 'SPPG Melapor Hari Ini';
+        let periodSubtitle = `Unit SPPG unik yang telah mengirim laporan (${formatIndoDate(reportingStats?.today_date || getTodayWIB())})`;
+
+        if (statsPeriod === 'this-month') {
+          periodTitle = 'SPPG Melapor Bulan Ini';
+          periodSubtitle = `${reportedCount} SPPG unik dari ${totalReportsPeriod} laporan masuk (${formatIndoMonth(reportingStats?.current_month || getTodayWIB().slice(0, 7))})`;
+        } else if (statsPeriod === 'all') {
+          periodTitle = 'Total SPPG Sudah Melapor';
+          periodSubtitle = `${reportedCount} SPPG unik dari ${totalReportsPeriod} total laporan tersimpan`;
+        } else if (statsPeriod === 'date') {
+          periodTitle = `SPPG Melapor (${formatIndoDate(statsDate)})`;
+          periodSubtitle = `${reportedCount} SPPG unik mengirim laporan pada tanggal terpilih`;
+        } else if (/^\d{4}-\d{2}$/.test(statsPeriod)) {
+          periodTitle = `SPPG Melapor (${formatIndoMonth(statsPeriod)})`;
+          periodSubtitle = `${reportedCount} SPPG unik dari ${totalReportsPeriod} laporan masuk`;
+        }
+
+        const progressColor = complianceRate >= 75
+          ? '#10b981'
+          : complianceRate >= 40
+            ? '#f59e0b'
+            : '#2563eb';
+
+        return (
+          <div
+            className="glass-card rounded-2xl p-4 lg:p-5 border space-y-4"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            {/* Baris Atas: Judul & Filter Periode Kepatuhan */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 border"
+                  style={{
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    borderColor: 'rgba(16, 185, 129, 0.28)',
+                    color: '#10b981',
+                  }}
+                >
+                  <IconCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-extrabold tracking-tight flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <span>Pemantauan Kepatuhan Pelaporan SPPG</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                      SPPG Unik
+                    </span>
+                  </h4>
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    {periodSubtitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Kontrol Periode & Tanggal */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="p-0.5 rounded-xl border inline-flex items-center gap-0.5"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                >
+                  {[
+                    { key: 'today', label: 'Hari Ini' },
+                    { key: 'this-month', label: 'Bulan Ini' },
+                    { key: 'all', label: 'Semua' },
+                  ].map((opt) => {
+                    const active = statsPeriod === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handleSelectStatsPeriod(opt.key)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                          active ? 'bg-blue-600 text-white shadow-sm' : 'hover:text-blue-500'
+                        }`}
+                        style={{ color: active ? '#ffffff' : 'var(--text-secondary)' }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {statsMonths.length > 0 && (
+                  <select
+                    aria-label="Filter bulan kepatuhan"
+                    value={/^\d{4}-\d{2}$/.test(statsPeriod) ? statsPeriod : ''}
+                    onChange={(e) => {
+                      if (e.target.value) handleSelectStatsPeriod(e.target.value);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold outline-none border cursor-pointer"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      borderColor: /^\d{4}-\d{2}$/.test(statsPeriod) ? '#3b82f6' : 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <option value="">Pilih Bulan...</option>
+                    {statsMonths.map((ym) => (
+                      <option key={ym} value={ym}>
+                        {formatIndoMonth(ym)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <input
+                  type="date"
+                  aria-label="Filter tanggal spesifik kepatuhan"
+                  value={statsPeriod === 'date' ? statsDate : ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val) {
+                      setStatsDate(val);
+                      setStatsPeriod('date');
+                    } else {
+                      handleSelectStatsPeriod('today');
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-xl text-[11px] font-semibold outline-none border cursor-pointer"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    borderColor: statsPeriod === 'date' ? '#3b82f6' : 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                  title="Pilih tanggal spesifik untuk cek jumlah SPPG yang melapor"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => fetchReportingStats(statsPeriod, statsDate)}
+                  disabled={loadingStats}
+                  className="p-1.5 rounded-xl border transition-all hover:border-blue-500/50 cursor-pointer disabled:opacity-50"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                  title="Segarkan statistik kepatuhan"
+                >
+                  <IconRefresh className={`w-3.5 h-3.5 ${loadingStats ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Baris Statistik Utama */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* Kartu 1: Jumlah SPPG Unik Melapor pada Periode Aktif (Metrik Utama) */}
+              <div
+                className="sm:col-span-2 rounded-xl p-3.5 border flex flex-col justify-between gap-2.5"
+                style={{
+                  background: 'rgba(16, 185, 129, 0.06)',
+                  borderColor: 'rgba(16, 185, 129, 0.25)',
+                }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+                      {periodTitle}
+                    </span>
+                    <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
+                      <span className="text-2xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                        {loadingStats && !reportingStats ? '—' : reportedCount.toLocaleString('id-ID')}
+                      </span>
+                      <span className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
+                        / {totalSppg.toLocaleString('id-ID')} SPPG
+                      </span>
+                    </div>
+                  </div>
+
+                  <span
+                    className="px-2.5 py-1 rounded-xl text-xs font-black tabular-nums border"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'rgba(16, 185, 129, 0.3)',
+                      color: progressColor,
+                    }}
+                  >
+                    {complianceRate.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                  </span>
+                </div>
+
+                {/* Progress Bar Kepatuhan */}
+                <div className="space-y-1">
+                  <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-elevated)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${clampedProgress}%`,
+                        background: progressColor,
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                    <span>Tingkat kepatuhan pelaporan</span>
+                    <span className="tabular-nums">{totalReportsPeriod.toLocaleString('id-ID')} entri laporan pada periode ini</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Kartu 2: SPPG Belum Melapor pada Periode Aktif */}
+              <div
+                className="rounded-xl p-3.5 border flex flex-col justify-between"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Belum Melapor (Periode Ini)
+                </span>
+                <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xl font-black text-amber-600 dark:text-amber-400">
+                    {loadingStats && !reportingStats ? '—' : unreportedCount.toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>SPPG</span>
+                </div>
+                <span className="text-[10px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                  Dari {totalSppg.toLocaleString('id-ID')} unit SPPG aktif
+                </span>
+              </div>
+
+              {/* Kartu 3: Referensi Cepat (Hari Ini atau Total Pernah Melapor) */}
+              <div
+                className="rounded-xl p-3.5 border flex flex-col justify-between"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  {statsPeriod === 'today' ? 'Total SPPG Pernah Melapor' : 'SPPG Melapor Hari Ini'}
+                </span>
+                <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xl font-black text-blue-600 dark:text-blue-400">
+                    {loadingStats && !reportingStats
+                      ? '—'
+                      : (statsPeriod === 'today' ? reportedAllTime : reportedToday).toLocaleString('id-ID')}
+                  </span>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                    / {totalSppg.toLocaleString('id-ID')} SPPG
+                  </span>
+                </div>
+                <span className="text-[10px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                  {statsPeriod === 'today'
+                    ? 'Akumulasi unit unik seluruh periode'
+                    : `Tanggal ${formatIndoDate(reportingStats?.today_date || getTodayWIB())}`}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Warning jika akun Kepala SPPG belum ditautkan ke SPPG di database */}
       {isKepala && !user?.sppgId && (
@@ -1123,7 +1493,7 @@ export default function LaporanSPPGView() {
                 <div className="flex items-center gap-2">
                   <select
                     value={selectedPeriod}
-                    onChange={(e) => setSelectedPeriod(e.target.value)}
+                    onChange={(e) => handleSelectArchivePeriod(e.target.value)}
                     className="px-3 py-2 rounded-xl text-xs font-semibold outline-none border cursor-pointer"
                     style={{
                       background: 'var(--bg-elevated)',
@@ -1132,6 +1502,7 @@ export default function LaporanSPPGView() {
                     }}
                   >
                     <option value="all">Semua Periode ({reports.length})</option>
+                    <option value="today">Hari Ini</option>
                     <option value="this-month">Bulan Ini</option>
                     {availablePeriods.map((p) => (
                       <option key={p} value={p}>
@@ -1149,7 +1520,7 @@ export default function LaporanSPPGView() {
                     Menampilkan <strong>{totalFiltered}</strong> menu • <strong>{Number(totalPortionsFiltered).toLocaleString('id-ID')}</strong> porsi
                   </span>
                   <button
-                    onClick={() => { setReportSearch(''); setSelectedPeriod('all'); }}
+                    onClick={() => { setReportSearch(''); handleSelectArchivePeriod('all'); }}
                     className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
                   >
                     Reset Filter
@@ -1238,7 +1609,7 @@ export default function LaporanSPPGView() {
                                 {list.map((r) => (
                                   <div
                                     key={r.id}
-                                    onClick={() => setLightboxReport(r)}
+                                    onClick={() => openReportLightbox(r)}
                                     className="group rounded-xl border overflow-hidden cursor-pointer transition-all hover:border-blue-500/50 hover:shadow-lg flex flex-col"
                                     style={{
                                       background: 'var(--bg-elevated)',
@@ -1247,29 +1618,14 @@ export default function LaporanSPPGView() {
                                   >
                                     {/* Wadah Foto / Video Thumbnail */}
                                     <div className="relative aspect-[4/3] bg-black/40 overflow-hidden flex items-center justify-center">
-                                      {r.photo_url ? (
-                                        <img
-                                          src={getMediaUrl(r.photo_url)}
-                                          alt={r.menu_name}
-                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                          loading="lazy"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            const fb = e.currentTarget.nextElementSibling;
-                                            if (fb) fb.style.display = 'flex';
-                                          }}
-                                        />
-                                      ) : null}
-                                      <div
-                                        style={{ display: r.photo_url ? 'none' : 'flex' }}
-                                        className="w-full h-full items-center justify-center bg-blue-500/10"
-                                      >
-                                        {r.video_url ? (
-                                          <IconVideo className="w-8 h-8 text-blue-400" />
-                                        ) : (
-                                          <IconFood className="w-8 h-8 text-emerald-400" />
-                                        )}
-                                      </div>
+                                      <ReportImagePreview
+                                        src={r.photo_url}
+                                        alt={r.menu_name}
+                                        variant="card"
+                                        hasVideo={Boolean(r.video_url)}
+                                        fallbackTitle={r.menu_name}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                      />
 
                                       {/* Badge Tanggal (Kiri Atas) */}
                                       <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-bold text-white shadow-md">
@@ -1281,18 +1637,30 @@ export default function LaporanSPPGView() {
                                         {Number(r.portions_sent || 0).toLocaleString('id-ID')} Porsi
                                       </div>
 
-                                      {/* Indikator Video */}
+                                      {/* Tombol Putar Video Langsung */}
                                       {r.video_url && (
-                                        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[9px] font-semibold text-white flex items-center gap-1">
-                                          <IconVideo className="w-3 h-3 text-blue-400" />
-                                          <span>Video</span>
-                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openReportLightbox(r, 'video');
+                                          }}
+                                          className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded-lg bg-emerald-600/95 hover:bg-emerald-500 backdrop-blur-sm text-[10px] font-bold text-white flex items-center gap-1 shadow-md transition-colors cursor-pointer"
+                                          title="Putar video dokumentasi"
+                                        >
+                                          <IconVideo className="w-3 h-3 text-white" />
+                                          <span>Putar Video</span>
+                                        </button>
                                       )}
 
                                       {/* Hover Hint Overlay */}
-                                      <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                                         <span className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-white text-[10px] font-bold flex items-center gap-1 shadow-lg">
-                                          🔍 Perbesar
+                                          {r.photo_url && r.video_url
+                                            ? 'Lihat Foto & Video'
+                                            : r.video_url
+                                              ? 'Putar Video'
+                                              : 'Perbesar Foto'}
                                         </span>
                                       </div>
                                     </div>
@@ -1322,39 +1690,41 @@ export default function LaporanSPPGView() {
                                 {list.map((r) => (
                                   <div
                                     key={r.id}
-                                    onClick={() => setLightboxReport(r)}
+                                    onClick={() => openReportLightbox(r)}
                                     className="p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all hover:border-blue-500/50 cursor-pointer group"
                                     style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
                                   >
                                     <div className="flex items-start gap-3 min-w-0">
                                       {/* Thumbnail Foto */}
-                                      {r.photo_url ? (
-                                        <img
-                                          src={getMediaUrl(r.photo_url)}
-                                          alt={r.menu_name}
-                                          className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-black/10 dark:border-white/10 group-hover:scale-105 transition-transform"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            const fb = e.currentTarget.nextElementSibling;
-                                            if (fb) fb.style.display = 'flex';
-                                          }}
-                                        />
-                                      ) : null}
-                                      <div
-                                        style={{ display: r.photo_url ? 'none' : 'flex' }}
-                                        className="w-14 h-14 rounded-lg bg-blue-500/10 items-center justify-center flex-shrink-0 border border-blue-500/20"
-                                      >
-                                        {r.video_url ? <IconVideo className="w-5 h-5 text-blue-400" /> : <IconFood className="w-5 h-5 text-emerald-400" />}
-                                      </div>
+                                      <ReportImagePreview
+                                        src={r.photo_url}
+                                        alt={r.menu_name}
+                                        variant="thumb"
+                                        hasVideo={Boolean(r.video_url)}
+                                        className="w-14 h-14 rounded-lg object-cover border border-black/10 dark:border-white/10 group-hover:scale-105 transition-transform"
+                                      />
 
                                       <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                           <span className="text-xs font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" style={{ color: 'var(--text-primary)' }}>
                                             {r.menu_name}
                                           </span>
                                           <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-green-500/15 text-green-600 dark:text-green-400">
                                             Live
                                           </span>
+                                          {r.video_url && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                openReportLightbox(r, 'video');
+                                              }}
+                                              className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 inline-flex items-center gap-1 cursor-pointer"
+                                            >
+                                              <IconVideo className="w-2.5 h-2.5" />
+                                              <span>Putar Video</span>
+                                            </button>
+                                          )}
                                         </div>
                                         <p className="text-[11px] mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
                                           {r.menu_description || 'Menu gizi seimbang MBG'}
@@ -1390,138 +1760,198 @@ export default function LaporanSPPGView() {
         </div>
       )}
 
-      {/* LIGHTBOX MODAL — ZOOM PREVIEW FOTO RESEP & DETAIL SAJIAN */}
+      {/* LIGHTBOX MODAL — PREVIEW FOTO & PEMUTAR VIDEO LAPORAN */}
       {lightboxReport && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6"
-          style={{ background: 'rgba(5, 10, 20, 0.92)', backdropFilter: 'blur(10px)' }}
-          onClick={() => setLightboxReport(null)}
-        >
-          <div
-            className="relative max-w-4xl w-full max-h-[92vh] flex flex-col rounded-3xl overflow-hidden border shadow-2xl animate-in zoom-in-95 duration-200"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header Lightbox */}
-            <div
-              className="px-5 py-3.5 border-b flex items-center justify-between gap-3 flex-shrink-0"
-              style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-blue-500/10 flex items-center justify-center flex-shrink-0">
-                  <IconFood className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                    {lightboxReport.menu_name}
-                  </h3>
-                  <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                    {formatIndoDate(lightboxReport.date)} {lightboxReport.distribution_time ? `• ${lightboxReport.distribution_time.slice(0, 5)} WIB` : ''}
-                  </p>
-                </div>
-              </div>
+        (() => {
+          const hasPhoto = Boolean(lightboxReport.photo_url);
+          const hasVideo = Boolean(lightboxReport.video_url);
+          const activeTab = (lightboxMediaTab === 'video' && hasVideo)
+            ? 'video'
+            : hasPhoto
+              ? 'photo'
+              : hasVideo
+                ? 'video'
+                : 'none';
+          const activeMediaUrl = activeTab === 'video'
+            ? getMediaUrl(lightboxReport.video_url)
+            : activeTab === 'photo'
+              ? getMediaUrl(lightboxReport.photo_url)
+              : '';
 
-              <div className="flex items-center gap-2">
-                {lightboxReport.photo_url && (
-                  <a
-                    href={getMediaUrl(lightboxReport.photo_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5"
-                    style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                  >
-                    <span>Resolusi Penuh ↗</span>
-                  </a>
-                )}
-                <button
-                  onClick={() => setLightboxReport(null)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors"
-                  style={{ background: 'var(--bg-surface)' }}
+          return (
+            <div
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6"
+              style={{ background: 'rgba(5, 10, 20, 0.92)', backdropFilter: 'blur(10px)' }}
+              onClick={() => setLightboxReport(null)}
+            >
+              <div
+                className="relative max-w-4xl w-full max-h-[92vh] flex flex-col rounded-3xl overflow-hidden border shadow-2xl animate-in zoom-in-95 duration-200"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header Lightbox */}
+                <div
+                  className="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-3 flex-shrink-0"
+                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
                 >
-                  ✕
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-8 h-8 rounded-xl bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+                      {activeTab === 'video' ? (
+                        <IconVideo className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <IconFood className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                        {lightboxReport.menu_name}
+                      </h3>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                        {formatIndoDate(lightboxReport.date)} {lightboxReport.distribution_time ? `• ${lightboxReport.distribution_time.slice(0, 5)} WIB` : ''}
+                      </p>
+                    </div>
+                  </div>
 
-            {/* Area Tampilan Media (Foto / Video) */}
-            <div className="relative flex-1 bg-black/75 min-h-[300px] max-h-[58vh] flex items-center justify-center overflow-hidden p-2">
-              {lightboxReport.photo_url ? (
-                <img
-                  src={getMediaUrl(lightboxReport.photo_url)}
-                  alt={lightboxReport.menu_name}
-                  className="max-w-full max-h-[56vh] w-auto h-auto object-contain rounded-xl select-none"
-                />
-              ) : lightboxReport.video_url ? (
-                <video
-                  src={getMediaUrl(lightboxReport.video_url)}
-                  controls
-                  autoPlay
-                  className="max-w-full max-h-[56vh] w-auto h-auto object-contain rounded-xl"
-                />
-              ) : (
-                <div className="text-center py-16" style={{ color: 'var(--text-muted)' }}>
-                  <IconFood className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                  <p className="text-xs">Tidak ada lampiran foto untuk menu ini.</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Switcher Foto vs Video apabila laporan melampirkan keduanya */}
+                    {hasPhoto && hasVideo && (
+                      <div
+                        className="p-0.5 rounded-xl border inline-flex items-center gap-0.5"
+                        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setLightboxMediaTab('photo')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer ${
+                            activeTab === 'photo' ? 'bg-blue-600 text-white shadow-sm' : ''
+                          }`}
+                          style={{ color: activeTab === 'photo' ? '#ffffff' : 'var(--text-secondary)' }}
+                        >
+                          <IconCamera className="w-3.5 h-3.5" />
+                          <span>Foto</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxMediaTab('video')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer ${
+                            activeTab === 'video' ? 'bg-emerald-600 text-white shadow-sm' : ''
+                          }`}
+                          style={{ color: activeTab === 'video' ? '#ffffff' : 'var(--text-secondary)' }}
+                        >
+                          <IconVideo className="w-3.5 h-3.5" />
+                          <span>Video</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {activeMediaUrl && (
+                      <a
+                        href={activeMediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 hover:border-blue-500/50"
+                        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                      >
+                        <span>{activeTab === 'video' ? 'Buka Video ↗' : 'Buka Foto Penuh ↗'}</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setLightboxReport(null)}
+                      aria-label="Tutup pratinjau media"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors cursor-pointer"
+                      style={{ background: 'var(--bg-surface)' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
-              )}
 
-              {/* Tombol Navigasi Next/Prev di Layar */}
-              {mediaReports.length > 1 && (
-                <>
-                  <button
-                    onClick={handlePrevLightbox}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all shadow-lg backdrop-blur-sm cursor-pointer"
-                    title="Menu Sebelumnya (Panah Kiri)"
-                  >
-                    ❮
-                  </button>
-                  <button
-                    onClick={handleNextLightbox}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all shadow-lg backdrop-blur-sm cursor-pointer"
-                    title="Menu Berikutnya (Panah Kanan)"
-                  >
-                    ❯
-                  </button>
-                </>
-              )}
-            </div>
+                {/* Area Tampilan Media (Foto / Video) */}
+                <div className="relative flex-1 bg-black/85 min-h-[300px] max-h-[60vh] flex items-center justify-center overflow-hidden p-3">
+                  {activeTab === 'photo' ? (
+                    <ReportImagePreview
+                      src={lightboxReport.photo_url}
+                      alt={lightboxReport.menu_name}
+                      variant="lightbox"
+                      fallbackTitle={lightboxReport.menu_name}
+                      className="max-w-full max-h-[56vh] w-auto h-auto object-contain rounded-xl select-none"
+                    />
+                  ) : activeTab === 'video' ? (
+                    <ReportVideoPlayer
+                      src={lightboxReport.video_url}
+                      poster={lightboxReport.photo_url}
+                      title={lightboxReport.menu_name}
+                      className="max-w-full max-h-[52vh] w-full h-auto object-contain rounded-xl bg-black"
+                    />
+                  ) : (
+                    <div className="text-center py-16" style={{ color: 'var(--text-muted)' }}>
+                      <IconFood className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                      <p className="text-xs">Tidak ada lampiran foto atau video untuk menu ini.</p>
+                    </div>
+                  )}
 
-            {/* Drawer Info Detail Sajian */}
-            <div
-              className="p-4 sm:p-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs flex-shrink-0"
-              style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
-            >
-              <div className="sm:col-span-2 space-y-1">
-                <span className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Deskripsi Menu & Catatan Dapur
-                </span>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-                  {lightboxReport.menu_description || 'Menu gizi seimbang program Makan Bergizi Gratis (MBG) Kota Bandung.'}
-                </p>
-                {lightboxReport.notes && (
-                  <p className="text-[11px] mt-1 font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    Catatan: {lightboxReport.notes}
-                  </p>
-                )}
+                  {/* Tombol Navigasi Next/Prev di Layar */}
+                  {mediaReports.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handlePrevLightbox}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all shadow-lg backdrop-blur-sm cursor-pointer"
+                        title="Menu Sebelumnya (Panah Kiri)"
+                      >
+                        ❮
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextLightbox}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all shadow-lg backdrop-blur-sm cursor-pointer"
+                        title="Menu Berikutnya (Panah Kanan)"
+                      >
+                        ❯
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Drawer Info Detail Sajian */}
+                <div
+                  className="p-4 sm:p-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs flex-shrink-0"
+                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+                >
+                  <div className="sm:col-span-2 space-y-1">
+                    <span className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Deskripsi Menu & Catatan Dapur
+                    </span>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                      {lightboxReport.menu_description || 'Menu gizi seimbang program Makan Bergizi Gratis (MBG) Kota Bandung.'}
+                    </p>
+                    {lightboxReport.notes && (
+                      <p className="text-[11px] mt-1 font-medium" style={{ color: 'var(--text-secondary)' }}>
+                        Catatan: {lightboxReport.notes}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="p-3 rounded-xl border flex flex-col justify-center" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+                    <span className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Porsi Terdistribusi
+                    </span>
+                    <span className="text-lg font-black text-blue-600 dark:text-blue-400">
+                      {Number(lightboxReport.portions_sent || 0).toLocaleString('id-ID')} Porsi
+                    </span>
+                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      Terverifikasi Langsung Live
+                    </span>
+                  </div>
+                </div>
               </div>
-
-              <div className="p-3 rounded-xl border flex flex-col justify-center" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
-                <span className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Porsi Terdistribusi
-                </span>
-                <span className="text-lg font-black text-blue-600 dark:text-blue-400">
-                  {Number(lightboxReport.portions_sent || 0).toLocaleString('id-ID')} Porsi
-                </span>
-                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                  Terverifikasi Langsung Live
-                </span>
-              </div>
             </div>
-          </div>
-        </div>,
+          );
+        })(),
         document.body
       )}
 
@@ -1659,7 +2089,27 @@ export default function LaporanSPPGView() {
                   style={{ color: 'var(--text-secondary)' }}
                 />
                 {checklist.bukti_legalitas && (
-                  <span className="text-emerald-400 text-[10px] block mt-1">✓ Berkas legalitas terlampir</span>
+                  <div className="mt-2 flex items-center gap-2.5 p-2 rounded-xl border" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 border border-black/10 dark:border-white/10">
+                      <ReportImagePreview
+                        src={checklist.bukti_legalitas}
+                        alt="Bukti Legalitas SLHS / Halal"
+                        variant="thumb"
+                        className="w-12 h-12 object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px] font-bold block">✓ Berkas legalitas terlampir</span>
+                      <a
+                        href={getMediaUrl(checklist.bukti_legalitas)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold hover:underline"
+                      >
+                        Buka Foto di Tab Baru ↗
+                      </a>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

@@ -8,8 +8,37 @@
 
 require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 
+const fs = require('fs');
+const path = require('path');
 const app = require('./app');
+const { RESOLVED_UPLOAD_DIR, RAILWAY_VOLUME_MOUNT_PATH } = require('./src/config/env');
 const PORT = process.env.PORT || 3001;
+
+/**
+ * Inisialisasi direktori penyimpanan media permanen (foto & video laporan SPPG)
+ * dan verifikasi status volume persisten saat berjalan di Railway.
+ */
+function ensurePersistentMediaStorage() {
+  const sppgMediaDir = path.join(RESOLVED_UPLOAD_DIR, 'sppg');
+  try {
+    fs.mkdirSync(sppgMediaDir, { recursive: true });
+    fs.accessSync(sppgMediaDir, fs.constants.W_OK);
+  } catch (err) {
+    console.error(`[STORAGE ERROR] Direktori upload '${sppgMediaDir}' tidak dapat ditulis:`, err.message);
+  }
+
+  if (RAILWAY_VOLUME_MOUNT_PATH) {
+    console.log(`[STORAGE] Railway Persistent Volume aktif -> ${sppgMediaDir}`);
+  } else if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) {
+    console.warn(
+      `[STORAGE WARNING] Berjalan di Railway TANPA Railway Volume (RAILWAY_VOLUME_MOUNT_PATH kosong). ` +
+      `Berkas pada '${sppgMediaDir}' akan hilang saat rebuild/redeploy! ` +
+      `Pasang Railway Volume (Mount Path: /data) di Railway Dashboard.`
+    );
+  } else {
+    console.log(`[STORAGE] Direktori media upload: ${sppgMediaDir}`);
+  }
+}
 
 /**
  * Handler penanganan error tak tertangani pada level proses (Uncaught Exception).
@@ -35,6 +64,8 @@ process.on('unhandledRejection', (reason) => {
  * Menjalankan server HTTP Express.
  * Mendengarkan koneksi pada host 0.0.0.0 agar dapat diakses dari dalam container Docker maupun jaringan luar.
  */
+ensurePersistentMediaStorage();
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`MBG Bandung API Server running on http://0.0.0.0:${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);

@@ -1,6 +1,37 @@
 // Parsing dan validasi konfigurasi environment variable aplikasi
 
+const path = require('path');
 require('dotenv').config();
+
+const SERVER_ROOT = path.resolve(__dirname, '../..');
+
+/**
+ * Resolusi direktori penyimpanan media upload secara otomatis:
+ * 1. Jika UPLOAD_PATH berupa path absolut (mis. /data/uploads) → gunakan langsung.
+ * 2. Jika berjalan di Railway dengan Railway Volume terpasang (RAILWAY_VOLUME_MOUNT_PATH) →
+ *    otomatis arahkan ke volume persisten agar foto/video tidak hilang saat rebuild/redeploy
+ *    meskipun UPLOAD_PATH masih bernilai relatif 'uploads/'.
+ * 3. Selain itu (Docker / lokal) → resolve UPLOAD_PATH relatif terhadap root folder server.
+ */
+function resolveUploadBaseDir() {
+  const rawUploadPath = (process.env.UPLOAD_PATH || '').trim();
+  const railwayMount = (process.env.RAILWAY_VOLUME_MOUNT_PATH || '').trim();
+
+  if (rawUploadPath && path.isAbsolute(rawUploadPath)) {
+    return path.resolve(rawUploadPath);
+  }
+
+  if (railwayMount) {
+    const normalizedMount = path.resolve(railwayMount);
+    return path.basename(normalizedMount).toLowerCase() === 'uploads'
+      ? normalizedMount
+      : path.join(normalizedMount, 'uploads');
+  }
+
+  return path.resolve(SERVER_ROOT, rawUploadPath || 'uploads');
+}
+
+const RESOLVED_UPLOAD_DIR = resolveUploadBaseDir();
 
 // Daftar environment variable rahasia yang wajib terdefinisi untuk token JWT dan enkripsi MFA
 const REQUIRED_ENVS = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'MFA_ENCRYPTION_KEY'];
@@ -52,8 +83,11 @@ module.exports = {
     ? process.env.ALLOWED_ORIGINS.split(',').map(url => url.trim()) 
     : ['http://localhost:5173', 'http://localhost:3000', 'https://mbg-bandung.pages.dev', 'https://sigma-mbg.bandung.go.id'],
 
-  // Direktori penyimpanan file sementara
+  // Direktori penyimpanan file media (mendukung Railway Persistent Volume via RAILWAY_VOLUME_MOUNT_PATH)
   UPLOAD_PATH: process.env.UPLOAD_PATH || 'uploads/',
+  RAILWAY_VOLUME_MOUNT_PATH: (process.env.RAILWAY_VOLUME_MOUNT_PATH || '').trim() || null,
+  RESOLVED_UPLOAD_DIR,
+  resolveUploadBaseDir,
 
   // Konfigurasi koneksi database PostgreSQL
   DB_HOST: process.env.DB_HOST || 'localhost',
