@@ -56,9 +56,16 @@ export async function compressImageClient(file, options = {}) {
               return;
             }
 
+            const actualType = blob.type || 'image/webp';
+            const extMap = {
+              'image/webp': '.webp',
+              'image/jpeg': '.jpg',
+              'image/png': '.png',
+            };
+            const targetExt = extMap[actualType] || '.webp';
             const cleanName = file.name.replace(/\.[^/.]+$/, '');
-            const compressedFile = new File([blob], `${cleanName}.webp`, {
-              type: 'image/webp',
+            const compressedFile = new File([blob], `${cleanName}${targetExt}`, {
+              type: actualType,
               lastModified: Date.now(),
             });
             resolve(compressedFile);

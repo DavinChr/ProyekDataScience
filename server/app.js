@@ -5,7 +5,7 @@
  * @module ServerApp
  */
 
-const { NODE_ENV } = require('./src/config/env');
+const { NODE_ENV, RESOLVED_UPLOAD_DIR, RAILWAY_VOLUME_MOUNT_PATH } = require('./src/config/env');
 const express = require('express');
 const os = require('os');
 const path = require('path');
@@ -41,20 +41,61 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ limit: '5mb', extended: true }));
 app.use(cookieParser());
 app.use(requestIdMiddleware);
-app.use(generalLimiter);
 
 // Sajikan folder gambar publik (logo Kota Bandung, DKPP, dll.)
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
-// Sajikan folder upload media (foto menu, video alur proses SPPG)
+// Pemetaan MIME type eksplisit untuk media laporan agar kompatibel dengan X-Content-Type-Options: nosniff
+const MEDIA_CONTENT_TYPES = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.ogv': 'video/ogg',
+  '.ogg': 'video/ogg',
+};
+
+const resolvedUploadsDir = RESOLVED_UPLOAD_DIR;
+const defaultUploadsDir = path.join(__dirname, 'uploads');
+const legacyStorageUploadsDir = path.join(__dirname, 'storage/uploads');
+
+const staticMediaOptions = {
+  maxAge: '7d',
+  acceptRanges: true,
+  fallthrough: true,
+  setHeaders: (res, filePath) => {
+    const ext = path.extname(filePath).toLowerCase();
+    if (MEDIA_CONTENT_TYPES[ext]) {
+      res.setHeader('Content-Type', MEDIA_CONTENT_TYPES[ext]);
+    }
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Accept-Ranges', 'bytes');
+  },
+};
+
+// Sajikan folder upload media (foto menu, video alur proses SPPG) dengan dukungan Range streaming & CORS
 app.use('/uploads', (req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Range, Content-Type, Accept, Origin');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length, Content-Type');
+  res.setHeader('Accept-Ranges', 'bytes');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
   next();
-}, express.static(path.join(__dirname, 'uploads'), {
-  maxAge: '7d',
-  fallthrough: true,
-}));
+}, express.static(resolvedUploadsDir, staticMediaOptions));
+
+if (resolvedUploadsDir !== defaultUploadsDir) {
+  app.use('/uploads', express.static(defaultUploadsDir, staticMediaOptions));
+}
+app.use('/uploads', express.static(legacyStorageUploadsDir, staticMediaOptions));
 
 // Fallback jika berkas media pada /uploads/ tidak ditemukan di server / telah kedaluwarsa
 app.use('/uploads', (req, res) => {
@@ -63,6 +104,8 @@ app.use('/uploads', (req, res) => {
     message: `Berkas media '${path.basename(req.path)}' tidak ditemukan pada server atau telah kedaluwarsa.`
   });
 });
+
+app.use(generalLimiter);
 
 /**
  * Middleware untuk mencatat waktu eksekusi dan metadata setiap HTTP request.
@@ -148,6 +191,9 @@ app.get('/api/metrics', requireAdminOnly, requirePasswordSetup, (req, res) => {
     },
     cpu: os.loadavg(),
     database: 'connected',
+    storage: {
+      railway_persistent_volume: Boolean(RAILWAY_VOLUME_MOUNT_PATH),
+    },
     version: process.env.npm_package_version || '1.0.0',
   });
 });

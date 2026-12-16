@@ -12,6 +12,7 @@ module.exports = helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "blob:", "https:", "https://*.tile.openstreetmap.org", "https://*.basemaps.cartocdn.com"],
+      mediaSrc: ["'self'", "data:", "blob:", "https:"],
       connectSrc: ["'self'", "*", "https://*.tiles.mapbox.com", "https://api.mapbox.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       objectSrc: ["'none'"],

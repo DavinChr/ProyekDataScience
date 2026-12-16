@@ -4,13 +4,10 @@
  * Dilengkapi kompresi gambar otomatis tingkat tinggi (Sharp / MozJPEG / WebP) dan penyimpanan permanen arsip.
  */
 
-const path = require('path');
 const { handle } = require('../middleware/errorHandler');
 const SPPGReportService = require('../services/SPPGReportService');
 const { compressImage } = require('../lib/upload/imageCompressor');
 const AuditLog = require('../repositories/AuditLogRepository');
-
-const SPPG_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/sppg');
 
 // Submit Laporan Menu Harian (Mendukung upload foto dan video masakan dengan kompresi otomatis)
 const submitDailyReport = handle(async (req, res) => {
@@ -148,6 +145,14 @@ const getPublicSummary = handle(async (req, res) => {
   res.json({ success: true, data: summary });
 });
 
+// Mengambil statistik kepatuhan pelaporan (jumlah SPPG unik melapor per periode/tanggal)
+const getReportingStats = handle(async (req, res) => {
+  const period = typeof req.query.period === 'string' ? req.query.period.trim() : 'today';
+  const date = typeof req.query.date === 'string' ? req.query.date.trim() : null;
+  const stats = await SPPGReportService.getReportingStats({ period, date });
+  res.json({ success: true, data: stats });
+});
+
 module.exports = {
   submitDailyReport,
   getDailyReports,
@@ -155,4 +160,5 @@ module.exports = {
   submitChecklist,
   getChecklist,
   getPublicSummary,
+  getReportingStats,
 };

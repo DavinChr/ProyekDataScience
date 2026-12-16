@@ -13,6 +13,21 @@ export async function getPublicSummary() {
 }
 
 /**
+ * Mengambil statistik kepatuhan pelaporan (jumlah SPPG unik melapor)
+ * sesuai filter periode ('today' | 'this-month' | 'all' | 'YYYY-MM') atau tanggal ('YYYY-MM-DD')
+ */
+export async function getSPPGReportingStats({ period = 'today', date = null } = {}) {
+  const params = new URLSearchParams();
+  if (date) {
+    params.set('date', date);
+  } else if (period) {
+    params.set('period', period);
+  }
+  const qs = params.toString();
+  return await apiFetch(`/sppg/reporting-stats${qs ? `?${qs}` : ''}`);
+}
+
+/**
  * Mengambil checklist kelayakan operasional suatu SPPG
  */
 export async function getSPPGChecklist(sppgId) {
