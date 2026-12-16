@@ -77,7 +77,6 @@ class SPPGReportRepository {
         r.*,
         TO_CHAR(r.date, 'YYYY-MM-DD') AS date,
         s.nama AS sppg_nama,
-        s.kecamatan AS sppg_kecamatan,
         s.alamat AS sppg_alamat
       FROM sppg_daily_reports r
       JOIN sppg s ON r.sppg_id = s.id_sppg
