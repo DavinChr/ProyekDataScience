@@ -66,7 +66,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib disetel}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET wajib disetel}
       API_KEY_HMAC_SECRET: ${API_KEY_HMAC_SECRET:?API_KEY_HMAC_SECRET wajib disetel}
-      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-d418731afb1c6844a3c7db7a6b112107b6ccf98530958885f3ded5fd84557154}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?MFA_ENCRYPTION_KEY wajib disetel}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://sigma-mbg.bandung.go.id,https://mbg-bandung.pages.dev,http://localhost:5173,http://localhost:80}
       UPLOAD_PATH: uploads/
     volumes:
@@ -107,7 +107,8 @@ services:
     cap_add:
       - NET_BIND_SERVICE
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${WEB_PORT:-80}:80"
       - "${SSL_PORT:-443}:443"
@@ -211,8 +212,10 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "${LOGISTIK_PORT:-8501}:8501"
+      - "127.0.0.1:${LOGISTIK_PORT:-8501}:8501"
     expose:
       - "8501"
     networks:
