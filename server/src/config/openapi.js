@@ -19,7 +19,7 @@ Kebijakan Keamanan
     `.trim(),
     contact: {
       name: 'Tim Pengelola MBG Kota Bandung',
-      url: 'https://mbg.bandung.go.id',
+      url: 'https://sigma-mbg.bandung.go.id',
     },
   },
   servers: [
