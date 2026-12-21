@@ -22,8 +22,8 @@ export default function Home() {
     title: 'Beranda — Monitoring MBG Kota Bandung',
     description:
       'Dashboard resmi monitoring Program Makanan Bergizi Gratis (MBG) Kota Bandung. Pantau distribusi, statistik penerima manfaat, dan peta persebaran dapur SPPG secara real-time.',
-    canonical: 'https://mbg.bandung.go.id/',
-    ogImage: 'https://mbg.bandung.go.id/images/MBG.jpg',
+    canonical: 'https://sigma-mbg.bandung.go.id/',
+    ogImage: 'https://sigma-mbg.bandung.go.id/images/MBG.jpg',
   });
 
   return (

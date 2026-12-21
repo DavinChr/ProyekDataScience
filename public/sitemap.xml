@@ -4,11 +4,11 @@
 
   <!-- Halaman Utama / Beranda -->
   <url>
-    <loc>https://mbg.bandung.go.id/</loc>
-    <lastmod>2025-09-28</lastmod>
+    <loc>https://sigma-mbg.bandung.go.id/</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="id" href="https://mbg.bandung.go.id/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://sigma-mbg.bandung.go.id/"/>
   </url>
 
 </urlset>

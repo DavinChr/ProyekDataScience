@@ -1,5 +1,5 @@
-# robots.txt - MBG Bandung Dashboard
-# https://mbg.bandung.go.id
+# robots.txt - SIGMA MBG Bandung Dashboard
+# https://sigma-mbg.bandung.go.id
 
 # Izinkan semua mesin pencari
 User-agent: *
@@ -12,4 +12,4 @@ Disallow: /dapur-admin
 Disallow: /api/
 
 # Lokasi Sitemap
-Sitemap: https://mbg.bandung.go.id/sitemap.xml
+Sitemap: https://sigma-mbg.bandung.go.id/sitemap.xml
