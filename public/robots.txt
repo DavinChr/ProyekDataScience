@@ -9,7 +9,6 @@ Allow: /images/
 # Blokir halaman admin dan API dari indexing
 Disallow: /admin
 Disallow: /dapur-admin
-Disallow: /api/
 
 # Lokasi Sitemap
 Sitemap: https://sigma-mbg.bandung.go.id/sitemap.xml
